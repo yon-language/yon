@@ -66,9 +66,11 @@ def _decl(mlir: str, fn: str):
     MLIR carrier types nest parens (`!llvm.struct<(ptr, i64)>`), so a naive
     `\\(([^)]*)\\)` truncates at the first inner `)`. We instead grab everything
     between the opening `(` after the name and the ` {` that opens the body, then
-    split at the top-level ` -> ` (the last one, since the box return has no arrow).
+    split at the top-level ` -> ` (the last one, since the box return has no arrow). The
+    attributes of the function (its linkage) come after the type and are not part of it.
     """
-    m = re.search(r"func\.func @%s\((.*?)\)\s*->\s*(.+?)\s*\{" % re.escape(fn), mlir)
+    m = re.search(r"func\.func @%s\((.*?)\)\s*->\s*(.+?)\s*(?:attributes\s*\{[^{}]*\}\s*)?\{"
+                  % re.escape(fn), mlir)
     if not m:
         return None, None
     return m.group(1), m.group(2).strip()
