@@ -40,6 +40,30 @@ WIDE = ["regression/test_projects.py", "regression/test_canonical_forms.py",
         "regression/test_drop_check.py", "regression/test_algebras.py"]
 
 
+def cmake_dirs():
+    """The folders of MLIRConfig.cmake and LLVMConfig.cmake: from MLIR_DIR and LLVM_DIR, then from
+    llvm-config on the PATH (MLIR beside LLVM, as the distributions lay them out), then from the
+    llvm@18 of Homebrew. With none of them the round is refused with the reason."""
+    mlir_dir, llvm_dir = os.environ.get("MLIR_DIR"), os.environ.get("LLVM_DIR")
+    if mlir_dir and llvm_dir:
+        return mlir_dir, llvm_dir
+    for tool in ("llvm-config-18", "llvm-config"):
+        if shutil.which(tool):
+            r = subprocess.run([tool, "--cmakedir"], capture_output=True, text=True)
+            llvm = Path(r.stdout.strip())
+            if r.returncode == 0 and (llvm / "LLVMConfig.cmake").exists():
+                mlir = llvm.parent / "mlir"
+                if (mlir / "MLIRConfig.cmake").exists():
+                    return mlir_dir or str(mlir), llvm_dir or str(llvm)
+    if shutil.which("brew"):
+        r = subprocess.run(["brew", "--prefix", "llvm@18"], capture_output=True, text=True)
+        cmake = Path(r.stdout.strip()) / "lib" / "cmake"
+        if r.returncode == 0 and (cmake / "mlir" / "MLIRConfig.cmake").exists():
+            return mlir_dir or str(cmake / "mlir"), llvm_dir or str(cmake / "llvm")
+    sys.exit("run_mutants: no MLIR 18 found: set MLIR_DIR and LLVM_DIR to the folders of "
+             "MLIRConfig.cmake and LLVMConfig.cmake, or put llvm-config of LLVM 18 on the PATH")
+
+
 def sh(cmd, cwd, log, timeout=None, env=None):
     t0 = time.time()
     with open(log, "a") as f:
@@ -71,10 +95,10 @@ def export(ref, tree, log, worktree=False):
     for d in ("notes/tmp", "notes/logs", "notes/gate-failures"):
         (tree / d).mkdir(parents=True, exist_ok=True)
     # The mlir build is configured against this tree's own sources.
-    llvm = "/opt/homebrew/opt/llvm@18/lib/cmake"
+    mlir_dir, llvm_dir = cmake_dirs()
     steps = [
         "make -C runtime",
-        f"cmake -G Ninja -S mlir -B mlir/build -DMLIR_DIR={llvm}/mlir -DLLVM_DIR={llvm}/llvm",
+        f"cmake -G Ninja -S mlir -B mlir/build -DMLIR_DIR={mlir_dir} -DLLVM_DIR={llvm_dir}",
         "ninja -C mlir/build",
         "dune build --root frontend",
         # gate 1 picks its tests from `git status`: a local repository of the export, never pushed
