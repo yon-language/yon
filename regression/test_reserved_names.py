@@ -9,12 +9,15 @@ of the program is emitted with internal linkage: `strlen` or `malloc` of the pro
 symbols, and the system's stay the system's.
 """
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 YONC = ROOT / "toolchain" / "yonc"
+# A C name in the symbol table: Mach-O puts an underscore in front of it, ELF does not.
+SYM_PREFIX = "_" if sys.platform == "darwin" else ""
 EMIT = ROOT / "frontend" / "_build" / "default" / "yoner_emit_mlir.exe"
 
 pytestmark = pytest.mark.skipif(not YONC.exists(), reason="toolchain/yonc missing")
@@ -70,5 +73,5 @@ def test_a_fun_of_the_program_is_a_local_symbol(tmp_path, name):
     run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=30)
     assert run.returncode == 7 and "hello" in run.stdout, (run.returncode, run.stdout, run.stderr)
     syms = subprocess.run(["nm", str(exe)], capture_output=True, text=True).stdout.splitlines()
-    mine = [s for s in syms if s.endswith(f" _{name}") and s.split()[-2] in ("t", "T")]
+    mine = [s for s in syms if s.endswith(f" {SYM_PREFIX}{name}") and s.split()[-2] in ("t", "T")]
     assert mine and all(s.split()[-2] == "t" for s in mine), mine
