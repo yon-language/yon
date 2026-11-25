@@ -8,8 +8,11 @@ and the refusal shows the nested form.
 
 Layer/kind: frontend + native / end-to-end.
 """
+import os
+import re
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -281,9 +284,94 @@ def test_the_first_component_of_a_field(tmp_path, ty):
     assert _project(tmp_path, f"place Holder {{\n  both {ty}\n}}\n", FIELD % "fst") == 40
 
 
-# the field declares the size of one word for a value of two: the same with Σ and with the parentheses
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason="the second component of a Sigma field reads 0, not what was stored")
 @pytest.mark.parametrize("ty", FORMS)
 def test_the_second_component_of_a_field(tmp_path, ty):
     assert _project(tmp_path, f"place Holder {{\n  both {ty}\n}}\n", FIELD % "snd") == 2
+
+
+# a field of product type holds the handle of a record in the heap: it is built, read, moved and
+# merged by the handle, never by a struct in the room of one word. Each use runs as it is and with
+# AddressSanitizer on the generated code, which sees a write or a read outside the room of a field.
+
+_PAIR = "(Number, Number)"
+_USES_TOML = '[package]\nname = "holder"\n\n[world.W]\nobjects = [%s]\n\n[runtime]\nbackend = "memory"\n'
+_USES_FUNS = ("  fun ident(x: Number): Number { return x }\n"
+              "  fun pick(a: Number, b: Number): Number { return a }\n"
+              f"  fun swap(p: {_PAIR}): {_PAIR} {{ return pair(snd(p), fst(p)) }}\n"
+              f"  fun later(p: {_PAIR}, q: {_PAIR}): {_PAIR} {{ return q }}\n")
+_NEW_A = "    a := .-> A { v 1\n      both pair(40, 2) }\n"
+_NEW_B = "    b := .-> B { v 9\n      both pair(5, 6) }\n"
+_SHIFT = "  move Shift from A to B {\n    v maps to v by ident\n%s  }\n"
+_MERGE = "  move Merge unifies A, B {\n%s  }\n"
+USES = {
+    "built and read, first": (["A"], "", _NEW_A + "    return fst(a.both)\n", 40),
+    "built and read, second": (["A"], "", _NEW_A + "    return snd(a.both)\n", 2),
+    "moved": (["A", "B"], _SHIFT % "",
+              _NEW_A + "    n := apply_move(Shift, a)\n    return fst(n.both)\n", 40),
+    "moved by a function": (["A", "B"], _SHIFT % "    both maps to both by swap\n",
+                            _NEW_A + "    n := apply_move(Shift, a)\n    return fst(n.both)\n", 2),
+    "merged, shared": (["A", "B"], _MERGE % "    share both\n    conflict on v resolves to pick\n",
+                       _NEW_A + _NEW_B + "    m := Move.merge(Merge, a, b)\n    return fst(m.both)\n", 40),
+    "merged, resolved": (["A", "B"], _MERGE % "    share v\n    conflict on both resolves to later\n",
+                         _NEW_A + _NEW_B + "    m := Move.merge(Merge, a, b)\n    return fst(m.both)\n", 5),
+}
+
+
+def _uses_project(tmp_path, ty, places, decls, body):
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "yon.toml").write_text(_USES_TOML % ", ".join(f'"{p}"' for p in places))
+    (proj / "Places.yon").write_text("".join(f"place {p} {{\n  v Number\n  both {ty}\n}}\n" for p in places))
+    (proj / "Entry.yon").write_text("place Entry {\n" + _USES_FUNS + decls + "  fun main: Number {\n"
+                                    + body + "  }\n}\n")
+    return proj
+
+
+def _asan_build(proj, exe):
+    """The program with AddressSanitizer on the generated code: yonc stops at the LLVM IR, every
+    function of it is marked sanitize_address (a C front end marks its own; yonc's IR has no
+    marks), clang compiles it with -fsanitize=address, and the link takes the runtime of the repo."""
+    clang = shutil.which("clang")
+    if clang is None:
+        pytest.fail("no clang on the PATH: the build with AddressSanitizer needs it")
+    work = exe.parent / (exe.name + ".work")
+    work.mkdir()
+    ll = work / "prog.ll"
+    r = subprocess.run([str(YONC), "--emit=ll", str(proj), "-o", str(ll)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    marked = re.sub(r"^(define .*\)) (#\d+ )?\{$", r"\1 sanitize_address \2{", ll.read_text(), flags=re.M)
+    assert "sanitize_address" in marked, "no function of the IR was marked"
+    (work / "prog.asan.ll").write_text(marked)
+    def cc(*args):
+        c = subprocess.run([clang, *args], capture_output=True, text=True, timeout=300)
+        if c.returncode != 0 and "-fsanitize=address" in args and "sanitizer" in c.stderr.lower():
+            pytest.fail("clang has no AddressSanitizer here:\n" + c.stderr[-2000:])
+        assert c.returncode == 0, c.stderr[-2000:]
+    cc("-fsanitize=address", "-fno-omit-frame-pointer", "-g", "-O0", "-Wno-override-module",
+       "-c", str(work / "prog.asan.ll"), "-o", str(work / "prog.o"))
+    objs = re.search(r'^RUNTIME_OBJS_LIST="([^"]*)"', YONC.read_text(), flags=re.M).group(1).split()
+    backend = work / "backend.c"
+    backend.write_text('#include <stdlib.h>\n__attribute__((constructor)) static void b(void) '
+                       '{ setenv("YON_BACKEND", "memory", 0); }\n')
+    cc("-c", str(backend), "-o", str(work / "backend.o"))
+    nopie = [] if sys.platform == "darwin" else ["-no-pie"]
+    cc("-fsanitize=address", *nopie, str(work / "prog.o"), *[str(ROOT / "runtime" / o) for o in objs],
+       str(work / "backend.o"), "-lpthread", "-lm", "-o", str(exe))
+
+
+@pytest.mark.parametrize("use", list(USES), ids=[u.replace(" ", "_").replace(",", "") for u in USES])
+@pytest.mark.parametrize("ty", FORMS)
+def test_a_product_field_is_built_read_moved_and_merged_by_its_handle(tmp_path, ty, use):
+    places, decls, body, want = USES[use]
+    proj = _uses_project(tmp_path, ty, places, decls, body)
+    exe = tmp_path / "exe"
+    r = subprocess.run([str(YONC), str(proj), "-o", str(exe)], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert subprocess.run([str(exe)], capture_output=True, timeout=30).returncode == want
+    asan = tmp_path / "exe-asan"
+    _asan_build(proj, asan)
+    run = subprocess.run([str(asan)], capture_output=True, text=True, timeout=60,
+                         env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
+    assert "ERROR: AddressSanitizer" not in run.stderr, run.stderr[-3000:]
+    assert run.returncode == want, (run.returncode, run.stderr[-2000:])

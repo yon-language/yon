@@ -48,6 +48,9 @@ let check desc cond =
 
 (* a spanning set that straddles both sides of both frontiers *)
 let anon = TySum [v "A" [num]; v "B" []]
+(* a Sigma whose fibre uses its point: x = x is a path at x *)
+let x_term = TyTermExpr (EVar ("x", dummy_loc))
+let dep_sigma = TySigma ("x", num, TyId (num, x_term, x_term))
 let cases = [
   "number",           num;
   "List number",      TyApp ("List", [num]);
@@ -57,7 +60,8 @@ let cases = [
   "TyVar a",           TyVar "a";                    (* duality: carrier, no root *)
   "TyMetaVar 3",       TyMetaVar 3;                  (* duality *)
   "TyPi x.num.num",    TyPi ("x", num, num);         (* duality: dependent -> Arrow *)
-  "TySigma x.num.num", TySigma ("x", num, num);      (* duality: dependent -> Struct *)
+  "TySigma x.num.num", TySigma ("x", num, num);      (* the product: its fibre ignores x *)
+  "TySigma x.num.x=x", dep_sigma;                   (* duality: dependent -> Struct *)
 ]
 
 let () =
@@ -81,7 +85,17 @@ let () =
     check (Printf.sprintf "duality: %-16s carries but has no identity" lbl)
       ((not (has_root t)) && carrier_defined t))
     [ "TyVar a", TyVar "a"; "TyMetaVar 3", TyMetaVar 3;
-      "TyPi", TyPi ("x", num, num); "TySigma", TySigma ("x", num, num) ];
+      "TyPi", TyPi ("x", num, num); "TySigma, dependent", dep_sigma ];
+
+  (* the anonymous product has the identity of its structure, a Sigma that ignores its point
+     included, and the same root under both spellings *)
+  check "product: a Sigma that ignores its point has a root and a carrier"
+    (has_root (TySigma ("x", num, num)) && carrier_defined (TySigma ("x", num, num)));
+  check "product: the root does not depend on the name of the point"
+    (TR.type_root env (TySigma ("x", num, num)) = TR.type_root env (TySigma ("_", num, num)));
+  check "product: two products with the same carrier and other components differ"
+    (TR.type_root env (TySigma ("_", num, num))
+     <> TR.type_root env (TySigma ("_", TyPrim "money", num)));
 
   (* the Step-2 wiring itself: a named inductive's root yields the ind_ place,
      and that place carries (a Section). root => carrier, on the real path. *)

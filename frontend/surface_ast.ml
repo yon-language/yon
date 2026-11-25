@@ -1236,6 +1236,74 @@ let pat_bound_names (p : match_pat) : string list =
   | PatWitness w -> [w]
   | PatFields fs -> List.map snd fs
 
+(* The variables a term uses that it does not bind. *)
+let free_vars_expr (e0 : expr) : string list =
+  let rec go bound e =
+    let s = go bound in
+    match e with
+    | ELit _ -> []
+    | EVar (x, _) -> if List.mem x bound then [] else [x]
+    | EField (e, _, _) -> s e
+    | ECall (_, args, _) ->
+        List.concat_map s args
+    | EApp (h, args, _) -> s h @ List.concat_map s args
+    | EHITElim (t, branches, m, _) ->
+        s t
+        @ List.concat_map (fun (_, pat, e) ->
+            go (pat_bound_names pat @ bound) e) branches
+        @ s m
+    | EPathApp (e, _, _) -> s e
+    | EPathAbs (i, e, _) -> go (i :: bound) e
+    | EHITConstr (_, args, _) -> List.concat_map s args
+    | EWireTo _ -> []
+    | EProduce (_, _) -> []
+    | ESpawn (eo, _, _) -> (match eo with Some e -> s e | None -> [])
+    | ENew (_, fas, _) -> List.concat_map (fun (fa : field_assignment) -> s fa.fa_value) fas
+    | ENewIn (_, _, fas, _) -> List.concat_map (fun (fa : field_assignment) -> s fa.fa_value) fas
+    | EBinop (_, a, b, _) -> s a @ s b
+    | EParen (e, _) -> s e
+    | EAll (_, _, _) -> []
+    | EIn (e, _, _) -> s e
+    | ERefl (e, _) -> s e
+    | EPair (a, b, _) -> s a @ s b
+    | EFst (e, _) -> s e
+    | ESnd (e, _) -> s e
+    | EJ (a, b, c, _) -> s a @ s b @ s c
+    | EQuote (_, e, _) -> s e
+    | EElMatch (a, b, c, _) -> s a @ s b @ s c
+    | ENot (e, _) -> s e
+    | EEscape (e, _) -> s e
+    | EIfThenElse (a, b, c, _) -> s a @ s b @ s c
+    | ELam (ps, body, _) -> go (List.map fst ps @ bound) body
+    | EMoveLam (ps, body, _, _, _) -> go (List.map fst ps @ bound) body
+    | EReductionLam (ps, body, _, _) -> go (List.map fst ps @ bound) body
+    | EMorphLam (ps, body, _, _, _) -> go (List.map fst ps @ bound) body
+    | EFunctorLam (ps, body, _, _, _, _) -> go (List.map fst ps @ bound) body
+    | EViewLam (ps, body, _, _) -> go (List.map fst ps @ bound) body
+    | EComposeWith (a, b, _) -> s a @ s b
+  in
+  go [] e0
+
+(* Does the term variable [x] occur free in a type? A type depends on a term only through
+   the terms it holds (the endpoints of a path, the code of an El); a Pi or a Sigma that
+   binds [x] again hides it in its body, and so does a PathP over its interval variable. *)
+let rec ty_mentions_var (x : string) (t : ty) : bool =
+  let in_term (TyTermExpr e) = List.mem x (free_vars_expr e) in
+  let under v b = not (String.equal v x) && ty_mentions_var x b in
+  match t with
+  | TyPrim _ | TyPrimIn _ | TyWire _ | TyUser _ | TyVar _ | TyMetaVar _ | TyUniverse _
+  | TyHeytInt _ | TyMoveHandle _ | TyReductionHandle _ | TyMorphHandle _ | TyViewHandle _ ->
+      false
+  | TySum vs | TySumIn (vs, _) -> List.exists (fun v -> List.exists (ty_mentions_var x) v.v_args) vs
+  | TyMap (k, v) -> ty_mentions_var x k || ty_mentions_var x v
+  | TyChannel a | TySubscription (_, a) -> ty_mentions_var x a
+  | TyApp (_, args) -> List.exists (ty_mentions_var x) args
+  | TyPi (v, a, b) | TySigma (v, a, b) -> ty_mentions_var x a || under v b
+  | TyId (a, l, r) -> ty_mentions_var x a || in_term l || in_term r
+  | TyPathP ((i, a), l, r) -> under i a || in_term l || in_term r
+  | TyEl c -> in_term c
+  | TyArrow (a, b) -> ty_mentions_var x a || ty_mentions_var x b
+
 (* The declared result of a call between processes, by (Space, operation
    selector): the lowering gives the answer the carrier its type gives, as
    for a local call (a place is a section, an Int64 is i64). *)

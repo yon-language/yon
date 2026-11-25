@@ -2790,7 +2790,8 @@ let desugar_place_decl (pd : S.place_decl) : C.place_decl =
     C.p_fields = fields;
     C.p_operations = ops;
     C.p_root = (match !current_env with
-                | Some env -> Type_root.root_of_place env pd
+                | Some env -> Type_root.record_product_fields env pd;
+                              Type_root.root_of_place env pd
                 | None -> Type_root.leaf_root pd.S.pd_name); }
 
 let desugar_reduction_decl (rd : S.reduction_decl) : C.reduction_decl =

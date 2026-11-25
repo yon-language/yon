@@ -121,7 +121,14 @@ let rec encode_ty (env : TE.env) (ctx : string list) buf (t : ty) : unit =
       (match Catt_r_yon.el_decode (surface_code_of_expr e) with
        | Some carrier -> encode_ty env ctx buf carrier
        | None -> raise No_root)
-  (* No runtime value -> no root (the partiality frontier). *)
+  (* The anonymous product is named by its structure, its universal property: the roots
+     of its components, in order. Its carrier is a representation, not an identity: two
+     products with the same carrier and other components are other types. A Sigma whose
+     fibre does not use its point is that product, definitionally. *)
+  | TySigma (x, a, b) when not (ty_mentions_var x b) ->
+      add_u8 buf 0x0c; encode_ty env ctx buf a; encode_ty env ctx buf b
+  (* No runtime value -> no root (the partiality frontier); a Sigma that depends on its
+     point has none either. *)
   | TyUniverse _ | TyVar _ | TyMetaVar _
   | TyPi _ | TySigma _ | TyId _ | TyPathP _ | TyHeytInt _
   | TyWire _ | TySubscription _
@@ -191,6 +198,20 @@ let type_root (env : TE.env) (t : ty) : int64 option =
           content_hash (Buffer.to_bytes buf)
     in Some r
   with No_root -> None
+
+(* The fields of anonymous product type, by (place, field), with the root of their type: such a
+   field holds the 8-byte handle of a record in the heap, and the record begins with this root.
+   None is a product whose components have no runtime value, so no record can name it. *)
+let product_fields : (string * string, int64 option) Hashtbl.t = Hashtbl.create 16
+
+let is_product (t : ty) : bool =
+  match t with TySigma (x, _, b) -> not (ty_mentions_var x b) | _ -> false
+
+let record_product_fields (env : TE.env) (pd : place_decl) : unit =
+  List.iter (fun (f : field_decl) ->
+    if is_product f.fd_ty then
+      Hashtbl.replace product_fields (pd.pd_name, f.fd_name) (type_root env f.fd_ty))
+    (place_fields pd)
 
 (* The root of a place, the one identity of its type: the identity head of its
    sections, the target of an upcast, the type of a wire frame. A place whose

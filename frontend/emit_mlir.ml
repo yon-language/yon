@@ -148,6 +148,69 @@ let fresh_ssa e =
   e.ssa_counter <- id + 1;
   Printf.sprintf "%%v%d" id
 
+(* ─── A field of product type: a handle to a record in the heap ──────── *)
+
+(* A field of anonymous product type holds the 8-byte handle of a record in the heap, as every
+   field that is not a scalar: one layout of the fields (Carrier.field_bytes). The record is
+   the root of the product's type, then the product; its identity is its content, so the same
+   product answers the same handle. *)
+let product_field_root (place : string) (fname : string) : int64 option =
+  match Hashtbl.find_opt Type_root.product_fields (place, fname) with
+  | None -> None
+  | Some (Some r) -> Some r
+  | Some None ->
+      failwith (Printf.sprintf
+        "[emit_mlir] the field '%s' of '%s' is a product whose components have no runtime value: no record can hold it."
+        fname place)
+
+(* The size in bytes of an LLVM type, as the target lays it out. *)
+let emit_type_size e (ty : string) : string =
+  let z = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = llvm.mlir.zero : !llvm.ptr" z);
+  let g = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = llvm.getelementptr %s[1] : (!llvm.ptr) -> !llvm.ptr, %s" g z ty);
+  let n = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = llvm.ptrtoint %s : !llvm.ptr to i32" n g);
+  n
+
+(* The record of the product [v] of type [ty] put in heap [v_heap]: its handle, an i64. *)
+let emit_product_record e (v_heap : string) (v : string) (ty : string) (root : int64) : string =
+  let one = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = arith.constant 1 : i64" one);
+  let buf = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = llvm.alloca %s x !llvm.struct<(i64, %s)> : (i64) -> !llvm.ptr" buf one ty);
+  let v_root = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = arith.constant %Ld : i64" v_root root);
+  emit_line e (Printf.sprintf "llvm.store %s, %s : i64, !llvm.ptr" v_root buf);
+  let c8 = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = arith.constant 8 : i32" c8);
+  let at = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = llvm.getelementptr %s[%s] : (!llvm.ptr, i32) -> !llvm.ptr, i8" at buf c8);
+  emit_line e (Printf.sprintf "llvm.store %s, %s : %s, !llvm.ptr" v at ty);
+  let n = emit_type_size e ty in
+  let size = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = arith.addi %s, %s : i32" size n c8);
+  let h = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = func.call @yon_rt_section(%s, %s, %s) : (i32, !llvm.ptr, i32) -> i64"
+                 h v_heap buf size);
+  h
+
+(* The product of type [ty] that the handle [v_h] names. *)
+let emit_product_of_handle e (v_h : string) (ty : string) : string =
+  let one = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = arith.constant 1 : i64" one);
+  let buf = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = llvm.alloca %s x %s : (i64) -> !llvm.ptr" buf one ty);
+  let z = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = arith.constant 0 : i32" z);
+  let n = emit_type_size e ty in
+  let st = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = func.call @yon_rt_field_load_or_stop(%s, %s, %s, %s) : (i64, i32, i32, !llvm.ptr) -> i32"
+                 st v_h z n buf);
+  let v = fresh_ssa e in
+  emit_line e (Printf.sprintf "%s = llvm.load %s : !llvm.ptr -> %s" v buf ty);
+  v
+
 (* ─── Mapping tipi Yon --> tipi MLIR ──────────────────────────────────── *)
 
 (* Single home: the carrier module. emit aliases it so call sites are unchanged
@@ -3045,6 +3108,12 @@ let rec emit_term (e : emitter)
         v_status v_xc v_off v_size v_buf);
       let _ = v_status in
       let v_loaded = fresh_ssa e in
+      match product_field_root place_name fname with
+      | Some _ ->
+          (* the field is the handle of the record; the product is read from it *)
+          emit_line e (Printf.sprintf "%s = llvm.load %s : !llvm.ptr -> i64" v_loaded v_buf);
+          (emit_product_of_handle e v_loaded field_ty, field_ty)
+      | None ->
       emit_line e (Printf.sprintf "%s = llvm.load %s : !llvm.ptr -> %s"
                      v_loaded v_buf field_ty);
       (v_loaded, field_ty)
@@ -4920,9 +4989,25 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
                             "%s = func.call @yon_rt_field_load_or_stop(%s, %s, %s, %s) : (i64, i32, i32, !llvm.ptr) -> i32"
                             v_status v_src_xc v_off v_size v_tmp_buf);
              let _ = v_status in
+             (* A product field holds the handle of its record: with no function of
+                conversion the handle moves; with one, the function takes the product
+                and its answer gets a record of its own. *)
+             let src_product = product_field_root source_place source_field <> None in
+             let tgt_root = product_field_root target_place tfname in
+             let converts = match mapping_opt with
+               | Some m -> m.m_by <> "identity" && List.mem_assoc m.m_by funcs
+               | None -> false in
+             let moves_handle = src_product && tgt_root <> None && not converts in
              let v_loaded = fresh_ssa e in
+             if src_product then
+               emit_line e (Printf.sprintf "%s = llvm.load %s : !llvm.ptr -> i64"
+                              v_loaded v_tmp_buf)
+             else
              emit_line e (Printf.sprintf "%s = llvm.load %s : !llvm.ptr -> %s"
                             v_loaded v_tmp_buf source_fty);
+             let v_loaded =
+               if src_product && not moves_handle then emit_product_of_handle e v_loaded source_fty
+               else v_loaded in
              (* Applica conversion function se specificato. *)
              let v_converted =
                match mapping_opt with
@@ -4954,8 +5039,27 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
              emit_line e (Printf.sprintf
                             "%s = llvm.getelementptr %s[%s] : (!llvm.ptr, i32) -> !llvm.ptr, i8"
                             v_gep v_buf v_t_off);
+             let (v_store, store_ty) =
+               match tgt_root with
+               | Some _ when moves_handle -> (v_converted, "i64")
+               | Some root ->
+                   (* the record goes to the heap the target section goes to *)
+                   let v_rheap = fresh_ssa e in
+                   (match target_space_opt with
+                    | None ->
+                        emit_line e (Printf.sprintf "%s = arith.constant 0 : i32" v_rheap)
+                    | Some sname ->
+                        let v_ptr = fresh_ssa e in
+                        emit_line e (Printf.sprintf
+                                       "%s = llvm.mlir.addressof @yon_space_str_%s : !llvm.ptr"
+                                       v_ptr sname);
+                        emit_line e (Printf.sprintf
+                                       "%s = func.call @yon_rt_lookup_space(%s) : (!llvm.ptr) -> i32"
+                                       v_rheap v_ptr));
+                   (emit_product_record e v_rheap v_converted tfty root, "i64")
+               | None -> (v_converted, tfty) in
              emit_line e (Printf.sprintf "llvm.store %s, %s : %s, !llvm.ptr"
-                            v_converted v_gep tfty);
+                            v_store v_gep store_ty);
              let _ = source_field in ()
            ) target_offsets;
            (* yon_rt_section on the target buffer. If apply_move(M, x) in
@@ -5104,15 +5208,24 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
              v_l
            in
            List.iter (fun (fname, fty, toff) ->
-             let from_s1 () = load_field v_x1 toff fty in
+             (* A product field holds the handle of its record: a shared field moves the
+                handle; a resolver takes the two products, and its answer gets a record of
+                its own, in the heap of the merged section. *)
+             let root1 = product_field_root p1 fname in
+             let from_s1 () =
+               if root1 <> None then load_field v_x1 toff "i64" else load_field v_x1 toff fty in
+             let value_of v_x off ty is_product =
+               if is_product then emit_product_of_handle e (load_field v_x off "i64") ty
+               else load_field v_x off ty in
              let v_val =
                if List.mem fname mg.Surface_ast.merge_shares then from_s1 ()
                else match List.assoc_opt fname mg.Surface_ast.merge_conflicts with
                  | Some resolver ->
                      (match List.find_opt (fun (n, _, _) -> n = fname) o2 with
                       | Some (_, sty2, soff2) ->
-                          let v1 = from_s1 () in
-                          let v2 = load_field v_x2 soff2 sty2 in
+                          let v1 = value_of v_x1 toff fty (root1 <> None) in
+                          let v2 = value_of v_x2 soff2 sty2
+                                     (product_field_root p2 fname <> None) in
                           let ret_ty =
                             match List.assoc_opt resolver funcs with
                             | Some fs -> fs.fn_ret_mlir
@@ -5122,7 +5235,12 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
                           emit_line e (Printf.sprintf
                                          "%s = func.call @%s(%s, %s) : (%s, %s) -> %s"
                                          v_call resolver v1 v2 fty sty2 ret_ty);
-                          v_call
+                          (match root1 with
+                           | Some root ->
+                               let v_rheap = fresh_ssa e in
+                               emit_line e (Printf.sprintf "%s = arith.constant 0 : i32" v_rheap);
+                               emit_product_record e v_rheap v_call fty root
+                           | None -> v_call)
                       | None -> from_s1 ())
                  | None -> from_s1 ()
              in
@@ -5134,7 +5252,7 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
                             "%s = llvm.getelementptr %s[%s] : (!llvm.ptr, i32) -> !llvm.ptr, i8"
                             v_gep v_buf v_toff);
              emit_line e (Printf.sprintf "llvm.store %s, %s : %s, !llvm.ptr"
-                            v_val v_gep fty)
+                            v_val v_gep (if root1 <> None then "i64" else fty))
            ) o1;
            let v_size = fresh_ssa e in
            emit_line e (Printf.sprintf "%s = arith.constant %d : i32"
@@ -7334,6 +7452,25 @@ let emit_program (dr : Desugar.desugar_result) : string =
                             v_xc v_heap v_buf v_size));
         v_xc
       in
+      (* the heap a section of this place goes to: the one of the Space running, or of the
+         Space named *)
+      let emit_heap (heap_kind : [`Default | `Lookup of string]) : string =
+        match heap_kind with
+        | `Default ->
+            let v = fresh_ssa e in
+            emit_line e (Printf.sprintf "%s = func.call @yon_rt_space_current() : () -> i32" v);
+            v
+        | `Lookup sname ->
+            let v_ptr = fresh_ssa e in
+            emit_line e (Printf.sprintf
+                           "%s = llvm.mlir.addressof @yon_space_str_%s : !llvm.ptr"
+                           v_ptr sname);
+            let v = fresh_ssa e in
+            emit_line e (Printf.sprintf
+                           "%s = func.call @yon_rt_lookup_space(%s) : (!llvm.ptr) -> i32"
+                           v v_ptr);
+            v
+      in
       let emit_new_body (heap_kind : [`Default | `Lookup of string])
                         ?(fold_name : string option = None) () : unit =
         if total_size = 0 then begin
@@ -7389,6 +7526,11 @@ let emit_program (dr : Desugar.desugar_result) : string =
                            "%s = llvm.getelementptr %s[%s] : (!llvm.ptr, i32) -> !llvm.ptr, i8"
                            v_gep v_buf v_off);
             let store_val =
+              match product_field_root pd.p_name (fst (List.nth pd.p_fields i)) with
+              | Some root ->
+                  (* the product goes in a record of the heap of this section *)
+                  (emit_product_record e (emit_heap heap_kind) (Printf.sprintf "%%arg%d" i) ty root, "i64")
+              | None ->
               if String.length ty > 15 && String.sub ty 0 15 = "!topos.section<" then begin
                 let v_cast = fresh_ssa e in
                 emit_line e (Printf.sprintf

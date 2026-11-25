@@ -695,52 +695,7 @@ let forbid_handle_in_body
    is never reported. ECall callees are top-level names (not free value-vars),
    so they are not collected. Produce/spawn statement blocks are not descended
    into (conservative): this can only miss a capture, never invent one. *)
-let free_vars_expr (e0 : expr) : string list =
-  let rec go bound e =
-    let s = go bound in
-    match e with
-    | ELit _ -> []
-    | EVar (x, _) -> if List.mem x bound then [] else [x]
-    | EField (e, _, _) -> s e
-    | ECall (_, args, _) ->
-        List.concat_map s args
-    | EApp (h, args, _) -> s h @ List.concat_map s args
-    | EHITElim (t, branches, m, _) ->
-        s t
-        @ List.concat_map (fun (_, pat, e) ->
-            go (pat_bound_names pat @ bound) e) branches
-        @ s m
-    | EPathApp (e, _, _) -> s e
-    | EPathAbs (i, e, _) -> go (i :: bound) e
-    | EHITConstr (_, args, _) -> List.concat_map s args
-    | EWireTo _ -> []
-    | EProduce (_, _) -> []
-    | ESpawn (eo, _, _) -> (match eo with Some e -> s e | None -> [])
-    | ENew (_, fas, _) -> List.concat_map (fun (fa : field_assignment) -> s fa.fa_value) fas
-    | ENewIn (_, _, fas, _) -> List.concat_map (fun (fa : field_assignment) -> s fa.fa_value) fas
-    | EBinop (_, a, b, _) -> s a @ s b
-    | EParen (e, _) -> s e
-    | EAll (_, _, _) -> []
-    | EIn (e, _, _) -> s e
-    | ERefl (e, _) -> s e
-    | EPair (a, b, _) -> s a @ s b
-    | EFst (e, _) -> s e
-    | ESnd (e, _) -> s e
-    | EJ (a, b, c, _) -> s a @ s b @ s c
-    | EQuote (_, e, _) -> s e
-    | EElMatch (a, b, c, _) -> s a @ s b @ s c
-    | ENot (e, _) -> s e
-    | EEscape (e, _) -> s e
-    | EIfThenElse (a, b, c, _) -> s a @ s b @ s c
-    | ELam (ps, body, _) -> go (List.map fst ps @ bound) body
-    | EMoveLam (ps, body, _, _, _) -> go (List.map fst ps @ bound) body
-    | EReductionLam (ps, body, _, _) -> go (List.map fst ps @ bound) body
-    | EMorphLam (ps, body, _, _, _) -> go (List.map fst ps @ bound) body
-    | EFunctorLam (ps, body, _, _, _, _) -> go (List.map fst ps @ bound) body
-    | EViewLam (ps, body, _, _) -> go (List.map fst ps @ bound) body
-    | EComposeWith (a, b, _) -> s a @ s b
-  in
-  go [] e0
+(* free_vars_expr is in Surface_ast, where Type_root reaches it too. *)
 
 (* Handle-lambda capture. The body of a handle lambda (move / reduction /
    morph / functor / view) MAY reference a local from the enclosing scope:
