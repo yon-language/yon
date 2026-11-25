@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # gate.sh — the suite, hierarchical and sequential (fail-fast).
 #
 #   gate.sh 0    build + smoke           (~10 s)
