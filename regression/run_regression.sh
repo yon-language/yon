@@ -57,7 +57,8 @@ for f in "$EXD"/*.yon "$EXD"/*/; do
     echo "BUILDFAIL $name" >>"$OUT"; continue; fi
   timeout 30 /tmp/rr >/dev/null 2>&1; echo "RAN $name exit=$?" >>"$OUT"
 done
-sort "$OUT" -o "$OUT"
+# The baseline is in byte order: the locale of the user must not reorder it.
+LC_ALL=C sort "$OUT" -o "$OUT"
 if diff -q "$ROOT/regression/baseline_exitcodes.txt" "$OUT" >/dev/null; then
   echo "REGRESSION OK: $(wc -l <"$OUT") examples, identical to the baseline."
 else
