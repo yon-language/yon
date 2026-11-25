@@ -1829,7 +1829,14 @@ yon_shm_stream_t *yon_rt_stream_shm_open(const char *name,
      * leak in (is_new would be false and the reset below would be skipped). */
     if (create) shm_unlink(shm_name);
     int fd = shm_open(shm_name, flags, 0600);
-    if (fd < 0) { perror("[YON-RT stream-shm] shm_open"); return NULL; }
+    if (fd < 0) {
+        /* the reason is the kernel's: perror may change errno (glibc does), and the
+         * caller gives errno back as the reason of the refusal */
+        int reason = errno;
+        perror("[YON-RT stream-shm] shm_open");
+        errno = reason;
+        return NULL;
+    }
 
     size_t region_size = sizeof(yon_shm_stream_hdr_t)
                         + (slot_size == 0u
