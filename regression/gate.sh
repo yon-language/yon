@@ -36,6 +36,8 @@ export YONC_CACHE_DIR="${YONC_CACHE_DIR-}"
 # The temporary directories of pytest are in notes/tmp/yon-pytest, which git
 # ignores and only pytest uses: pytest empties it at the start of each run.
 PYTEST_TMP="$ROOT/notes/tmp/yon-pytest"
+# notes/ is outside git: on a new clone its tmp/ is not there yet.
+mkdir -p "$ROOT/notes/tmp"
 if [ "$TIER" = "bench" ]; then
   ROOT="$(cd "$(dirname "$0")/.." && pwd)"
   t0=$(date +%s)
