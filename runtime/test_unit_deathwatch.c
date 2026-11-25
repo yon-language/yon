@@ -22,6 +22,9 @@
  *
  * Marker on success: "DEATHWATCH: PASS".
  */
+/* glibc shows the POSIX interfaces this test uses (setenv, kill, clock_gettime,
+ * usleep) under -std=c11 only with this; macOS shows them anyway and ignores it. */
+#define _DEFAULT_SOURCE
 #include "yon_rt.h"
 #include "xleech2_heap.h"
 #include <stdio.h>

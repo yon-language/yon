@@ -15,6 +15,9 @@
  *
  *   test_unit_bell               the checks
  *   test_unit_bell --mechanism   the wait this machine uses */
+/* glibc shows the POSIX interfaces this test uses (setenv, kill, clock_gettime,
+ * usleep) under -std=c11 only with this; macOS shows them anyway and ignores it. */
+#define _DEFAULT_SOURCE
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>

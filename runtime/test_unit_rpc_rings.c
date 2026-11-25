@@ -17,6 +17,9 @@
  * the sentence of CallRingsNotOpened and the reason of the kernel, exit code 3,
  * and not with the refusal of a call of another signature. A ring that does
  * not exist gives its own reason too. */
+/* glibc shows the POSIX interfaces this test uses (setenv, kill, clock_gettime,
+ * usleep) under -std=c11 only with this; macOS shows them anyway and ignores it. */
+#define _DEFAULT_SOURCE
 #include <errno.h>
 #include <signal.h>
 #include <stdint.h>
