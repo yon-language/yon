@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from migrations import SUCC_PRED_CODE, SUCC_PRED_ON_INT64, SUCC_PRED_WORDS
 from yon_programs import program
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -56,13 +57,23 @@ def test_the_transport_runs_forth_from_the_source_and_back_from_the_target(tmp_p
     assert _exit(tmp_path, _BOOL_BIT, body) == 42
 
 
+_FORTH_AND_BACK = ("  bridge := succ <=> pred\n"
+                   "  y := 41 ↦ bridge\n"
+                   "  undone := undo(bridge)\n"
+                   "  z := y ↦ undone\n"
+                   "  return if y == 42 and z == 41 then 42 else 1")
+
+
+@SUCC_PRED_ON_INT64
 def test_on_an_equivalence_of_a_type_with_itself_the_transport_runs_forth_and_undo_runs_back(tmp_path):
-    body = ("  bridge := succ <=> pred\n"
-            "  y := 41 ↦ bridge\n"
-            "  undone := undo(bridge)\n"
-            "  z := y ↦ undone\n"
-            "  return if y == 42 and z == 41 then 42 else 1")
-    assert _exit(tmp_path, _SUCC_PRED, body) == 42
+    assert _exit(tmp_path, _SUCC_PRED, _FORTH_AND_BACK) == 42
+
+
+def test_the_transport_along_succ_and_pred_on_int64_is_refused_for_the_ring(tmp_path):
+    # Int64 is no ring: the law pred(succ(a)) = a that `<=>` asks does not close by computation
+    rc, out, _ = _build(tmp_path, _SUCC_PRED, _FORTH_AND_BACK)
+    assert rc != 0 and "Fatal error" not in out, out
+    assert f"[{SUCC_PRED_CODE}]" in out and SUCC_PRED_WORDS in out, out
 
 
 def test_an_equivalence_is_the_path_between_its_types_where_a_path_is_asked(tmp_path):
@@ -150,6 +161,7 @@ def _types(tmp_path: Path, top: str) -> str:
     return r.stdout + r.stderr
 
 
+@SUCC_PRED_ON_INT64
 @pytest.mark.skipif(not LSP.exists(), reason="yon_lsp missing")
 def test_an_equivalence_is_a_path_returned_or_passed_where_one_is_asked(tmp_path):
     # univalence against the declared type of a return and of a parameter: the
@@ -159,3 +171,11 @@ def test_an_equivalence_is_a_path_returned_or_passed_where_one_is_asked(tmp_path
     out = _types(tmp_path, top)
     # the server ran (it lints the fun nothing calls) and found no error
     assert "function 'line' is never used" in out and "error" not in out, out
+
+
+@pytest.mark.skipif(not LSP.exists(), reason="yon_lsp missing")
+def test_succ_and_pred_on_int64_where_a_path_is_asked_are_refused_for_the_ring(tmp_path):
+    # the same program: both equivalences are refused, the one returned and the one passed
+    top = (program("test_equiv_surface/test_an_equivalence_is_a_path_returned_or_passed_where_one_is_asked_1.yon"))
+    out = _types(tmp_path, top)
+    assert out.count(f"[{SUCC_PRED_CODE} error] {SUCC_PRED_WORDS}") == 2, out

@@ -30,15 +30,12 @@ INCOMPLETE closure_capture punt
 INCOMPLETE cluster_a_ast_commutative punt
 INCOMPLETE collections_ext punt
 AGREE      comprehension_carrier
-INCOMPLETE cx_carry punt
 AGREE      cx_face_system
 AGREE      cx_hit_suspension
 AGREE      cx_move_law
 INCOMPLETE cx_path_algebra punt
 AGREE      cx_transport_refl
 INCOMPLETE cx_univalence_distinct punt
-INCOMPLETE cx_univalence_named punt
-INCOMPLETE cx_univalence_succ punt
 AGREE      decidable_ok
 AGREE      decidable_unknown
 AGREE      directed_transport

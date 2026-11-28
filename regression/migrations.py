@@ -9,6 +9,9 @@ import pytest
 # tests move (lot N, the place Z). The acceptance run holds the same three examples as EMITFAIL in
 # regression/baseline_exitcodes.txt (cx_carry, cx_univalence_named, cx_univalence_succ). The refusal:
 # Int64 is no ring, so the coherence pred(succ(a)) = a that `<=>` synthesizes does not convert.
+# Two tests of regression/test_equiv_surface.py wait with them, on a program built by the test: the
+# transport forth and back along succ <=> pred, and the same equivalence returned or passed where a
+# path is asked. Each has beside it the test of its refusal, with this code and these words.
 SUCC_PRED_CODE = "E2001"
 SUCC_PRED_WORDS = "type mismatch: expected Id_Int64(_code, a), got Id_Int64(a, a)"
 SUCC_PRED_SOURCES = ["examples/cx_carry", "examples/cx_univalence_named", "examples/cx_univalence_succ",
