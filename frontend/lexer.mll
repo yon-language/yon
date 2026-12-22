@@ -345,10 +345,10 @@ rule raw_token = parse
   | "\xe2\x9f\xa8"   { LMED }    (* ⟨ : the mediatrice, `P ⟨ f v ⟩` is the value of P
                                       its fields give *)
   | "\xe2\x9f\xa9"   { RMED }    (* ⟩ *)
-  | ".->"            { DOTARROW } (* the mediatrice: a section written as the
-                                      arrow FROM THE POINT — `.-> P { ... }`
-                                      reads `1 -> P`, the dot carrying the
-                                      terminal. Longest-match beats DOT. *)
+  | ".->"            { DOTARROW } (* the arrow form of the mediatrice, gone: it
+                                      is read so that the parser refuses it
+                                      with the form that replaced it, P ⟨ … ⟩.
+                                      Longest-match beats DOT. *)
   | "->"             { ARROW }   (* function type T -> U *)
   (* Single-character punctuation *)
   | '@'              { ATSIGN }

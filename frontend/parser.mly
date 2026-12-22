@@ -1692,9 +1692,10 @@ call_or_new_stmt:
     { SCall (name, args, mk_loc $startpos $endpos) }
   | name = QIDENT LPAREN args = expr_list RPAREN
     { SCall (name, args, mk_loc $startpos $endpos) }   (* mod::fun(args) *)
-  /* the mediatrice, statement position: same node, arrow-form surface. */
-  | DOTARROW name = IDENT LBRACE fas = field_assign_list RBRACE
-    { SNew (name, fas, mk_loc $startpos $endpos) }
+  /* the arrow form of the mediatrice is gone: it is written with its brackets */
+  | DOTARROW name = IDENT LBRACE _fas = field_assign_list RBRACE
+    { form_gone (Printf.sprintf
+        "`.->` is not a form of Yon: the value of a place given by its fields is written %s \xe2\x9f\xa8 \xe2\x80\xa6 \xe2\x9f\xa9" name) }
   /* the mediatrice as a statement is read so that the checker refuses it with
      its reason: a value indicated and thrown away */
   | name = IDENT LMED fas = field_assign_list RMED
@@ -2216,11 +2217,10 @@ other_atom:
     }
   | x = QIDENT
     { EVar (x, mk_loc $startpos $endpos) }   (* qualified name mod::fun *)
-  /* the mediatrice, expression position: `.-> Confirmed { amount 100 }` is
-     the mediating arrow the universal property guarantees — written, not
-     called. Same ENew node: identical lowering by construction. */
-  | DOTARROW name = IDENT LBRACE fas = field_assign_list RBRACE
-    { ENew (name, fas, mk_loc $startpos $endpos) }
+  /* the arrow form of the mediatrice is gone: it is written with its brackets */
+  | DOTARROW name = IDENT LBRACE _fas = field_assign_list RBRACE
+    { form_gone (Printf.sprintf
+        "`.->` is not a form of Yon: the value of a place given by its fields is written %s \xe2\x9f\xa8 \xe2\x80\xa6 \xe2\x9f\xa9" name) }
   /* the mediatrice: `Voto ⟨ valore 7 ⟩` indicates the value of the place its
      fields give, and makes nothing: the same node as the arrow form. */
   | name = IDENT LMED fas = field_assign_list RMED

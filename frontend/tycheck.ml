@@ -9541,7 +9541,7 @@ let heap_alloc_errors (p : program) : type_error list =
   and in_stmts ss = List.find_map in_stmt ss
   and in_stmt s =
     let own = match s with
-      | SNew (q, _, _) | SNewIn (q, _, _, _) -> Some (Printf.sprintf "builds a section of %s (.->)" q)
+      | SNew (q, _, _) | SNewIn (q, _, _, _) -> Some (Printf.sprintf "builds a section of %s (the mediatrice \xe2\x9f\xa8 \xe2\x9f\xa9)" q)
       | _ -> None in
     match own with
     | Some _ -> own

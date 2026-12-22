@@ -750,10 +750,9 @@ E(id="mediatrix-old",
   why="the value of a place given by its fields is written P ⟨ … ⟩",
   write="v := Vote ⟨ value 7 ⟩",
   book="book 06-worlds-and-places, «A place is its structure»; PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)",
-  proofs=[],
+  proofs=["new/dev_old_mediatrix"],
   at_file="Entry.yon",
-  at=".->",
-  draft={"Entry.yon": "place Entry {\n  fun main: ExitCode {\n    v := .-> Vote { value 7 }\n    return 0\n  }\n}\n", "Vote.yon": "place Vote { value Number }\n", "yon.toml": "[package]\nname = \"dev_old_mediatrix\"\n\n[runtime]\nbackend = \"separate\"\n"})
+  at=".->")
 E(id="forces",
   section="A",
   construct="forces",

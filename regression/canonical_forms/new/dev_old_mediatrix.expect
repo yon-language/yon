@@ -1,0 +1,7 @@
+status: reject_clean
+exit: 1
+code: E1003
+match: `.->` is not a form of Yon: the value of a place given by its fields is written Vote ⟨ … ⟩
+note: |
+  The arrow form of the mediatrice is gone: the value of a place given by its fields is written
+  P ⟨ … ⟩.

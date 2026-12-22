@@ -706,7 +706,7 @@ error[E1003]: a scope has no name
 ### NO-050 `mediatrix-old` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «A place is its structure»; PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)
-- draft: `regression/refusals/drafts/new/dev_old_mediatrix`
+- proof: `regression/canonical_forms/new/dev_old_mediatrix`
 
 ```
 error[E1003]: `.->` is not a form of Yon
@@ -2286,7 +2286,6 @@ error[E2010]: `multishot` is refused in a proof fun
 
 - book: book 05-functions-and-effects, «Effects: `visits`»
 - proof: `regression/canonical_forms/function/dev_discarded_call`, `regression/canonical_forms/new/call_statement`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2023]: the value of `one(…)` is computed and thrown away
@@ -2302,7 +2301,6 @@ error[E2023]: the value of `one(…)` is computed and thrown away
 
 - book: PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)
 - proof: `regression/canonical_forms/new/dev_discarded_mediatrix`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2023]: the value Pt ⟨ … ⟩ is written and thrown away

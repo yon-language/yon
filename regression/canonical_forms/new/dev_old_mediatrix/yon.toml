@@ -1,0 +1,9 @@
+[package]
+name = "dev_old_mediatrix"
+
+[runtime]
+backend = "memory"
+
+[world.W]
+objects = ["Vote"]
+spaces  = ["s"]

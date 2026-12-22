@@ -1,6 +1,6 @@
 place Entry {
-  fun main: ExitCode {
+  fun main: Number {
     v := .-> Vote { value 7 }
-    return 0
+    return v.value
   }
 }

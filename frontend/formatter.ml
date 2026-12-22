@@ -390,7 +390,7 @@ let rec fmt_stmt (f : fmt) (s : stmt) : unit =
          NOT comma-separated -- a comma here would never re-parse. *)
       let assigns = String.concat " "
         (List.map (fun fa -> fa.fa_name ^ " " ^ fmt_expr fa.fa_value) fas) in
-      line f (Printf.sprintf ".-> %s { %s }" place assigns)
+      line f (Printf.sprintf "%s \xe2\x9f\xa8 %s \xe2\x9f\xa9" place assigns)
   | SInSequence (x, e, body, _) ->
       line f (Printf.sprintf "in sequence over %s in %s {" x (fmt_expr e));
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
