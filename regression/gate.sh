@@ -296,6 +296,13 @@ for f in "$@"; do
     frontend/*)
       add regression/test_canonical_forms.py; add regression/test_soundness_probes.py
       add regression/test_refusal_catalogue.py; add regression/test_projects.py ;;
+    # a test touched runs itself, and a program of regression/programs/ runs the
+    # test that reads it; a test that is gone runs nothing
+    regression/test_*.py)
+      [ -f "$ROOT/$f" ] && add "$f" ;;
+    regression/programs/*)
+      t=$(printf '%s\n' "$f" | cut -d/ -f3)
+      [ -f "$ROOT/regression/$t.py" ] && add "regression/$t.py" ;;
   esac
 done
 }
