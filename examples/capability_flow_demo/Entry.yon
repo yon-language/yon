@@ -17,7 +17,7 @@ place Entry {
     _grant := Cap.grant(cap_hash)
 
     /* Apply move — emit runtime Cap.check sotto */
-    alice_eur := .-> Account_EUR { balance 100 }
+    alice_eur := Account_EUR ⟨ balance 100 ⟩
     alice_usd := apply_move(EurToUsd, alice_eur)
     return alice_usd.balance
   }

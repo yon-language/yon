@@ -6,6 +6,7 @@ the source: the lexer refuses it.
 
 Layer/kind: frontend / end-to-end over yonc.
 """
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -24,10 +25,14 @@ def _mlir(project: Path, out: Path) -> bytes:
 
 
 def test_the_mediatrice_lowers_as_the_arrow_form(tmp_path):
-    arrow = _mlir(FORMS / "canonical", tmp_path / "arrow.mlir")
-    brackets = _mlir(FORMS / "mediatrice", tmp_path / "brackets.mlir")
-    assert "Pt ⟨ x 42 ⟩" in (FORMS / "mediatrice" / "Entry.yon").read_text()
-    assert arrow == brackets
+    # the canonical form is written with the brackets; its copy with the arrow is the same node
+    arrow = tmp_path / "arrow"
+    shutil.copytree(FORMS / "canonical", arrow)
+    entry = arrow / "Entry.yon"
+    text = entry.read_text()
+    assert "Pt ⟨ x 42 ⟩" in text
+    entry.write_text(text.replace("Pt ⟨ x 42 ⟩", ".-> Pt { x 42 }"))
+    assert _mlir(arrow, tmp_path / "arrow.mlir") == _mlir(FORMS / "canonical", tmp_path / "brackets.mlir")
 
 
 def test_the_scope_sign_of_the_core_is_not_a_token(tmp_path):

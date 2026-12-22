@@ -1,4 +1,4 @@
-fun a: Stato { return .-> Opened { initial 1 balance 2 } }
+fun a: Stato { return Opened ⟨ initial 1 balance 2 ⟩ }
 fun b: Stato { return 3 ↪ Pending }
 fun c: Stato { return Spento }
 fun leggi(s: Stato): Number {

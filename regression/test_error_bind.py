@@ -156,7 +156,7 @@ case("iter_ok", FAIL + """fun s(n: Number) on error DomainError: Number {
 }
 """ + main_of("s(2)"), 41)
 case("iter_err", """fun check(i: Number) on error DomainError: Number {
-  return if i < 2 then i else .-> DomainError { message if i < 3 then "ab" else "abcd" }
+  return if i < 2 then i else DomainError ⟨ message if i < 3 then "ab" else "abcd" ⟩
 }
 fun s(n: Number) on error DomainError: Number {
   mut acc := 0
@@ -169,7 +169,7 @@ fun s(n: Number) on error DomainError: Number {
 }
 """ + main_of("s(5)"), 102)
 case("while_err", """fun check(i: Number) on error DomainError: Number {
-  return if i < 2 then i else .-> DomainError { message if i < 3 then "ab" else "abcd" }
+  return if i < 2 then i else DomainError ⟨ message if i < 3 then "ab" else "abcd" ⟩
 }
 fun s(n: Number) on error DomainError: Number {
   mut acc := 0
@@ -182,7 +182,7 @@ fun s(n: Number) on error DomainError: Number {
 }
 """ + main_of("s(5)"), 102)
 case("while_cond_err", """fun check(i: Number) on error DomainError: Number {
-  return if i < 2 then i else .-> DomainError { message if i < 3 then "ab" else "abcd" }
+  return if i < 2 then i else DomainError ⟨ message if i < 3 then "ab" else "abcd" ⟩
 }
 fun s(n: Number) on error DomainError: Number {
   mut acc := 0
@@ -195,7 +195,7 @@ fun s(n: Number) on error DomainError: Number {
 }
 """ + main_of("s(5)"), 102)
 case("nested_loop_err", """fun check(i: Number) on error DomainError: Number {
-  return if i < 2 then i else .-> DomainError { message if i < 3 then "ab" else "abcd" }
+  return if i < 2 then i else DomainError ⟨ message if i < 3 then "ab" else "abcd" ⟩
 }
 fun s(n: Number) on error DomainError: Number {
   mut acc := 0

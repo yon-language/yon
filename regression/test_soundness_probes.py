@@ -477,8 +477,8 @@ def test_a_closure_over_a_cell_of_a_block_does_not_outlive_the_block(tmp_path, f
 
 
 def test_a_section_holding_a_closure_over_a_cell_of_a_block_does_not_outlive_it(tmp_path):
-    body = ("mut o := .-> Box { f (fun(y: Number) => y) }\n"
-            f" when b {{ {_C}  o <- .-> Box {{ f (fun(y: Number) => y + c) }} }}\n return 0")
+    body = ("mut o := Box ⟨ f (fun(y: Number) => y) ⟩\n"
+            f" when b {{ {_C}  o <- Box ⟨ f (fun(y: Number) => y + c) ⟩ }}\n return 0")
     entry = "place Box { f Number -> Number }\n" + _block_entry(body)
     proj = _project(tmp_path, entry, '\n[world.W]\nobjects = ["Box"]\n')
     rc, out = _compile(proj, tmp_path / "out")
@@ -509,7 +509,7 @@ def _closure_over_binder(name: str) -> str:
 
 def test_a_closure_through_a_match_binder_does_not_outlive_the_block(tmp_path):
     # the binder holds what the scrutinee holds, and the scrutinee is part of the value
-    body = (f"{_K}\n when b {{ {_C}\n o := .-> Box {{ f (fun(y: Number) => y + c) }} ↪ Has\n"
+    body = (f"{_K}\n when b {{ {_C}\n o := Box ⟨ f (fun(y: Number) => y + c) ⟩ ↪ Has\n"
             " k <- match o { Has as g => g.f, No => fun(y: Number) => y } }\n"
             f" {_USE_K}")
     proj = _project(tmp_path, _match_entry(body), _MATCH_WORLD)
@@ -803,7 +803,7 @@ def test_a_closure_over_a_cell_does_not_enter_a_produce_through_a_parameter(tmp_
 
 def test_a_closure_in_a_section_does_not_enter_a_produce_through_a_parameter(tmp_path):
     funs = program("test_soundness_probes/test_a_closure_in_a_section_does_not_enter_a_produce_through_a_parameter_1.yon")
-    main = f"{_WRITTEN}  return mk(.-> Box {{ f ({_OVER_CELL}) }})"
+    main = f"{_WRITTEN}  return mk(Box ⟨ f ({_OVER_CELL}) ⟩)"
     entry = "place Box { f Number -> Number }\n" + _param_entry(funs, main)
     rc, out = _compile(_project(tmp_path, entry, '\n[world.W]\nobjects = ["Box"]\n'), tmp_path / "out")
     assert _clean_rejection(rc, out, "E2001", "holds a closure over a cell", "`mk`"), out
@@ -811,7 +811,7 @@ def test_a_closure_in_a_section_does_not_enter_a_produce_through_a_parameter(tmp
 
 def test_a_function_in_a_section_is_a_function_value(tmp_path):
     # the callee is known only as a value: it can be any function named as one
-    main = f"{_WRITTEN}  o := .-> Box {{ run (mk) }}\n h := o.run  return h({_OVER_CELL})"
+    main = f"{_WRITTEN}  o := Box ⟨ run (mk) ⟩\n h := o.run  return h({_OVER_CELL})"
     entry = "place Box { run (Number -> Number) -> Number }\n" + _param_entry(_MK, main)
     rc, out = _compile(_project(tmp_path, entry, '\n[world.W]\nobjects = ["Box"]\n'), tmp_path / "out")
     assert _clean_rejection(rc, out, "E2001", "holds a closure over a cell", "inside a `produce` block"), out
@@ -1107,7 +1107,7 @@ def test_bare_value_never_inhabits_a_subobject(tmp_path, arg, extra):
 _HALF = """\
 place Entry {
   fun half(n: Number) on error DomainError: Number {
-    return if n < 0 then .-> DomainError { message "neg" } else n / 2
+    return if n < 0 then DomainError ⟨ message "neg" ⟩ else n / 2
   }
   fun relay(n: Number) on error DomainError: Number { return half(n) }
   fun main: Number { return match relay(%s) { Number as v => 1, DomainError as e => 30 } }

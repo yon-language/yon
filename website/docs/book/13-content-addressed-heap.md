@@ -123,8 +123,8 @@ global **HeapRef**: a 32-bit word whose top 8 bits name the heap and whose low
 slot index, so the chain is invisible until you need it.
 
 A section with fields has a wider handle, a **section handle** of 64 bits: the
-top 32 name a heap and the low 32 a slot. A section built by a place's mediating
-arrow, `.->`, names the heap of the current Space and its slot there. A section
+top 32 name a heap and the low 32 a slot. A section indicated by a place's
+mediatrice, `P ⟨ … ⟩`, names the heap of the current Space and its slot there. A section
 built by an arm with a payload, such as a `Cons` of a list, has a reserved number
 in the top 32 bits, which says that the low 32 bits are a HeapRef of the chain.
 

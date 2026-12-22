@@ -89,18 +89,18 @@ place Int64 carried by i64 uses algebra Additive, Multiplicative {
 
   /* [E] a negative exponent has no integer answer */
   fun ipow(base: Int64, e: Int64) on error DomainError: Int64 {
-    return if e < 0 then .-> DomainError { message "ipow: negative exponent has no integer value" }
+    return if e < 0 then DomainError ⟨ message "ipow: negative exponent has no integer value" ⟩
            else ipow_ok(base, e)
   }
 
   /* [E] division and remainder by zero are undefined */
   fun div(a: Int64, b: Int64) on error DomainError: Int64 {
-    return if b == 0 then .-> DomainError { message "div: division by zero" }
+    return if b == 0 then DomainError ⟨ message "div: division by zero" ⟩
            else a / b
   }
 
   fun rem(a: Int64, b: Int64) on error DomainError: Int64 {
-    return if b == 0 then .-> DomainError { message "rem: modulo by zero" }
+    return if b == 0 then DomainError ⟨ message "rem: modulo by zero" ⟩
            else a % b
   }
 

@@ -71,7 +71,7 @@ def _main(body, before=""):
     return before + "place Entry {\nfun main: Number {\n" + body + "\n}\n}\n"
 
 
-OPENED = ".-> Opened { initial 7 balance 42 }"
+OPENED = "Opened ⟨ initial 7 balance 42 ⟩"
 
 
 def test_a_coproduct_inherits_its_fields_as_an_obligation_on_the_arms(tmp_path):

@@ -3,4 +3,4 @@ exit: 1
 code: E2001
 match: expected Number, got Text
 note: |
-  A variant payload of the wrong type: .-> B { _1 "not a number" } where B carries number.
+  A variant payload of the wrong type: B ⟨ _1 "not a number" ⟩ where B carries number.

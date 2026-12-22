@@ -68,7 +68,7 @@ topos Bank where {
 // Entry.yon
 place Entry { }
 fun main: Number {
-  s := .-> State { balance 5 }
+  s := State ⟨ balance 5 ⟩
   bad := is_overdrawn(s)
   return match decide(bad) { Present => 0, Absent => 42, Unknown => 1 }
 }

@@ -1311,7 +1311,7 @@ hit_branch:
         | _ -> Printf.sprintf "a pattern on a payload is written %s as (%s) =>" ctor
                  (String.concat ", " vars)) }
   /* the co-mediatrice: field names bind projections BY NAME — the mirror of
-     `.-> Cons { head 5 tail rest }`. `head` binds as itself, `head as h`
+     `Cons ⟨ head 5 tail rest ⟩`. `head` binds as itself, `head as h`
      renames. Unmentioned fields are discarded. */
   | ctor = IDENT LBRACE fs = list(pat_field) RBRACE FATARROW v = expr
     { (match List.find_opt (fun (f, _) ->

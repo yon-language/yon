@@ -529,7 +529,7 @@ let rec type_equal
   | TyUser u, TyPrim p when
       (match Hashtbl.find_opt Surface_ast.fusion_places u with
        | Some p' -> p' = p && Surface_ast.face_owner u | None -> false) -> true
-  (* Type application vs its head: a bare place `Box` (as built by `.-> Box { ... }`)
+  (* Type application vs its head: a bare place `Box` (as built by `Box ⟨ ... ⟩`)
    * is an instance whose arguments are open, compatible with `Box<number>`. Two
    * instances are the same type when their arguments are: `Box<Int64>` is not
    * `Box<Number>`. *)

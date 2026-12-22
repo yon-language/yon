@@ -42,20 +42,25 @@ let offsets (text : string) : int array =
 
 let offset lines (l : int) (c : int) = lines.(l - 1) + c
 
-(* every selected node of the program, outermost first (a selected node is not searched inside) *)
+(* every selected node of the program, in the bodies of its funs and of the objects of its morphs,
+   outermost first (a selected node is not searched inside) *)
 let selected (rule : rule) (p : S.program) : S.expr list =
   let found = ref [] in
   let pick e = if rule.select e then (found := e :: !found; Some e) else None in
+  let body (fd : S.fun_decl) = List.iter (fun st -> ignore (Method_sugar.map_stmt pick st)) fd.S.fn_body in
   List.iter (function
-    | S.TopFun fd -> List.iter (fun st -> ignore (Method_sugar.map_stmt pick st)) fd.S.fn_body
+    | S.TopFun fd -> body fd
+    | S.TopMorph { S.mp_on_object = Some fd; _ } -> body fd
     | _ -> ()) p;
   List.rev !found
 
 (* the program with the rule applied to its selected nodes *)
 let applied (rule : rule) (p : S.program) : S.program =
   let tr e = if rule.select e then Some (rule.transform e) else None in
+  let body (fd : S.fun_decl) = { fd with S.fn_body = List.map (Method_sugar.map_stmt tr) fd.S.fn_body } in
   List.map (function
-    | S.TopFun fd -> S.TopFun { fd with S.fn_body = List.map (Method_sugar.map_stmt tr) fd.S.fn_body }
+    | S.TopFun fd -> S.TopFun (body fd)
+    | S.TopMorph ({ S.mp_on_object = Some fd; _ } as m) -> S.TopMorph { m with S.mp_on_object = Some (body fd) }
     | d -> d) p
 
 exception No_text of S.expr
@@ -148,6 +153,24 @@ let rules : rule list = [
           if String.contains g '\n' || String.contains g '/' then tx.source a ^ g ^ tx.source b
           else tx.source a ^ " " ^ binop_symbol op ^ " " ^ tx.source b
       | e -> tx.source e) };
+  (* the mediatrice written with its brackets: `.-> P { f v }` becomes `P ⟨ f v ⟩`, the same node;
+     the arrow and the spaces after it go, the braces of the node become the brackets, and the
+     text between them stays as it was written *)
+  { name = "mediatrice";
+    select = (function S.ENew _ -> true | _ -> false);
+    transform = (fun e -> e);
+    print = (fun tx e ->
+      let s = tx.source e in
+      let n = String.length s in
+      if n < 4 || String.sub s 0 3 <> ".->" || s.[n - 1] <> '}' then s
+      else begin
+        let k = ref 3 in
+        while !k < n && (s.[!k] = ' ' || s.[!k] = '\t' || s.[!k] = '\n') do incr k done;
+        match String.index_from_opt s !k '{' with
+        | None -> s
+        | Some i ->
+            String.sub s !k (i - !k) ^ "\xe2\x9f\xa8" ^ String.sub s (i + 1) (n - 2 - i) ^ "\xe2\x9f\xa9"
+      end) };
   (* a rule that says it keeps the tree and swaps the operands: it exists to prove that the oracle
      refuses a rewrite that is another program *)
   { name = "test-swap-operands";

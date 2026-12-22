@@ -58,7 +58,7 @@ unwinding, no hidden path.
 ```yon
 place Entry {
   fun half(n: Number) on error DomainError: Number {
-    return if n < 0 then .-> DomainError { message "half of a negative" }
+    return if n < 0 then DomainError ⟨ message "half of a negative" ⟩
            else n / 2
   }
   fun main: Number {
@@ -167,7 +167,7 @@ place SyntaxError { this < Error  line Number }
 place Entry { }
 fun describe(e: Error): Number { return Text.length(e.message) }     // accepts any sub-object
 fun main: Number {
-  s := .-> SyntaxError { message "unexpected }" line 30 }
+  s := SyntaxError ⟨ message "unexpected }" line 30 ⟩
   return describe(s) + s.line     // 12 + 30 = 42: SyntaxError used as Error
 }
 ```

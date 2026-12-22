@@ -160,7 +160,7 @@ let rec collect_sums_in_ty ?key (t : S.ty) : unit =
 let armless_place_names : (string, unit) Hashtbl.t = Hashtbl.create 32
 
 (* The layout of a place: its fields, in the order its carrier lays them out.
-   The one source for both the place's section and a literal `.-> P { … }`,
+   The one source for both the place's section and a literal `P ⟨ … ⟩`,
    whose values are bound to fields by name, whatever their order in the
    source. *)
 let place_fields (pd : S.place_decl) : S.field_decl list =
@@ -1455,7 +1455,7 @@ and desugar_expr (e0 : S.expr) : C.term =
          in the type (TyWire); the runtime value is inert *)
       desugar_expr (S.ELit (S.LitNumber 0.0, S.dummy_loc))
   | S.ENew (place_name, fas, loc) ->
-      (* `.-> P { f1 e1, f2 e2 }`: the mediatrice. Two value regimes, one
+      (* `P ⟨ f1 e1, f2 e2 ⟩`: the mediatrice. Two value regimes, one
          surface: a field place lowers to its constructor call (a SECTION
          with the identity head); a payload ARM lowers to the section of its
          synthetic place, with the field assignments ordered by the
@@ -1476,7 +1476,7 @@ and desugar_expr (e0 : S.expr) : C.term =
                | Some fa -> fa.S.fa_value
                | None ->
                    failwith (Printf.sprintf
-                     ".-> %s { ... }: missing projection %s (a payload arm \
+                     "%s ⟨ ... ⟩: missing projection %s (a payload arm \
                       has full arity)" place_name f)) in
            ignore arg_tys; lower_sum_constr place_name tag ordered loc
        | _ ->
@@ -1484,7 +1484,7 @@ and desugar_expr (e0 : S.expr) : C.term =
            curry_apply (C.Var ("__section_" ^ place_name)) arg_terms)
   | S.ENewIn (place_name, space_name, fas, _) ->
       (* a section pinned to its Space (ENewIn, produced by the Space rewrite
-       * from `.-> P { ... }`) desugars to __section_in_<Space>_<Place>(args).
+       * from `P ⟨ ... ⟩`) desugars to __section_in_<Space>_<Place>(args).
        * The emitter recognizes the "__section_in_" prefix and emits the
        * yon_rt_section call with the heap id resolved from the space registry. *)
       let arg_terms = List.map desugar_expr (by_layout place_name fas) in
@@ -1804,7 +1804,7 @@ and desugar_expr (e0 : S.expr) : C.term =
         :: !compose_synth_bodies;
       C.Var name
 
-(* The values of a literal `.-> P { … }`, bound to P's fields by name and put
+(* The values of a literal `P ⟨ … ⟩`, bound to P's fields by name and put
    in the order of P's layout. A place whose fields reach it by composition
    through a mono (a sub-object of Error has `message` from Error) declares
    none of its own: its values keep the order they are written in. *)
@@ -3752,10 +3752,10 @@ let rec process_top_decl (res : desugar_result) (td : S.top_decl) : desugar_resu
       process_top_decl res (S.TopFun fn)
 
 (* A pre-desugar rewriting that propagates a place's Space to the sections
- * `.-> P { ... }` built inside.
+ * `P ⟨ ... ⟩` built inside.
  *
  * Rule: for every place P with a Space space_name (from the filesystem
- * census), each construction `.-> P { ... }` (ENew) is rewritten to the same
+ * census), each construction `P ⟨ ... ⟩` (ENew) is rewritten to the same
  * construction pinned to space_name (ENewIn). This way the Space of a place
  * propagates automatically to its instances.
  *
@@ -3803,7 +3803,7 @@ let rec rewrite_expr (m : (string * string) list) (e : S.expr) : S.expr =
   | _ -> e  (* literals, EVar, EAll, ecc.: pass-through *)
 
 (* Rewrite a condition for the tp_at_space propagation. Conditions contain
- * expressions that may in turn contain `.-> P { ... }`. *)
+ * expressions that may in turn contain `P ⟨ ... ⟩`. *)
 let rec rewrite_condition (m : (string * string) list) (c : S.condition) : S.condition =
   match c with
   | S.CondExpr e -> S.CondExpr (rewrite_expr m e)
@@ -3814,7 +3814,7 @@ let rec rewrite_condition (m : (string * string) list) (c : S.condition) : S.con
 
 (* Complete rewriting of statements. Every form containing an expr or
  * sub-statement is traversed recursively to propagate
- * `.-> P { ... }` -> the same section pinned to S. *)
+ * `P ⟨ ... ⟩` -> the same section pinned to S. *)
 let rec rewrite_stmt (m : (string * string) list) (s : S.stmt) : S.stmt =
   let stmts = List.map (rewrite_stmt m) in
   match s with
@@ -3864,9 +3864,9 @@ let rewrite_top_decl (m : (string * string) list) (td : S.top_decl) : S.top_decl
   | S.TopFun fd ->
       S.TopFun { fd with S.fn_body = List.map (rewrite_stmt m) fd.S.fn_body }
   | S.TopMorph mp ->
-      (* The on_object body must be rewritten because it contains `.-> P
-         { ... }` sections internal to the morph (for example a
-         return .-> USDState { ... }). *)
+      (* The on_object body must be rewritten because it contains `P ⟨ ... ⟩`
+         sections internal to the morph (for example a
+         return USDState ⟨ ... ⟩). *)
       let mp' = match mp.S.mp_on_object with
         | None -> mp
         | Some fd ->
@@ -4113,7 +4113,7 @@ let desugar_program ?(env : Tyenv.env option = None)
   current_env := env;
   impure_funs p;
   build_sum_registry p;  (* ctor -> (tag, arg types) for the MerkleTree lowering *)
-  (* Pre-rewriting that propagates a place's Space to the `.-> P { ... }`
+  (* Pre-rewriting that propagates a place's Space to the `P ⟨ ... ⟩`
    * sections inside functions. *)
   reset_synth ();  (* reset the accumulator of handle lambdas *)
   (* The place->space membership for the at_space routing. In project mode the
@@ -4126,7 +4126,7 @@ let desugar_program ?(env : Tyenv.env option = None)
      project there is no Space directory to route to. *)
   (* A section lives in the heaps of the Space whose code makes it (the 1.8
      decision: two heaps per Space, main is a Space, and the boundary between
-     Spaces is the wire). `.-> P { ... }` is therefore NOT pinned to the Space
+     Spaces is the wire). `P ⟨ ... ⟩` is therefore NOT pinned to the Space
      of P: pinned, a section main made lived in P's Space, and the region
      that ends a call into that Space emptied it under main (a field read
      after the call aborted). The code of P's Space runs in P's Space, so its

@@ -162,13 +162,13 @@ fun scope_illegal(): Number { drop_A := 0  scope S { w := wire to space A }  ret
 fun scope_legal(): Number { scope S { w := wire to space A }  drop_A := 0  return 0 }\n\
 fun import_illegal(): Number { drop_A := 0  r := a_op(5)  return r }\n\
 fun import_legal(): Number { r := a_op(5)  drop_A := 0  return r }\n\
-fun place_illegal(): Number { drop_A := 0  r := .-> P { v 0 }  return r }\n\
-fun place_legal(): Number { r := .-> P { v 0 }  y := r.v  drop_A := 0  return y }\n\
+fun place_illegal(): Number { drop_A := 0  r := P ⟨ v 0 ⟩  return r }\n\
+fun place_legal(): Number { r := P ⟨ v 0 ⟩  y := r.v  drop_A := 0  return y }\n\
 fun awaits_illegal(): Number { drop_A := 0  sub := w.awaits(prod)  return 0 }\n\
 fun awaits_legal(): Number { sub := w.awaits(prod)  drop_A := 0  return 0 }\n\
-fun handle_illegal(): Number { p := .-> P { v 0 }  drop_A := 0  y := p.v  return y }\n\
-fun handle_legal(): Number { p := .-> P { v 0 }  y := p.v  drop_A := 0  return y }\n\
-fun alias_illegal(): Number { p := .-> P { v 0 }  q := p  drop_A := 0  y := q.v  return y }\n"
+fun handle_illegal(): Number { p := P ⟨ v 0 ⟩  drop_A := 0  y := p.v  return y }\n\
+fun handle_legal(): Number { p := P ⟨ v 0 ⟩  y := p.v  drop_A := 0  return y }\n\
+fun alias_illegal(): Number { p := P ⟨ v 0 ⟩  q := p  drop_A := 0  y := q.v  return y }\n"
 
 let downstream_selftest () : string list =
   let prog = parse_src downstream_src in

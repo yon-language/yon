@@ -145,7 +145,7 @@ functions, a function has one type.
 | `a ↦ f`, `(a, b) ↦ f` | ✓ | Application: a tuple spreads into the arguments. The call `f(a, b)` stays |
 | `if c then a else b` | ✓ | Conditional expression |
 | `fun(x: T, y) => e` | ✓ | Inline lambda. An unannotated parameter has one type, from the expected type of the lambda and from its uses; left open, or given two incompatible types, it must be annotated |
-| `move(s: P) => .-> Q {...} from P to Q` | ✓ | Inline move lambda (see the note below the table) |
+| `move(s: P) => Q ⟨...⟩ from P to Q` | ✓ | Inline move lambda (see the note below the table) |
 | `reduction(acc, x) => e of P` | ✓ | Inline reduction lambda |
 | `view(s: P) => e of P` | ✓ | Inline view lambda |
 | `functor(x) => e from W to V [law id]*` | ✓ | Inline functor lambda; its declared laws are checked |
@@ -153,7 +153,7 @@ functions, a function has one type.
 | `compose h1 with h2` | ✓ | Handle composition, `(compose f with g)(x) = g(f(x))`. Kind discipline enforced: e.g. `reduction ∘ reduction` is rejected (the eliminator lands in `Number`) |
 | *capture by value* | ✓ | A `move`/`functor`/`view`/`reduction`/`morph` lambda, like a `fun` lambda, may mention enclosing locals; they are captured by value. A **cell** (a local declared `mut`) cannot leave its call: returning, storing or sending an arrow that mentions one is a compile-time error (chapter 7) |
 | `f(args) in S` | ✓ | Call in a Space context (`apply_move ... in S`, morph dispatch) |
-| `.-> P { field value }` | ✓ | Section construction through the mediatrice, **no `=`** between field and value. (`new` and `verify` are retired: the constructor is the mediating arrow, and a law-verified place is instantiated like any other) |
+| `P ⟨ field value ⟩` | ✓ | The mediatrice: the value of the place its fields give, **no `=`** between field and value; it makes nothing, two values with the same fields are the same value. (`new` and `verify` are retired, and a law-verified place is indicated like any other) |
 | [`clear(t)`](/book/keywords#clear), `pair(a,b)`, `fst(p)`, `snd(p)` | ✓ | HoTT introduction forms. `clear` is the reflexivity proof: the path that needs no argument, because the two ends are definitionally the same |
 | [`ind_path(C, d, p)`](/book/keywords#ind_path) | ✓ | The J eliminator: computes `d(basepoint)` when `p` is [`clear`](/book/keywords#clear) in evidence at the call site; a J stuck on a non-reflexive path is rejected at compile time (the runtime never decides path equality) |
 | [`walk i => e`](/book/keywords#walk) | ✓ | Path abstraction over a dimension `i`; the face system for the compositions is written `i = I0 => walk j => e` / `i = I1 => walk j => e` |
@@ -489,7 +489,7 @@ failure (missing file, unset variable, out-of-range index).
 - Nullary builtins are called with empty parens `()`: `XSet.empty()`,
   `Vec.empty()`. The few with a unit-argument signature take `(0)`:
   `List.empty`, `Time.now_ms(0)`, `Args.count(0)`.
-- `.-> P { field value }` and place fields `name type`, no `=`, no `:`.
+- `P ⟨ field value ⟩` and place fields `name type`, no `=`, no `:`.
 - A program's exit code is `main`'s return value, truncated mod 256.
 - `return` stands where the body ends (or at the end of each branch of a final
   `when … otherwise`); anywhere else it is refused (E2002). Use

@@ -1,9 +1,9 @@
 place Entry {
   fun main(): Number {
-    m1 := move(s: P) => .-> Q { v 1 } from P to Q
-    m2 := move(s: Q) => .-> R { v 2 } from Q to R
+    m1 := move(s: P) => Q ⟨ v 1 ⟩ from P to Q
+    m2 := move(s: Q) => R ⟨ v 2 ⟩ from Q to R
     mm := compose m1 with m2
-    sp := .-> P { v 0 }
+    sp := P ⟨ v 0 ⟩
     sr := mm(sp)
     vw := view(s: P) => 40 of P
     forty := vw(sp)

@@ -1,5 +1,5 @@
 fun mk(v: Number) on error DomainError: Pt {
-  return .-> Pt { x v }
+  return Pt ⟨ x v ⟩
 }
 fun g(v: Number): Number {
   p := escape mk(v)

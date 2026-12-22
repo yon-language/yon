@@ -4,7 +4,7 @@ fun cleanup(): Number {
   return 0
 }
 fun main(): Number {
-  p := .-> DP { n 7 }
+  p := DP ⟨ n 7 ⟩
   z := cleanup()
   return p.n
 }

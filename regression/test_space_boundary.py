@@ -163,7 +163,7 @@ def _note_project(tmp_path: Path, space_file: str, entry: str) -> Path:
 
 _NOTE_ENTRY = """place Entry { }
 fun main: Number {
-  s := .-> %s { message "unexpected }" line 30 }
+  s := %s ⟨ message "unexpected }" line 30 ⟩
   d := describe(s)
   return d + s.line
 }
@@ -171,7 +171,7 @@ fun main: Number {
 
 
 def test_a_place_with_a_text_crosses_into_another_space_and_stays_the_callers(tmp_path):
-    # the section main makes lives in main's heaps: before, `.-> Note` was
+    # the section main makes lives in main's heaps: before, `Note ⟨ … ⟩` was
     # pinned to the Space of Note, and the region ending the call into that
     # Space emptied it under main (the read of s.line aborted)
     proj = _note_project(tmp_path, ("Note.yon",

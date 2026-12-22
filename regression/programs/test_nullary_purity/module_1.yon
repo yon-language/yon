@@ -1,5 +1,5 @@
 place Uso {
-  fun built: Opened { return .-> Opened { initial 1 } }
+  fun built: Opened { return Opened ⟨ initial 1 ⟩ }
   fun branches(n: Number): Number { return if n > 0 then 1 else 0 }
   fun matched(s: Scelta): Number { return match s { Si => 1, No => 0 } }
   fun loop_on_a_local_cell: Number {

@@ -196,7 +196,7 @@ number, not the place where the number lives.
 <!-- yon-gate: fragment -->
 ```yon
 base := 7
-m := move(s: Order) => .-> Ticket { total base + s.qty } from Order to Ticket
+m := move(s: Order) => Ticket ⟨ total base + s.qty ⟩ from Order to Ticket
 ```
 
 What an arrow cannot carry is a **cell**: a local declared `mut`. A cell lives as long as the block that declares it, at

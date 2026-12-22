@@ -206,7 +206,7 @@ and fmt_expr (e : expr) : string =
          NOT comma-separated -- a comma here would never re-parse. *)
       let assigns = String.concat " "
         (List.map (fun fa -> fa.fa_name ^ " " ^ fmt_expr fa.fa_value) fas) in
-      Printf.sprintf ".-> %s { %s }" place assigns
+      Printf.sprintf "%s ⟨ %s ⟩" place assigns
   | ENewIn (place, space, fas, _) ->
       (* field assignments are space-juxtaposed in the surface (`{ x 1 y 2 }`),
          NOT comma-separated -- a comma here would never re-parse. *)

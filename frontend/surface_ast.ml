@@ -441,7 +441,7 @@ and expr =
          PatFields — the co-mediatrice `Cons { head tail }` / `{ head as h }`:
          field names bind projections BY NAME (resolved to positions where
          the arm's field order is known — tycheck/desugar), the mirror of
-         the mediatrice literal `.-> Cons { head 5 tail rest }`. *)
+         the mediatrice literal `Cons ⟨ head 5 tail rest ⟩`. *)
   | EPathApp of expr * dim * location
   | EPathAbs of string * expr * location              (* walk i => e : path abstraction <i> e *)
   | EHITConstr of string * expr list * location       (* hit(base), hit(loop), hit(merid, a): HIT constructor *)

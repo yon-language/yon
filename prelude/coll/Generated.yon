@@ -20,19 +20,19 @@ place Generated<V> {
   /* ─── The presentation ───────────────────────────────────── [T] ─── */
 
   fun generated_by<V>(op: (V, V) -> V, gens: HashSet<V>): Generated<V> {
-    return .-> Generated { op op gens gens associative_by_law false commutative_by_law false }
+    return Generated ⟨ op op gens gens associative_by_law false commutative_by_law false ⟩
   }
   /* the operation of an instance: its laws are known, and they are the answer */
   fun generated_by_instance<V uses Semigroup>(gens: HashSet<V>): Generated<V> {
-    return .-> Generated {
+    return Generated ⟨
       op V.op gens gens associative_by_law V.associative commutative_by_law V.commutative
-    }
+    ⟩
   }
   fun gen<V>(m: Generated<V>, x: V): Generated<V> {
-    return .-> Generated {
+    return Generated ⟨
       op m.op gens HashSet.add(m.gens, x)
       associative_by_law m.associative_by_law commutative_by_law m.commutative_by_law
-    }
+    ⟩
   }
 
   /* the most elements a closure may hold: the exhaustive associativity is cubic in
@@ -62,10 +62,10 @@ place Generated<V> {
   /* ─── The closure ────────────────────────────────────────── [E] ─── */
 
   internal fun too_large: DomainError {
-    return .-> DomainError {
+    return DomainError ⟨
       message Text.concat("the closure holds more than ",
                             Text.concat(Text.from_int(Generated.closure_limit), " elements"))
-    }
+    ⟩
   }
 
   /* The elements of a closure that is still growing: `seen` holds them all,

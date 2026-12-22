@@ -27,7 +27,7 @@ A Yon program is a list of these.
 
 #### `place`
 
-An object living in a world. A place is declared in one of two shapes, both inside `place Name { ... }`. As a **product**: named fields (`side := Number`, or the bare `side Number`), plus operations (mediated arrows, listed inline with the fields); instances are built with `.-> P { field value }`. As a **coproduct**: a `this >` clause naming the arms it is the sum of (`place Tree { this > Leaf Number :U Node Tree Tree }`). Inside a Space directory, one place per file, the file's basename is the place name; the world is inferred from the project layout. There is no surface `world` keyword: a world is declared in `yon.toml` (`[world.Name]`), and a Space is a directory under the project root, not a surface declaration. The `space` token survives only inside `wire to space S` (see `wire`).
+An object living in a world. A place is declared in one of two shapes, both inside `place Name { ... }`. As a **product**: named fields (`side := Number`, or the bare `side Number`), plus operations (mediated arrows, listed inline with the fields); instances are built with `P ⟨ field value ⟩`. As a **coproduct**: a `this >` clause naming the arms it is the sum of (`place Tree { this > Leaf Number :U Node Tree Tree }`). Inside a Space directory, one place per file, the file's basename is the place name; the world is inferred from the project layout. There is no surface `world` keyword: a world is declared in `yon.toml` (`[world.Name]`), and a Space is a directory under the project root, not a surface declaration. The `space` token survives only inside `wire to space S` (see `wire`).
 
 #### `this`
 
@@ -259,9 +259,9 @@ fun main: Number {
 
 Names the function's value where its body ends: the last statement, or the last statement of each branch of a `when … otherwise` that ends the body. Anywhere else it is refused (E2002), since a `when` without `otherwise` and a loop body are for effects.
 
-#### `.->`
+#### `⟨ ⟩`
 
-Instance construction: `.-> P { field value }`. The instance's Space is the place's directory on the filesystem, so the Space is not named at the construction site.
+The mediatrice: `P ⟨ field value ⟩` indicates the value of the place its fields give; it makes nothing, and two values with the same fields are the same value. The instance's Space is the place's directory on the filesystem, so the Space is not named at the construction site.
 
 ## Word-form operators
 
@@ -329,10 +329,10 @@ place R { v Number }
 // Entry.yon
 place Entry {
   fun main(): Number {
-    m1 := move(s: P) => .-> Q { v 1 } from P to Q
-    m2 := move(s: Q) => .-> R { v 2 } from Q to R
+    m1 := move(s: P) => Q ⟨ v 1 ⟩ from P to Q
+    m2 := move(s: Q) => R ⟨ v 2 ⟩ from Q to R
     mm := compose m1 with m2
-    sp := .-> P { v 0 }
+    sp := P ⟨ v 0 ⟩
     sr := mm(sp)
     vw := view(s: P) => 40 of P
     forty := vw(sp)
@@ -366,8 +366,8 @@ place Account { balance Number
 // Entry.yon
 place Entry {
   fun main(): Number {
-    acc := .-> Account { balance 50
-      fee 8 }
+    acc := Account ⟨ balance 50
+      fee 8 ⟩
     snap := Snapshot(acc)
     return snap.net + snap.fee - snap.balance + 8    // 42 + 8 - 50 + 8 = 8
   }
@@ -429,13 +429,13 @@ place Entry {
     y aggregates to total by double
   }
   fun main(): Number {
-    a := .-> A { v 7
-      w 1 }
-    b := .-> B { v 7
-      w 9 }
+    a := A ⟨ v 7
+      w 1 ⟩
+    b := B ⟨ v 7
+      w 9 ⟩
     m := Move.merge(Merge, a, b)
-    wide := .-> Wide { x 4
-      y 5 }
+    wide := Wide ⟨ x 4
+      y 5 ⟩
     narrow := apply_move(Squeeze, wide)
     return m.v + m.w + narrow.x + narrow.total   // 7 + 1 + 4 + 10 = 22
   }
@@ -522,7 +522,7 @@ topos Bank where {
 // Entry.yon
 place Entry {
   fun main(): Number {
-    s := .-> State { balance 5 }
+    s := State ⟨ balance 5 ⟩
     bad := is_overdrawn(s)
     return match decide(bad) { Present => 0, Absent => 42, Unknown => 1 }
   }
@@ -548,7 +548,7 @@ place AccountEU { balance Number }
 place Entry {
   morph LiftEU from Account to AccountEU {
     on object(s: Account): AccountEU {
-      return .-> AccountEU { balance s.balance }
+      return AccountEU ⟨ balance s.balance ⟩
     }
   }
   fun main: Number { return 0 }

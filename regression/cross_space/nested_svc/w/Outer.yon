@@ -4,8 +4,8 @@ place Outer {
 
   fun pairs(): Wire<Outer> {
     s := produce {
-      emit .-> Outer { tag 7 inner .-> Inner { a 3 b "hi" } }
-      emit .-> Outer { tag 8 inner .-> Inner { a 4 b "yo" } }
+      emit Outer ⟨ tag 7 inner Inner ⟨ a 3 b "hi" ⟩ ⟩
+      emit Outer ⟨ tag 8 inner Inner ⟨ a 4 b "yo" ⟩ ⟩
     }
     return s
   }

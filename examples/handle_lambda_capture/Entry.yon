@@ -6,7 +6,7 @@
 place Entry {
   fun main(): Number {
     base := 40
-    sp := .-> P { v 0 }
+    sp := P ⟨ v 0 ⟩
     vw := view(s: P) => base of P
     forty := vw(sp)
     return forty + 4

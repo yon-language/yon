@@ -75,42 +75,42 @@ place SystemOs {
 
   fun map(words: Int64) on error DomainError: Region {
     return if words > 0 then unchecked_map(words)
-           else .-> DomainError { message "a region holds at least one word" }
+           else DomainError ⟨ message "a region holds at least one word" ⟩
   }
 
   /* the region shared under the name: made by the first to ask, the same
      region for every process that asks after */
   fun shared_map(name: Text, words: Int64) on error DomainError: Region {
     return if not is_shared_name(name)
-           then .-> DomainError { message "a shared-memory name is 1 to 30 letters, digits, '_' or '-'" }
+           then DomainError ⟨ message "a shared-memory name is 1 to 30 letters, digits, '_' or '-'" ⟩
            else if words > 0 then unchecked_shared_map(name, words)
-           else .-> DomainError { message "a region holds at least one word" }
+           else DomainError ⟨ message "a region holds at least one word" ⟩
   }
 
   /* takes the name away, so no process can ask for the region by it again;
      the answer is whether the name was there */
   fun shared_remove(name: Text) on error DomainError: Boolean {
     return if is_shared_name(name) then unchecked_shared_remove(name)
-           else .-> DomainError { message "a shared-memory name is 1 to 30 letters, digits, '_' or '-'" }
+           else DomainError ⟨ message "a shared-memory name is 1 to 30 letters, digits, '_' or '-'" ⟩
   }
 
   /* ─── Waiting ────────────────────────────────────────────── [E] ─── */
 
   fun wait(r: Region, index: Int64, expected: Int64) on error DomainError: WaitResult {
     return if index < 0 or index >= words(r)
-           then .-> DomainError { message "not a word of the region" }
+           then DomainError ⟨ message "not a word of the region" ⟩
            else if expected < 0 or expected > 4294967295
-           then .-> DomainError { message "the kernel compares 32 bits: the expected value is in [0, 2^32)" }
+           then DomainError ⟨ message "the kernel compares 32 bits: the expected value is in [0, 2^32)" ⟩
            else ended(unchecked_wait(r, index, expected))
   }
 
   fun wait_for(r: Region, index: Int64, expected: Int64, timeout_ns: Int64) on error DomainError: WaitResult {
     return if index < 0 or index >= words(r)
-           then .-> DomainError { message "not a word of the region" }
+           then DomainError ⟨ message "not a word of the region" ⟩
            else if expected < 0 or expected > 4294967295
-           then .-> DomainError { message "the kernel compares 32 bits: the expected value is in [0, 2^32)" }
+           then DomainError ⟨ message "the kernel compares 32 bits: the expected value is in [0, 2^32)" ⟩
            else if timeout_ns <= 0 or timeout_ns > 4294967295000
-           then .-> DomainError { message "a timeout is in (0, 4294967295000] nanoseconds" }
+           then DomainError ⟨ message "a timeout is in (0, 4294967295000] nanoseconds" ⟩
            else ended(unchecked_wait_for(r, index, expected, timeout_ns))
   }
 
@@ -118,7 +118,7 @@ place SystemOs {
      there: 1 or 0) */
   fun wake(r: Region, index: Int64) on error DomainError: Number {
     return if index < 0 or index >= words(r)
-           then .-> DomainError { message "not a word of the region" }
+           then DomainError ⟨ message "not a word of the region" ⟩
            else unchecked_wake(r, index)
   }
 
@@ -130,19 +130,19 @@ place SystemOs {
 
   fun arg(i: Number) on error DomainError: Text {
     return if Number.is_integer(i) and i >= 0 and i < arg_count then unchecked_arg(i)
-           else .-> DomainError { message "not the index of an argument" }
+           else DomainError ⟨ message "not the index of an argument" ⟩
   }
 
   /* whether a process with this id is running */
   fun process_exists(pid: Number) on error DomainError: Boolean {
     return if Number.is_integer(pid) and pid > 0 then unchecked_process_exists(pid)
-           else .-> DomainError { message "a process id is an integer > 0" }
+           else DomainError ⟨ message "a process id is an integer > 0" ⟩
   }
 
   /* ends the process now, without asking it; the answer is whether the
      kernel ended it */
   fun terminate(pid: Number) on error DomainError: Boolean {
     return if Number.is_integer(pid) and pid > 0 then unchecked_terminate(pid)
-           else .-> DomainError { message "a process id is an integer > 0" }
+           else DomainError ⟨ message "a process id is an integer > 0" ⟩
   }
 }

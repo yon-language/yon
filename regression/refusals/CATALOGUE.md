@@ -2563,8 +2563,8 @@ error[E2001]: Number does not use Monoid
 error[E2001]: written x ↪ Full
   --> Entry.yon:3:24
    |
- 3 |   fun mk: Box { return .-> Full { _1 1 } }
-   |                        ^^^
+ 3 |   fun mk: Box { return Full ⟨ _1 1 ⟩ }
+   |                        ^^^^^^
    = why: an injection into a payload arm is x ↪ Arm: the mediatrice is for a place with fields
    = write: x ↪ Full
 ```
@@ -2778,7 +2778,7 @@ error[E2001]: expected Number, got Text
    |
  3 |   fun wrong: Sum { return "not a number" ↪ B }
    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-   = why: a variant payload of the wrong type: .-> B { _1 "not a number" } where B carries number
+   = why: a variant payload of the wrong type: B ⟨ _1 "not a number" ⟩ where B carries number
 ```
 
 ### NO-187 `wrong-arity` · E2001 · checker

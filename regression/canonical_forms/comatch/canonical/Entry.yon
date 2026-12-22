@@ -1,6 +1,6 @@
 // The co-mediatrice pattern: `Opened { initial balance as b }` reads an arm that is a
 // place by the names of its fields, the mirror of the mediatrice literal
-// `.-> P { field v }`. Exercises pat_field (both spellings: bare field and
+// `P ⟨ field v ⟩`. Exercises pat_field (both spellings: bare field and
 // `field as name`).
 place Opened { initial Number balance Number }
 place Closed { moment Number }
@@ -13,8 +13,8 @@ place Entry {
       Closed { moment } => moment
     }
   }
-  fun open: Account { return .-> Opened { initial 30 balance 2 } }
-  fun closed: Account { return .-> Closed { moment 10 } }
+  fun open: Account { return Opened ⟨ initial 30 balance 2 ⟩ }
+  fun closed: Account { return Closed ⟨ moment 10 ⟩ }
   fun main: Number {
     return read(open) + read(closed)
   }

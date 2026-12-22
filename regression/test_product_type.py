@@ -275,7 +275,7 @@ def _project(tmp_path, places, main):  # one place Holder beside the Entry, in a
 
 FORMS = ["(Number, Number)", "Σx : Number, Number"]
 FIELD = ("place Entry {\n  fun main: Number {\n"
-         "    h := .-> Holder { both pair(40, 2) }\n"
+         "    h := Holder ⟨ both pair(40, 2) ⟩\n"
          "    return %s(h.both)\n  }\n}\n")
 
 
@@ -299,8 +299,8 @@ _USES_FUNS = ("  fun ident(x: Number): Number { return x }\n"
               "  fun pick(a: Number, b: Number): Number { return a }\n"
               f"  fun swap(p: {_PAIR}): {_PAIR} {{ return pair(snd(p), fst(p)) }}\n"
               f"  fun later(p: {_PAIR}, q: {_PAIR}): {_PAIR} {{ return q }}\n")
-_NEW_A = "    a := .-> A { v 1\n      both pair(40, 2) }\n"
-_NEW_B = "    b := .-> B { v 9\n      both pair(5, 6) }\n"
+_NEW_A = "    a := A ⟨ v 1\n      both pair(40, 2) ⟩\n"
+_NEW_B = "    b := B ⟨ v 9\n      both pair(5, 6) ⟩\n"
 _SHIFT = "  move Shift from A to B {\n    v maps to v by ident\n%s  }\n"
 _MERGE = "  move Merge unifies A, B {\n%s  }\n"
 USES = {

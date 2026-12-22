@@ -2363,7 +2363,7 @@ let reads_place_arm_fields (env : Tyenv.env) branches : bool =
       | PatFields _ -> place_arm_fields env c <> None
       | _ -> false) branches
 
-(* `.-> Found { _1 x }`: the mediatrice is for a place with fields. *)
+(* `Found ⟨ _1 x ⟩`: the mediatrice is for a place with fields. *)
 let arm_mediatrice_err (env : Tyenv.env) (place_name : string) loc =
   let n = match Tyenv.lookup_place env place_name with
     | Some pd -> List.length (Tyenv.place_fields pd)
@@ -6423,11 +6423,11 @@ and type_of_lvalue (env : Tyenv.env) (ctx : Reduce.ctx)
          or `be x.f := e`) is rejected by design. It has no lowering: it would
          desugar to __space_update_here and crash emit_mlir, so it is stopped here
          with a clean type error instead. Mutate through a Space cell (a `be`-bound
-         local reassigned with `=`), or build a fresh section with `.->`. *)
+         local reassigned with `=`), or build a fresh section with the mediatrice `P ⟨ ... ⟩`. *)
       err loc (Printf.sprintf
         "cannot assign to place field '%s.%s': place sections are immutable. \
          Mutate through a cell (`mut c := e`, `c <- e`), or \
-         build a new section with `.-> P { ... }`." x fld)
+         build a new section with `P ⟨ ... ⟩`." x fld)
 
 (* ─── Top-level declaration checking ───────────────────────────────── *)
 
@@ -8544,7 +8544,7 @@ and check_fun_decl_at_home (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl)
   let expected_ret = match fn.fn_return, fn.fn_on_error with
     | Some t, Some e ->
         (* the body is checked against the COPRODUCT: `return 7` inhabits the
-           success arm, `return .-> E {..}` the failure arm — the injection
+           success arm, `return E ⟨..⟩` the failure arm — the injection
            rule below records which, per site, for desugar *)
         Some (Surface_ast.error_sum_of ~ret:t ~err:e)
     | Some t, None -> Some t
@@ -9331,7 +9331,7 @@ let collect_calls_in_stmts (stmts : stmt list) : string list =
  * memory of a region (Stdlib_runtime.raw_memory_writers): a house is heap
  * code because of what it holds, not because of its name.
  *
- * A fun allocates when its body builds a section (`.->`, a coproduct value
+ * A fun allocates when its body builds a section (the mediatrice, a coproduct value
  * with a payload, a pair), creates a closure, writes a Text literal, makes a producer or a
  * spawn, or calls a fun that allocates. A primitive (`is given`) allocates
  * unless the registry declares it does not (Stdlib_runtime.
@@ -9431,7 +9431,7 @@ let heap_alloc_errors (p : program) : type_error list =
   (* the first thing the body builds itself, if any *)
   let rec in_expr e =
     let own = match e with
-      | ENew (q, _, _) | ENewIn (q, _, _, _) -> Some (Printf.sprintf "builds a section of %s (.->)" q)
+      | ENew (q, _, _) | ENewIn (q, _, _, _) -> Some (Printf.sprintf "builds a section of %s (the mediatrice ⟨ ⟩)" q)
       | ECall (c, _, l)
         when Hashtbl.find_opt Surface_ast.arrow_sites (l.file, l.start_line, l.start_col, c)
              = Some Surface_ast.Inject ->

@@ -11,7 +11,7 @@ place Entry {
   fun wrong_sig(x: Number): Number { return x }
   morph LiftEU from Account to AccountEU {
     on object(s: State): EUState {
-      return .-> EUState { balance s.balance }
+      return EUState ⟨ balance s.balance ⟩
     }
     on morphism deposit via wrong_sig
   }

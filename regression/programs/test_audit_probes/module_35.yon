@@ -3,7 +3,7 @@ place Entry {
     mut bad := 0
     mut k := 0
     while k < 1000 do {
-      p := .-> P { v base + k }
+      p := P ⟨ v base + k ⟩
       bad <- bad + (if p.v == base + k then 0 else 1)
       k <- k + 1
     }

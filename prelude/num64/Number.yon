@@ -117,7 +117,7 @@ place Number carried by number {
    * square root (-0 included: the root of -0 is -0). */
 
   fun sqrt(x: Number) on error DomainError: Number {
-    return if x < 0 then .-> DomainError { message "sqrt of a negative" }
+    return if x < 0 then DomainError ⟨ message "sqrt of a negative" ⟩
            else Math.sqrt(x)
   }
 
@@ -127,7 +127,7 @@ place Number carried by number {
 
   /* on its domain, ln is the libm logarithm */
   fun ln(x: Number) on error DomainError: Number {
-    return if x <= 0 then .-> DomainError { message "ln of a non-positive" }
+    return if x <= 0 then DomainError ⟨ message "ln of a non-positive" ⟩
            else Math.log(x)
   }
 
@@ -151,14 +151,14 @@ place Number carried by number {
 
   fun tan(x: Number) on error DomainError: Number {
     c := cos(x)
-    return if c == 0 then .-> DomainError { message "tan at a pole of cos" }
+    return if c == 0 then DomainError ⟨ message "tan at a pole of cos" ⟩
            else sin(x) / c
   }
 
   /* ─── Division, defended ─────────────────────────────────── [E] ─── */
 
   fun divide(a: Number, b: Number) on error DomainError: Number {
-    return if b == 0 then .-> DomainError { message "division by zero" }
+    return if b == 0 then DomainError ⟨ message "division by zero" ⟩
            else a / b
   }
 

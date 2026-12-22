@@ -55,8 +55,8 @@ place Order {
 }
 ```
 
-A place has no hidden state. You create a section with the mediating arrow `.->`
-and read its fields with a dot. `Entry.yon`:
+A place has no hidden state. You indicate a value of a place with the mediatrice
+`P ⟨ … ⟩` and read its fields with a dot. `Entry.yon`:
 
 <!-- yon-gate: fragment
 place Order {
@@ -70,14 +70,14 @@ place Ticket {
 ```yon
 place Entry { }
 fun main(): Number {
-  o := .-> Order { table 5 total 40 }
+  o := Order ⟨ table 5 total 40 ⟩
   _p := IO.print_num(o.table)
   return o.total + 2                     // 42
 }
 ```
 
-Note the conventions the `.->` shows: a field is written `name type` with no
-colon, `.-> P { field value }` fills the fields without an `=`, and access is
+Note the conventions the mediatrice shows: a field is written `name type` with no
+colon, `P ⟨ field value ⟩` fills the fields without an `=`, and access is
 the usual dot. What a place does is said by arrows: the arrows that touch a
 place are declared in it (the prelude's `Text` place declares its own
 functions), and the kinds of arrow are the whole of the next chapter.

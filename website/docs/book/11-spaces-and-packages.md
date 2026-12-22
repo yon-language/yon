@@ -97,7 +97,7 @@ move ToKitchen from Order to Ticket {
 // Entry.yon
 place Entry { }
 fun main: Number {
-  table4 := .-> Order { total 40 }
+  table4 := Order ⟨ total 40 ⟩
   fired := apply_move(ToKitchen, table4)
   return fired.total          // 44: read on the transported instance
 }

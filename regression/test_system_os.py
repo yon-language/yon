@@ -312,7 +312,7 @@ def test_heap_code_that_builds_a_section_is_refused(tmp_path):
         program("test_system_os/test_heap_code_that_builds_a_section_is_refused_1.yon"))
     rc, out, _ = _build(tmp_path, "  return 1\n", env=env)
     assert rc != 0 and "[E2009]" in out, out
-    assert "FnvHeap.fail builds a section of DomainError (.->)." in out, out
+    assert "FnvHeap.fail builds a section of DomainError (the mediatrice ⟨ ⟩)." in out, out
 
 
 def test_heap_code_that_reads_and_writes_words_and_computes_is_accepted(tmp_path):

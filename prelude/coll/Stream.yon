@@ -3,7 +3,7 @@ place Stream<V> {
   seed V
   step V -> V
 
-  fun iterate<V>(f: V -> V, x0: V): Stream<V> { return .-> Stream { seed x0 step f } }
+  fun iterate<V>(f: V -> V, x0: V): Stream<V> { return Stream ⟨ seed x0 step f ⟩ }
   fun take<V>(s: Stream<V>, n: Number): List<V> {
     mut r := List.empty
     mut x := s.seed

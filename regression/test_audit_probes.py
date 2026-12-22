@@ -670,7 +670,7 @@ _TEMPS_lowering = dict(_TOPOS_lowering, **{"w/Celsius.yon": program("test_audit_
                          "w/Fahrenheit.yon": program("test_audit_probes/module_13.yon")})
 _MOVE_lowering = ("place Entry {{\n{local}"
          "  move M from Celsius to Fahrenheit {{\n    degrees maps to degrees by {by}\n  }}\n"
-         "  fun main: Number {{\n    mut c := .-> Celsius {{ degrees 100 }}\n"
+         "  fun main: Number {{\n    mut c := Celsius ⟨ degrees 100 ⟩\n"
          "    f := apply_move(M, c)\n    return f.degrees + {bias}\n  }}\n}}\n")
 
 
@@ -1953,7 +1953,7 @@ def _nested_dialect(tmp, node_src, literal):
     return _project(tmp, (
         "place Entry {\n"
         "  fun main: Number {\n"
-        f"    mut n := .-> Node {{ {literal} }}\n"
+        f"    mut n := Node ⟨ {literal} ⟩\n"
         "    return n.child.v\n"
         "  }\n"
         "}\n"), extra=WORLD_dialect, files={
@@ -1964,28 +1964,28 @@ def _nested_dialect(tmp, node_src, literal):
 
 def test_nested_field_after_a_boolean_reads_its_value(tmp_path):
     proj = _nested_dialect(tmp_path, program("test_audit_probes/test_nested_field_after_a_boolean_reads_its_value_1.yon"),
-                   "flag true child .-> Leaf { v 7 }")
+                   "flag true child Leaf ⟨ v 7 ⟩")
     rc, _ = _build_run_dialect(proj, tmp_path)
     _verdict(rc == 7, f"n.child.v after a Boolean field gave {rc}, expected 7")
 
 
 def test_nested_field_after_fields_of_every_width_reads_its_value(tmp_path):
     proj = _nested_dialect(tmp_path, program("test_audit_probes/test_nested_field_after_fields_of_every_width_reads_its_value_1.yon"),
-                   "flag true k 3 child .-> Leaf { v 7 }")
+                   "flag true k 3 child Leaf ⟨ v 7 ⟩")
     rc, _ = _build_run_dialect(proj, tmp_path)
     assert rc == 7, f"n.child.v after a Boolean and a Number gave {rc}, expected 7"
 
 
 def test_nested_field_before_a_boolean_reads_its_value(tmp_path):
     proj = _nested_dialect(tmp_path, program("test_audit_probes/test_nested_field_before_a_boolean_reads_its_value_1.yon"),
-                   "child .-> Leaf { v 7 } flag true")
+                   "child Leaf ⟨ v 7 ⟩ flag true")
     rc, _ = _build_run_dialect(proj, tmp_path)
     assert rc == 7
 
 
 def test_nested_field_getter_buffer_holds_the_loaded_bytes(tmp_path):
     proj = _nested_dialect(tmp_path, program("test_audit_probes/test_nested_field_getter_buffer_holds_the_loaded_bytes_1.yon"),
-                   "child .-> Leaf { v 7 } flag true")
+                   "child Leaf ⟨ v 7 ⟩ flag true")
     ll = tmp_path / "p.ll"
     r = subprocess.run([str(YONC), "--emit=ll", str(proj), "-o", str(ll)],
                        capture_output=True, text=True, timeout=120)

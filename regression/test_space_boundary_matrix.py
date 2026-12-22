@@ -68,18 +68,18 @@ VALUES = {
     "xrelset": ("XRelSet<Number>",
                 _FILL.format(empty="XRelSet.empty", n=9, set="XRelSet.add(m, k)"),
                 "XRelSet.size(x) + (if XRelSet.contains(x, 8) then 30 else 0)", 39),
-    "place": ("Pt", "  return .-> Pt { x 4 y 2 }", "x.x * 10 + x.y", 42),
-    "place_text": ("Note", '  return .-> Note { message "unexpected }" line 30 }',
+    "place": ("Pt", "  return Pt ⟨ x 4 y 2 ⟩", "x.x * 10 + x.y", 42),
+    "place_text": ("Note", '  return Note ⟨ message "unexpected }" line 30 ⟩',
                    "Text.length(x.message) + x.line", 42),
-    "nested": ("Line", "  p := .-> Pt { x 4 y 2 }\n"
-                       '  n := .-> Note { message "abc" line 5 }\n'
-                       "  return .-> Line { a p b n }",
+    "nested": ("Line", "  p := Pt ⟨ x 4 y 2 ⟩\n"
+                       '  n := Note ⟨ message "abc" line 5 ⟩\n'
+                       "  return Line ⟨ a p b n ⟩",
                "x.a.x * 10 + x.a.y + Text.length(x.b.message) + x.b.line", 50),
-    "place_map": ("Bag", '  return .-> Bag { label "abc" counts HashMap.set(HashMap.empty, 4, 40) }',
+    "place_map": ("Bag", '  return Bag ⟨ label "abc" counts HashMap.set(HashMap.empty, 4, 40) ⟩',
                   "Text.length(x.label) + (match HashMap.get(x.counts, 4) "
                   "{ Found as v => v, Absent => 0 })", 43),
     # a SyntaxError where an Error is expected: it crosses by its own frame
-    "sub_object": ("Error", '  return .-> SyntaxError { message "unexpected }" line 30 }',
+    "sub_object": ("Error", '  return SyntaxError ⟨ message "unexpected }" line 30 ⟩',
                    "Text.length(x.message)", 12),
 }
 

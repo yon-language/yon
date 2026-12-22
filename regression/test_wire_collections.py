@@ -172,7 +172,7 @@ def test_a_string_crosses(tmp_path):
 
 def test_a_place_with_a_map_field_crosses(tmp_path):
     fields = "  label Text\n  counts HashMap<Number, Number>\n"
-    build = '    return .-> Bag { label "abc" counts HashMap.set(HashMap.empty, 4, 40) }'
+    build = '    return Bag ⟨ label "abc" counts HashMap.set(HashMap.empty, 4, 40) ⟩'
     rc = _cross_project(tmp_path, "Bag", fields, "Bag", build,
                         "Text.length(x.label) + (match HashMap.get(x.counts, 4) "
                         "{ Found as v => v, Absent => 0 })")

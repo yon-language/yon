@@ -154,7 +154,7 @@ place Text carried by text uses algebra Monoid {
    * (Text.parse_number); here the partiality gets dressed. */
 
   fun parse(s: Text) on error DomainError: Number {
-    return if is_empty(s) then .-> DomainError { message "parse: empty string" }
+    return if is_empty(s) then DomainError ⟨ message "parse: empty string" ⟩
            else Text.parse_number(s)
   }
 }

@@ -341,8 +341,8 @@ let main () =
     | None -> []
   in
   (* Place->Space census: a place P in directory D/ belongs to Space D (the same
-     binding the Space rewrite propagates to `.-> P {}`). Built from the
-     per-file place accumulation, so `.-> P {}` downstream of a drop counts as an arc
+     binding the Space rewrite propagates to `P ⟨⟩`). Built from the
+     per-file place accumulation, so `P ⟨⟩` downstream of a drop counts as an arc
      toward P's Space. *)
   let place_space =
     let h = Hashtbl.create 32 in
@@ -620,7 +620,7 @@ let main () =
     | Ok p -> p
     | Error _ -> prog
   in
-  (* Route `.-> P { }` to P's Space: pass the filesystem census (place -> its
+  (* Route `P ⟨ ⟩` to P's Space: pass the filesystem census (place -> its
      directory's Space, the same place_space the drop check uses) to the at_space
      rewrite. Reading the census directly keeps one source of truth; tp_objects
      stays empty (its double-registration hazard never arises). *)

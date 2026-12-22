@@ -100,7 +100,7 @@ def test_method_absent_for_receiver_type_is_rejected(tmp_path, method):
     places (area: Square and Circle) and when exactly one other place has it
     (radius: Circle only). Tri declares no methods at all."""
     main = ("fun main: Number {\n"
-            "  t := .-> Tri { base 5 }\n"
+            "  t := Tri ⟨ base 5 ⟩\n"
             f"  return t.{method}()\n}}\n")
     rc, out = _reject(tmp_path, {"Square": SQUARE, "Circle": CIRCLE_RADIUS, "Tri": TRI}, main)
     assert rc != 0, f"t.{method}() on a Tri compiled: dispatched to another place's method"

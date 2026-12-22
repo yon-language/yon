@@ -23,7 +23,7 @@ internal place Word64 carried by i64 uses algebra Additive, Multiplicative {
   /* the word as an integer of [0, 2^64): it is an Int64 only below 2^63 */
   fun to_unsigned(w: Word64) on error DomainError: Int64 {
     return if as_signed(w) >= 0 then as_signed(w)
-           else .-> DomainError { message "the word is 2^63 or more: no Int64 holds it" }
+           else DomainError ⟨ message "the word is 2^63 or more: no Int64 holds it" ⟩
   }
 
   internal fun as_signed(w: Word64): Int64 { return w }
@@ -54,14 +54,14 @@ internal place Word64 carried by i64 uses algebra Additive, Multiplicative {
   /* the bits moved k places up; the k top bits leave, k zeros enter */
   fun shift_left(w: Word64, k: Int64) on error DomainError: Word64 {
     return if k < 0 or k > 63
-           then .-> DomainError { message "a shift moves the bits by 0 to 63 places" }
+           then DomainError ⟨ message "a shift moves the bits by 0 to 63 places" ⟩
            else w * power_of_two(k)
   }
 
   /* the bits moved k places down, zeros entering at the top (logical) */
   fun shift_right(w: Word64, k: Int64) on error DomainError: Word64 {
     return if k < 0 or k > 63
-           then .-> DomainError { message "a shift moves the bits by 0 to 63 places" }
+           then DomainError ⟨ message "a shift moves the bits by 0 to 63 places" ⟩
            else down(w, k)
   }
 

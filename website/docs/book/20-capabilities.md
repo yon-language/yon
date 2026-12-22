@@ -22,7 +22,7 @@ fun scale(x: Number): Number { return x * 110 / 100 }
 
 fun main(): Number {
   _g := Cap.grant(169281588)       // register the capability token
-  a := .-> EUR { balance 40 }
+  a := EUR ⟨ balance 40 ⟩
   b := apply_move(EurToUsd, a)     // the move that names the token
   return b.balance - 2                    // 42
 }

@@ -13,7 +13,7 @@ place Composed<V> {
 
 place Land {
   internal fun state<V>(x: V, used: HashSet<V>): Composed<V> {
-    return .-> Composed { value x used used }
+    return Composed ⟨ value x used used ⟩
   }
   internal fun value<V>(s: Composed<V>): V { return s.value }
   internal fun used<V>(s: Composed<V>): HashSet<V> { return s.used }
