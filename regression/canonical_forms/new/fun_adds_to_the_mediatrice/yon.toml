@@ -1,0 +1,9 @@
+[package]
+name = "fun_adds"
+
+[runtime]
+backend = "memory"
+
+[world.W]
+objects = ["Pt"]
+spaces  = ["s"]

@@ -51,7 +51,6 @@ NO_PRODUCER = {
     "E2016": "Constraint_refuted: produced with the constraint funs",
     "E2017": "Law_outside_algebra: produced when a law outside an algebra is refused",
     "E2018": "Algebra_carried: produced when an algebra with a carrier is refused",
-    "E2019": "Writing_refused: produced by the second writings the checker refuses",
     "E2022": "Reduction_unfinished: produced when the bound of the reducer is a refusal",
     "E2023": "Value_discarded: produced when a discarded value is refused",
     "E2024": "Abstract_holds_state: produced with the abstract Spaces",

@@ -1,0 +1,6 @@
+place Entry {
+  fun main: Number {
+    p := Pt.mk(42)
+    return p.x
+  }
+}

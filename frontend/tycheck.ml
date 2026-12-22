@@ -7378,6 +7378,39 @@ let given_outside_prelude (p : program) : type_error list =
                  (Str.global_replace (Str.regexp_string "__") "." fd.fn_name) }
     | _ -> None) p
 
+(* A fun whose body is only the mediatrice of its parameters, each in the field of its
+   place and in their order, adds nothing to P ⟨ … ⟩: it is a second way to write it
+   (E2019), as `List.cons` would be for `↪ Cons`. A fun that computes a field, gives a
+   default, takes the parameters in another order or declares `on error` (its value is
+   injected into a coproduct) is not this. *)
+let masked_ctors (p : program) : type_error list =
+  let written (fd : fun_decl) =
+    match fd.fn_home with
+    | Some h when String.starts_with ~prefix:(h ^ "__") fd.fn_name ->
+        String.sub fd.fn_name (String.length h + 2) (String.length fd.fn_name - String.length h - 2)
+    | _ -> fd.fn_name in
+  let masked (fd : fun_decl) =
+    match fd.fn_body with
+    | [SReturn (ENew (pl, fas, _), _)]
+      when fd.fn_on_error = None && fd.fn_params <> [] && List.length fas = List.length fd.fn_params
+           && List.for_all2 (fun (fa : field_assignment) (pa : param) ->
+                match fa.fa_value with EVar (x, _) -> x = pa.param_name | _ -> false)
+                fas fd.fn_params ->
+        Some (pl, fas)
+    | _ -> None in
+  List.filter_map (function
+    | TopFun fd when fd.fn_loc.file <> "" && not (is_lifted_lambda fd.fn_name) ->
+        Option.map (fun (pl, fas) ->
+          let example = String.concat " " (List.map2 (fun (fa : field_assignment) (pa : param) ->
+            fa.fa_name ^ " " ^ pa.param_name) fas fd.fn_params) in
+          { err_loc = fd.fn_loc; err_code = Error_codes.Writing_refused;
+            err_msg = Printf.sprintf
+              "`%s` repeats %s \xe2\x9f\xa8 \xe2\x80\xa6 \xe2\x9f\xa9: a fun whose body is only the \
+               mediatrice of its parameters, in their order, is a second way to write it. \
+               Write the mediatrice where it is called: %s \xe2\x9f\xa8 %s \xe2\x9f\xa9."
+              (written fd) pl pl example }) (masked fd)
+    | _ -> None) p
+
 let rec check_decl (env : Tyenv.env) (ctx : Reduce.ctx) (td : top_decl) : unit tc_result =
   let* () = check_arrow_containment td in
   let* () = check_arrow_level env td in
@@ -9813,7 +9846,7 @@ let check_program (p : program) : check_result =
         cr_errors = [e] }
   | Ok p ->
   match library_name_collisions p @ reserved_names p @ positivity_errors p @ given_outside_prelude p
-        @ arm_name_clashes p with
+        @ arm_name_clashes p @ masked_ctors p with
   | _ :: _ as errs ->
       { cr_env = Tyenv.with_builtins Tyenv.empty; cr_errors = errs }
   | [] ->

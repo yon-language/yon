@@ -1,0 +1,9 @@
+[package]
+name = "dev_masked_ctor"
+
+[runtime]
+backend = "memory"
+
+[world.W]
+objects = ["Pt"]
+spaces  = ["s"]

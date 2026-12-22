@@ -1447,7 +1447,6 @@ error[E1004]: a nat transform has no `is given`
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_old_ua` (gives E1001 until its step aligns it), `regression/canonical_forms/hott/dev_old_equiv` (gives E1001 until its step aligns it)
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `ua(e)` is not a fun of Yon
@@ -1459,7 +1458,6 @@ error[E2019]: `ua(e)` is not a fun of Yon
 
 - book: book 06-worlds-and-places, «A place is its structure»
 - draft: `regression/refusals/drafts/type/dev_lower_type`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `number` is not a type of Yon
@@ -1475,7 +1473,6 @@ error[E2019]: `number` is not a type of Yon
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
 - draft: `regression/refusals/drafts/coproduct/dev_ctor_fun`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `List.cons` is a second way to write `↪ Cons`
@@ -1491,7 +1488,6 @@ error[E2019]: `List.cons` is a second way to write `↪ Cons`
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
 - draft: `regression/refusals/drafts/coproduct/dev_list_empty`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `List.empty` is a second way to write `Nil`
@@ -1507,7 +1503,6 @@ error[E2019]: `List.empty` is a second way to write `Nil`
 
 - book: book 13-content-addressed-heap, «Equality for free»
 - draft: `regression/refusals/drafts/expression/dev_text_equal`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Text.equal` is a second way to write `==`
@@ -1523,7 +1518,6 @@ error[E2019]: `Text.equal` is a second way to write `==`
 
 - book: book 05-functions-and-effects, «Effects: `visits`»
 - draft: `regression/refusals/drafts/function/dev_text_print`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Text.print` is not a fun of Yon
@@ -1539,7 +1533,6 @@ error[E2019]: `Text.print` is not a fun of Yon
 
 - book: book 07-arrows, «`move`: the only way content crosses»
 - draft: `regression/refusals/drafts/move/dev_apply_move`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `apply_move` is a second way to apply a move
@@ -1555,7 +1548,6 @@ error[E2019]: `apply_move` is a second way to apply a move
 
 - book: book 12-standard-library, «Numbers, time, randomness, hashing»
 - draft: `regression/refusals/drafts/expression/dev_int64_div`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Int64.div` is a second way to write `/`
@@ -1571,7 +1563,6 @@ error[E2019]: `Int64.div` is a second way to write `/`
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/expression/dev_widen`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `widen_i32_i64` is not a fun of Yon
@@ -1587,7 +1578,6 @@ error[E2019]: `widen_i32_i64` is not a fun of Yon
 
 - book: book 12-standard-library, «Maps, bits, sealed storage»
 - draft: `regression/refusals/drafts/expression/dev_bits`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Bits` is not a place of Yon
@@ -1603,7 +1593,6 @@ error[E2019]: `Bits` is not a place of Yon
 
 - book: book 15-data-structures-on-the-lattice, «VoyagerList: storage that heals»
 - draft: `regression/refusals/drafts/expression/dev_voyager_append`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `VoyagerList.append` is not a fun of Yon
@@ -1619,7 +1608,6 @@ error[E2019]: `VoyagerList.append` is not a fun of Yon
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/expression/dev_sequence`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Sequence` is not a place of Yon
@@ -1635,7 +1623,6 @@ error[E2019]: `Sequence` is not a place of Yon
 
 - book: book 17-how-spaces-talk, «The channel»
 - draft: `regression/refusals/drafts/for_every/dev_for_every_method`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `for_every` is not a method of Yon
@@ -1651,7 +1638,6 @@ error[E2019]: `for_every` is not a method of Yon
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/for_every/dev_to_stream`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `to_stream` is not a fun of Yon
@@ -1667,7 +1653,6 @@ error[E2019]: `to_stream` is not a fun of Yon
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/for_every/dev_stream_iterate`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Stream.iterate` is not a fun of Yon
@@ -1683,7 +1668,6 @@ error[E2019]: `Stream.iterate` is not a fun of Yon
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/for_every/dev_next_call`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `s.next` takes no argument: it is read without (star)
@@ -1699,7 +1683,6 @@ error[E2019]: `s.next` takes no argument: it is read without (star)
 
 - book: book 09-hott-types, «Paths as journeys»
 - draft: `regression/refusals/drafts/hott/dev_inv_ap`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: the inverse of a path is written `back p`
@@ -1715,7 +1698,6 @@ error[E2019]: the inverse of a path is written `back p`
 
 - book: book 09-hott-types, «Paths as journeys»
 - draft: `regression/refusals/drafts/hott/dev_transport`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `transport` is not a fun of Yon
@@ -1731,7 +1713,6 @@ error[E2019]: `transport` is not a fun of Yon
 
 - book: book 09-hott-types, «Paths as journeys»
 - draft: `regression/refusals/drafts/hott/dev_equiv_type`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Equiv<A, B>` is not a type of Yon
@@ -1747,7 +1728,6 @@ error[E2019]: `Equiv<A, B>` is not a type of Yon
 
 - book: book 22-keywords, «HoTT: pairs, paths, universes»
 - draft: `regression/refusals/drafts/hott/dev_merid`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `merid` is not a name of Yon
@@ -1763,7 +1743,6 @@ error[E2019]: `merid` is not a name of Yon
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
 - draft: `regression/refusals/drafts/if_expr/dev_to_bool_dec`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `to_bool_dec` is not a fun of Yon
@@ -1779,7 +1758,6 @@ error[E2019]: `to_bool_dec` is not a fun of Yon
 
 - book: book 07-arrows, «`fun`: a plain computation»
 - draft: `regression/refusals/drafts/expression/dev_apply_as_transport`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `↦` carries a value along a bridge: `add` is a fun
@@ -1795,7 +1773,6 @@ error[E2019]: `↦` carries a value along a bridge: `add` is a fun
 
 - book: book 07-arrows, «`fun`: a plain computation»; PROPOSAL: no page of the book says it (the funs without arguments)
 - proof: `regression/canonical_forms/function/dev_pure_with_unit` (gives E2001 until its step aligns it)
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: a pure fun without arguments is declared without ()
@@ -1811,7 +1788,6 @@ error[E2019]: a pure fun without arguments is declared without ()
 
 - book: book 05-functions-and-effects, «Effects: `visits`»
 - draft: `regression/refusals/drafts/function/dev_main_effect_bare`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `main` visits Output: a fun with an effect is declared with ()
@@ -1826,12 +1802,11 @@ error[E2019]: `main` visits Output: a fun with an effect is declared with ()
 ### NO-098 `masked-ctor` · E2019 · checker
 
 - book: PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)
-- draft: `regression/refusals/drafts/new/dev_masked_ctor`
-- state: the code is registered and no step produces it yet
+- proof: `regression/canonical_forms/new/dev_masked_ctor`
 
 ```
 error[E2019]: `mk` repeats Pt ⟨ … ⟩
-  --> Pt.yon:2:7
+  --> s/Pt.yon:2:7
    |
  2 |   fun mk(v: Number): Pt { return Pt ⟨ x v ⟩ }
    |       ^^
@@ -2407,7 +2382,6 @@ error[E2018]: an algebra has no layout
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/fusion/dev_carried_number`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `number` is not a layout
@@ -2801,7 +2775,6 @@ error[E2001]: branch inj expects 1 binder(s), got 2
 
 - book: book 06-worlds-and-places, «A place is its structure»; PROPOSAL: no page of the book says it (the qualification between places)
 - draft: `regression/refusals/drafts/function/dev_bare_other_place`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `bit2b` is a fun of place Bool: it is named `Bool.bit2b`
@@ -2817,7 +2790,6 @@ error[E2019]: `bit2b` is a fun of place Bool: it is named `Bool.bit2b`
 
 - book: book 11-spaces-and-packages, «Cross-package imports»; PROPOSAL: no page of the book says it (the qualification between places)
 - draft: `regression/refusals/drafts/function/dev_colon_same_space`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Bit` is in this Space: its fun is named `Bit.b2bit`
@@ -2833,7 +2805,6 @@ error[E2019]: `Bit` is in this Space: its fun is named `Bit.b2bit`
 
 - book: book 11-spaces-and-packages, «Cross-package imports»; PROPOSAL: no page of the book says it (the qualification between places)
 - draft: `regression/refusals/drafts/binding/dev_colon_prefix`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `d_op` lives in place DP of Space D, a concrete Space: it is called through a wire
@@ -2849,7 +2820,6 @@ error[E2019]: `d_op` lives in place DP of Space D, a concrete Space: it is calle
 
 - book: book 11-spaces-and-packages, «Cross-package imports»; PROPOSAL: no page of the book says it (concrete and abstract Spaces)
 - draft: `regression/refusals/drafts/binding/dev_import_concrete`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E2019]: `Bank` is a concrete Space: it is reached through a wire, not imported

@@ -131,6 +131,10 @@ PAIRS = {
                       "py:regression/test_index_is_a_value.py::test_the_application_of_a_variable_to_a_path_is_refused",
                       "py:regression/test_index_is_a_value.py::test_a_variable_as_the_term_argument_of_a_place_is_refused"],
                   site="frontend/tycheck.ml::index_of"),
+    "E2019": Pair("E2019", "`mk` repeats Pt ⟨ … ⟩",
+                  yes=["canon:regression/canonical_forms/new/fun_adds_to_the_mediatrice.expect"],
+                  no=["canon:regression/canonical_forms/new/dev_masked_ctor.expect"],
+                  site="frontend/tycheck.ml::masked_ctors"),
     "E2025": Pair("E2025", "the name `yon_rt_section` is reserved", yes=["twin:E2025"],
                   no=["fixture:" + NEG + "name_of_the_runtime"]),
     "E4002": Pair("E4002", "ENTRYPOINT ERROR", yes=["canon:regression/canonical_forms/entrypoint/canonical.expect"],
@@ -167,7 +171,7 @@ UNCOVERED = {
     "E3003": "the accepting half (a union whose arms live in one Space) is not written",
     # codes registered with no producer (NO_PRODUCER of test_error_codes.py): no "no" yet
     "E1004": "no producer", "E2014": "no producer", "E2015": "no producer", "E2016": "no producer",
-    "E2017": "no producer", "E2018": "no producer", "E2019": "no producer",
+    "E2017": "no producer", "E2018": "no producer",
     "E2022": "no producer", "E2023": "no producer", "E2024": "no producer",
     "E4003": "no constructor site",
     # the certifiers found by name: none refuses with a code of its own

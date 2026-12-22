@@ -12,9 +12,6 @@ place Composed<V> {
 }
 
 place Land {
-  internal fun state<V>(x: V, used: HashSet<V>): Composed<V> {
-    return Composed ⟨ value x used used ⟩
-  }
   internal fun value<V>(s: Composed<V>): V { return s.value }
   internal fun used<V>(s: Composed<V>): HashSet<V> { return s.used }
 
@@ -32,7 +29,7 @@ place Land {
     mut found := Lookup.Absent
     mut searching := true
     for every g in HashSet.to_stream(m.gens) {
-      s := Land.state(g, HashSet.add(HashSet.empty, g))
+      s := Composed ⟨ value g used HashSet.add(HashSet.empty, g) ⟩
       seen <- HashSet.add(seen, s)
       all <- (s, all) ↪ Cons
       fresh <- (s, fresh) ↪ Cons
@@ -54,7 +51,7 @@ place Land {
             x := Land.value(a)
             y := Land.value(b)
             for every v in List.cons(f(x, y), List.cons(f(y, x), List.empty)) {
-              c := Land.state(v, used)
+              c := Composed ⟨ value v used used ⟩
               when not HashSet.contains(seen, c) {
                 seen <- HashSet.add(seen, c)
                 all <- (c, all) ↪ Cons

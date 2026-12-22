@@ -1413,10 +1413,9 @@ E(id="masked-ctor",
   why="a fun whose body is only P ⟨ … ⟩ of its parameters is a second way to write it",
   write="the mediatrix P ⟨ … ⟩: p := Pt ⟨ x 7 ⟩",
   book="PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)",
-  proofs=[],
-  at_file="Pt.yon",
-  at="mk",
-  draft={"Entry.yon": "place Entry {\n  fun main: ExitCode {\n    return 0\n  }\n}\n", "Pt.yon": "place Pt { x Number\n  fun mk(v: Number): Pt { return Pt ⟨ x v ⟩ }\n}\n", "yon.toml": "[package]\nname = \"dev_masked_ctor\"\n\n[runtime]\nbackend = \"separate\"\n"})
+  proofs=["new/dev_masked_ctor"],
+  at_file="s/Pt.yon",
+  at="mk")
 E(id="constraint-literal",
   section="D",
   construct="subcontains",

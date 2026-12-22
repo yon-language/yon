@@ -1,0 +1,7 @@
+place Entry {
+  fun main: Number {
+    p := Pt.across(2, 40)
+    q := Pt.next(39)
+    return p.x + q.x - q.y
+  }
+}

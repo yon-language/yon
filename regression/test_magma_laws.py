@@ -235,7 +235,7 @@ _BOX = (program("test_magma_laws/module_3.yon"))
 
 def test_a_field_of_an_applied_type_is_instantiated(tmp_path):
     rc, out, exe = _build(tmp_path, (
-        "  return match Box.first(Box.make(List.cons(41, List.empty))) {\n"
+        "  return match Box.first(Box ⟨ items List.cons(41, List.empty) ⟩) {\n"
         "    Absent => 0,\n    Found as x => x + 1\n  }"), {"Box": _BOX})
     assert rc == 0, out
     assert subprocess.run([str(exe)], timeout=30).returncode == 42
@@ -244,7 +244,7 @@ def test_a_field_of_an_applied_type_is_instantiated(tmp_path):
 def test_a_field_of_an_applied_type_refuses_another_argument(tmp_path):
     # the parameter stands for the argument of this box: a list of Number is no list of Text
     rc, out, _ = _build(tmp_path, (
-        "  b := Box.make(List.cons(41, List.empty))\n"
+        "  b := Box ⟨ items List.cons(41, List.empty) ⟩\n"
         "  return Text.length(List.head(b.items))"), {"Box": _BOX})
     assert rc != 0 and "E2001" in out, out
     assert "Lookup<Number>" in out, out
@@ -254,7 +254,7 @@ _FOLDER = (program("test_magma_laws/module_4.yon"))
 
 
 def test_a_field_of_a_product_domain_is_instantiated(tmp_path):
-    rc, out, exe = _build(tmp_path, "  return Folder.twice(Folder.with_step(plus), 21)",
+    rc, out, exe = _build(tmp_path, "  return Folder.twice(Folder ⟨ step plus ⟩, 21)",
                           {"Folder": _FOLDER})
     assert rc == 0, out
     assert subprocess.run([str(exe)], timeout=30).returncode == 42
@@ -262,7 +262,7 @@ def test_a_field_of_a_product_domain_is_instantiated(tmp_path):
 
 def test_a_field_of_a_product_domain_refuses_another_argument(tmp_path):
     rc, out, _ = _build(tmp_path, (
-        "  f := Folder.with_step(plus)\n"
+        "  f := Folder ⟨ step plus ⟩\n"
         "  g := f.step\n"
         "  return g(\"a\", \"b\")"), {"Folder": _FOLDER})
     assert rc != 0 and "E2001" in out, out

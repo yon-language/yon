@@ -1,0 +1,4 @@
+place Pt { x Number  y Number
+  fun across(a: Number, b: Number): Pt { return Pt ⟨ x b y a ⟩ }
+  fun next(v: Number): Pt { return Pt ⟨ x v + 1 y v ⟩ }
+}

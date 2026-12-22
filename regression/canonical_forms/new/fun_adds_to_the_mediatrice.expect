@@ -1,0 +1,5 @@
+status: accept
+exit: 41
+note: |
+  A fun that takes its parameters in another order than the fields, or computes a field, adds
+  something to the mediatrice and stays.

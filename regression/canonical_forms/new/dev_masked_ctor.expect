@@ -1,0 +1,7 @@
+status: reject_clean
+exit: 1
+code: E2019
+match: `mk` repeats Pt ⟨ … ⟩
+note: |
+  A fun whose body is only the mediatrice of its parameters, each in its field and in their order,
+  is a second way to write P ⟨ … ⟩: the mediatrice is written where the fun is called.
