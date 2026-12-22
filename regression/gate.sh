@@ -14,6 +14,22 @@
 #   gate.sh mlir <base>   the MLIR of the corpus at <base> against the working
 #                tree: the programs whose MLIR differs
 #
+#   gate.sh fast    the incremental check of every commit (< 3 min): tier 0;
+#                the tests of the files touched since HEAD (the untracked ones
+#                included) and the fixpoint of the self-host, on 32 workers;
+#                the MLIR of the whole corpus byte-identical to the MLIR of
+#                HEAD, but for the programs declared in
+#                notes/tmp/mlir-declared/<HEAD>.txt; the EBNF of parser.mly
+#                the one of HEAD, but for a change authorized by the keys of
+#                notes/YON.md listed in notes/tmp/grammar-declared/<HEAD>.txt;
+#                no file written into the repo, no world left open
+#   gate.sh full    the global check at the end of a block: gate 3, with the 20
+#                slowest tests of the parallel phase, then the mutants of the
+#                control predicates (tools/mutants/run_mutants.py --wide)
+#
+# The tools come from nix-shell: enter it once and run the gates inside it;
+# the gate does not enter it itself.
+#
 # While working, the content cache of yonc makes a re-run of tier 1 fast (a
 # compilation already made with this toolchain is answered from the cache):
 #   YONC_CACHE_DIR="$PWD/.yonc-cache" regression/gate.sh 1
@@ -24,6 +40,9 @@
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TIER="${1:-2}"
+# `full` is gate 3 and then the mutants: from here on it runs as tier 3.
+FULL=0
+if [ "$TIER" = "full" ]; then FULL=1; TIER=3; fi
 # The starting point of tier 1 (only): a ref (`main`) or a number of commits
 # (`3` = HEAD~3). Without it tier 1 looks at the working tree alone.
 START="${2:-}"
@@ -47,6 +66,46 @@ if [ "$TIER" = "bench" ]; then
   echo "bench green ($(( $(date +%s) - t0 ))s)"
   exit 0
 fi
+# The workers of the parallel steps: the cores of the machine, or YON_JOBS.
+NCPU=$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)
+dump() {  # dump <tree> <out>: one .mlir per program of the corpus, a .refused when yonc refuses it
+  rm -rf "$2"; mkdir -p "$2"
+  local list d n f dir inproj
+  list=$(mktemp)
+  for d in "$1"/examples/*/ "$1"/regression/book/jp/*/ "$1"/regression/canonical_forms/*/*/ \
+           "$1"/regression/cross_space/ "$1"/regression/wire_pair/ "$1"/regression/spawn_check/ "$1"/meta/; do
+    [ -f "$d/yon.toml" ] || continue
+    n=$(echo "${d#"$1"/}" | tr '/' '_')
+    printf '%s\0%s\0' "$d" "$n" >> "$list"
+  done
+  # the single files, that no project holds: the tests of regression/yon_tests, the self-host,
+  # and the programs that left the strings of the Python tests (regression/programs)
+  for f in $(cd "$1" && find regression/yon_tests selfhost regression/programs -name "*.yon" 2>/dev/null | sort); do
+    dir=$(dirname "$1/$f"); inproj=0
+    while [ "$dir" != "$1" ] && [ "$dir" != "/" ]; do [ -f "$dir/yon.toml" ] && inproj=1 && break; dir=$(dirname "$dir"); done
+    [ $inproj -eq 1 ] && continue
+    n=$(echo "$f" | tr '/' '_')
+    printf '%s\0%s\0' "$1/$f" "$n" >> "$list"
+  done
+  # each program is compiled on its own: the order of the workers does not enter the output
+  xargs -0 -n 2 -P "${YON_JOBS:-$NCPU}" sh -c \
+    '"$0" --emit=mlir "$2" -o "$1/$3.mlir" >/dev/null 2>&1 || { rm -f "$1/$3.mlir"; : > "$1/$3.refused"; }' \
+    "$1/toolchain/yonc" "$2" < "$list"
+  rm -f "$list"
+}
+mlir_compare() {  # mlir_compare <base dump> <work dump>: prints new/gone/changed, sets the counts
+  local b
+  MLIR_SAME=0; MLIR_REFUSED=0; MLIR_LISTED=0; MLIR_NAMES=""
+  for b in $( (ls "$1"; ls "$2") | sort -u); do
+    if [ ! -e "$1/$b" ]; then echo "new      $b"
+    elif [ ! -e "$2/$b" ]; then echo "gone     $b"
+    elif [ "${b%.refused}" != "$b" ]; then MLIR_REFUSED=$((MLIR_REFUSED+1)); continue
+    elif cmp -s "$1/$b" "$2/$b"; then MLIR_SAME=$((MLIR_SAME+1)); continue
+    else echo "changed  $b ($(diff "$1/$b" "$2/$b" | grep -c '^[<>]') lines)"; fi
+    MLIR_LISTED=$((MLIR_LISTED+1)); MLIR_NAMES="$MLIR_NAMES $b"
+  done
+}
+
 # gate.sh mlir <base>: the MLIR of the whole corpus (meta/ included) at <base>
 # and in the working tree, and the programs whose MLIR differs. The base is a
 # `git archive` of <base> in notes/tmp, with its own frontend built there; one
@@ -61,37 +120,10 @@ if [ "$TIER" = "mlir" ]; then
     (cd "$BT/frontend" && dune build) || { echo "the frontend of $SHA does not build"; exit 1; }
   fi
   (cd "$ROOT/frontend" && dune build) || { echo "the frontend of the working tree does not build"; exit 1; }
-  dump() {  # dump <tree> <out>: one .mlir per project of the corpus, a .refused when yonc refuses it
-    rm -rf "$2"; mkdir -p "$2"
-    for d in "$1"/examples/*/ "$1"/regression/book/jp/*/ "$1"/regression/canonical_forms/*/*/ \
-             "$1"/regression/cross_space/ "$1"/regression/wire_pair/ "$1"/regression/spawn_check/ "$1"/meta/; do
-      [ -f "$d/yon.toml" ] || continue
-      n=$(echo "${d#"$1"/}" | tr '/' '_')
-      "$1/toolchain/yonc" --emit=mlir "$d" -o "$2/$n.mlir" >/dev/null 2>&1 \
-        || { rm -f "$2/$n.mlir"; : > "$2/$n.refused"; }
-    done
-    # the single files, that no project holds: the tests of regression/yon_tests, the self-host,
-    # and the programs that left the strings of the Python tests (regression/programs)
-    for f in $(cd "$1" && find regression/yon_tests selfhost regression/programs -name "*.yon" 2>/dev/null | sort); do
-      dir=$(dirname "$1/$f"); inproj=0
-      while [ "$dir" != "$1" ] && [ "$dir" != "/" ]; do [ -f "$dir/yon.toml" ] && inproj=1 && break; dir=$(dirname "$dir"); done
-      [ $inproj -eq 1 ] && continue
-      n=$(echo "$f" | tr '/' '_')
-      "$1/toolchain/yonc" --emit=mlir "$1/$f" -o "$2/$n.mlir" >/dev/null 2>&1 \
-        || { rm -f "$2/$n.mlir"; : > "$2/$n.refused"; }
-    done
-  }
   A="$TMP/mlir-$SHA"; W="$TMP/mlir-work"
   dump "$BT" "$A"; dump "$ROOT" "$W"
-  same=0; refused=0; listed=0
-  for b in $( (ls "$A"; ls "$W") | sort -u); do
-    if [ ! -e "$A/$b" ]; then echo "new      $b"; listed=$((listed+1))
-    elif [ ! -e "$W/$b" ]; then echo "gone     $b"; listed=$((listed+1))
-    elif [ "${b%.refused}" != "$b" ]; then refused=$((refused+1))
-    elif cmp -s "$A/$b" "$W/$b"; then same=$((same+1))
-    else echo "changed  $b ($(diff "$A/$b" "$W/$b" | grep -c '^[<>]') lines)"; listed=$((listed+1)); fi
-  done
-  echo "mlir: $SHA -> working tree: $same identical, $refused refused on both sides, $listed listed above"
+  mlir_compare "$A" "$W"
+  echo "mlir: $SHA -> working tree: $MLIR_SAME identical, $MLIR_REFUSED refused on both sides, $MLIR_LISTED listed above"
   exit 0
 fi
 PYTEST="$ROOT/.venv/bin/pytest"
@@ -190,24 +222,13 @@ SOUT=$("$ROOT/toolchain/yonc" "$ROOT/examples/vec_basic" -o /tmp/gate_smoke 2>&1
 [ $? -eq 62 ] || die "smoke exit (expected 62, vec_basic from the baseline)"
 [ "$TIER" = "0" ] && { echo "gate 0 green ($(( $(date +%s) - t0 ))s)"; exit 0; }
 
-# --- tier 1: targeted, from the dirty files or a starting point --------
-# A starting point widens the set to the commits already made: the files
-# that differ from it (the working tree included) and the untracked ones.
-# The tests are the same map either way, so a committed change is not left
-# without its targeted tests.
-if [ -n "$BASE" ]; then
-  say "tier 1: starting point $START ($(git -C "$ROOT" rev-parse --short "$BASE"))"
-  DIRTY=$(
-    { git -C "$ROOT" diff --name-only "$BASE" --
-      git -C "$ROOT" ls-files --others --exclude-standard
-    } | sed '/^$/d' | sort -u
-  )
-else
-  DIRTY=$(git -C "$ROOT" status --porcelain | awk '{print $2}')
-fi
+# The map from a touched file to its tests, read by tier 1 and by `fast`.
+# A file of frontend/ the map does not name takes the reserve set: the forms,
+# the soundness probes, the catalogue of refusals and the corpus.
 PICK=""
 add() { case " $PICK " in *" $1 "*) ;; *) PICK="$PICK $1";; esac; }
-for f in $DIRTY; do
+pick_tests() {  # pick_tests <file>...: adds to PICK the tests of each file
+for f in "$@"; do
   case "$f" in
     frontend/rewriter.ml|frontend/yonrw.ml|frontend/ast_compare.ml|frontend/yonfmt.ml)
       add regression/test_rewriter.py; add regression/test_formatter.py
@@ -238,7 +259,17 @@ for f in $DIRTY; do
     selfhost/*)
       add regression/test_yon_selfhost.py; add regression/test_selfhost_differential.py
       add regression/test_selfhost_fixpoint.py ;;
-    frontend/core_check.ml|frontend/core_wf.ml|frontend/ty_subst.ml|frontend/catt_r_yon.ml|frontend/sct.ml|frontend/cubical_bindings.ml|frontend/call_graph.ml|frontend/naturality_symcheck.ml|frontend/tyenv.ml|frontend/module_prefix.ml|frontend/main.ml|frontend/test_*.ml)
+    frontend/module_prefix.ml)
+      # the visibility of a module and the calls between Spaces: the projects of many files
+      add regression/test_oracle_checks.py; add regression/test_main_selftest.py
+      add regression/test_projects.py; add regression/test_project_diff.py
+      add regression/test_space_boundary.py; add regression/test_audit_probes.py ;;
+    frontend/naturality_symcheck.ml)
+      # the squares of naturality: the laws of the proofs say no to a false one
+      add regression/test_oracle_checks.py; add regression/test_main_selftest.py
+      add regression/test_projects.py; add regression/test_proof_laws.py
+      add regression/test_audit_probes.py ;;
+    frontend/core_check.ml|frontend/core_wf.ml|frontend/ty_subst.ml|frontend/catt_r_yon.ml|frontend/sct.ml|frontend/cubical_bindings.ml|frontend/call_graph.ml|frontend/tyenv.ml|frontend/main.ml|frontend/test_*.ml)
       # the certifiers and the checks of the kernel: their oracles (frontend/test_*.ml),
       # the self-tests of main.exe, and the corpus they certify
       add regression/test_oracle_checks.py; add regression/test_main_selftest.py
@@ -249,7 +280,9 @@ for f in $DIRTY; do
       add regression/test_algebras.py; add regression/test_alg_hierarchy.py
       add regression/test_heyting_algebra.py; add regression/test_projects.py ;;
     mlir/*)
-      add regression/test_mlir_passes.py; add regression/test_projects.py ;;
+      # the passes: their verifiers, the meaning of their rewrites, the code they lower to
+      add regression/test_mlir_passes.py; add regression/test_mlir_rewrite_semantics.py
+      add regression/test_llvm_ir.py; add regression/test_projects.py ;;
     runtime/*)
       add regression/test_runtime_units.py ;;
     prelude/*)
@@ -260,8 +293,147 @@ for f in $DIRTY; do
       # the React pages and components have no compiler behind them: only this
       # gate reads them
       add regression/test_website_surface.py ;;
+    frontend/*)
+      add regression/test_canonical_forms.py; add regression/test_soundness_probes.py
+      add regression/test_refusal_catalogue.py; add regression/test_projects.py ;;
   esac
 done
+}
+
+# --- fast: the check of every commit -----------------------------------
+if [ "$TIER" = "fast" ]; then
+  # the worlds are counted before the tests start them
+  WORLDS_DIR="${TMPDIR:-/tmp}"
+  WORLDS_BEFORE=$(ls "$WORLDS_DIR" 2>/dev/null | grep '^yon-world-' | sort)
+  TOUCHED=$(
+    { git -C "$ROOT" diff --name-only HEAD --
+      git -C "$ROOT" ls-files --others --exclude-standard
+    } | sed '/^$/d' | sort -u
+  )
+  HEAD_SHA=$(git -C "$ROOT" rev-parse --short HEAD)
+
+  # The lock of the grammar. The source of the syntax is notes/YON.md; the EBNF Obelisk prints
+  # from parser.mly is the photograph of the grammar that is. An EBNF other than the one of HEAD
+  # is red unless notes/tmp/grammar-declared/<HEAD>.txt names, one per line, the keys of
+  # notes/YON.md that authorize the change (# starts a comment); a key that YON.md does not hold,
+  # or a declaration with no change, is red as well.
+  say "fast: the grammar against HEAD (the EBNF of Obelisk)"
+  GH=$(mktemp -d)
+  git -C "$ROOT" show HEAD:frontend/parser.mly > "$GH/parser.mly" || die "fast: parser.mly of HEAD"
+  EBNF_HEAD=$(obelisk ebnf "$GH/parser.mly" 2>&1) || die "fast: obelisk on the parser of HEAD" "$EBNF_HEAD"
+  rm -rf "$GH"
+  EBNF_WORK=$(obelisk ebnf "$ROOT/frontend/parser.mly" 2>&1) || die "fast: obelisk on parser.mly" "$EBNF_WORK"
+  GDECL="$ROOT/notes/tmp/grammar-declared/$HEAD_SHA.txt"
+  GKEYS=$( [ -f "$GDECL" ] && sed 's/#.*//' "$GDECL" | awk 'NF {print $1}' )
+  if [ "$EBNF_HEAD" != "$EBNF_WORK" ]; then
+    GDIFF=$(diff -u <(echo "$EBNF_HEAD") <(echo "$EBNF_WORK") | sed '1,2d')
+    echo "$GDIFF"
+    [ -n "$GKEYS" ] || die "fast: the EBNF differs from HEAD and no key of notes/YON.md authorizes it (${GDECL#"$ROOT"/})" "$GDIFF"
+    for k in $GKEYS; do
+      python3 "$ROOT/notes/yonmd/yon_add.py" show "$k" >/dev/null 2>&1 \
+        || die "fast: the key $k of ${GDECL#"$ROOT"/} is not in notes/YON.md" "$GDIFF"
+    done
+    echo "   the EBNF changes, authorized by: $(echo $GKEYS)"
+  else
+    [ -z "$GKEYS" ] || die "fast: keys declared in ${GDECL#"$ROOT"/} but the EBNF is the one of HEAD: $(echo $GKEYS)"
+    echo "   the EBNF is the one of HEAD"
+  fi
+
+  say "fast: touched since HEAD: $(echo $TOUCHED | wc -w | tr -d ' ') file(s)"
+  pick_tests $TOUCHED
+  # the fixpoint of the self-host, at every commit
+  add regression/test_selfhost_fixpoint.py
+  say "fast: tests:$PICK"
+  TF=$("$PYTEST" $PICK -q --basetemp "$PYTEST_TMP" -rfE -n "${YON_JOBS:-32}" --dist loadgroup -m "not bench and not serial" --skip-ledger "$ROOT/regression/SKIPS.txt" 2>&1); rc=$?
+  echo "$TF" | grep -E "FAILED|passed|failed|UNDECLARED|STALE" | tail -12
+  [ $rc -eq 0 ] || die "fast: tests" "$TF"
+
+  # The MLIR of the corpus against the MLIR of HEAD. A dump is named by the git tree of its
+  # inputs (the untracked files included), so the dump of a working copy that becomes a commit
+  # is the base of the next run; a missing base is made from an export of HEAD.
+  say "fast: the MLIR of the corpus against HEAD ($(( ${YON_JOBS:-$NCPU} )) workers)"
+  CACHE="$ROOT/notes/tmp/mlir-cache"; mkdir -p "$CACHE"
+  HEAD_TREE=$(git -C "$ROOT" rev-parse "HEAD^{tree}")
+  IDX=$(mktemp)
+  cp "$(git -C "$ROOT" rev-parse --absolute-git-dir)/index" "$IDX"
+  WORK_TREE=$(cd "$ROOT" && GIT_INDEX_FILE="$IDX" git add -A >/dev/null 2>&1 && GIT_INDEX_FILE="$IDX" git write-tree)
+  rm -f "$IDX"
+  [ -n "$WORK_TREE" ] || die "fast: the tree of the working copy"
+  # A dump is named by what it reads, not by the whole tree: the frontend and the toolchain, the
+  # prelude, the runtime and the dialect, the programs of the corpus. A change elsewhere (the
+  # site, the notes of git, the tools) leaves the name, and the dump, as they are.
+  MLIR_INPUTS="examples frontend meta mlir pkg prelude regression runtime selfhost toolchain"
+  input_key() { git -C "$ROOT" ls-tree "$1" -- $MLIR_INPUTS | git hash-object --stdin; }
+  HEAD_KEY=$(input_key "$HEAD_TREE"); WORK_KEY=$(input_key "$WORK_TREE")
+  if [ ! -d "$CACHE/$HEAD_KEY" ]; then
+    if [ "$WORK_KEY" = "$HEAD_KEY" ]; then
+      dump "$ROOT" "$CACHE/$HEAD_KEY.part" && mv "$CACHE/$HEAD_KEY.part" "$CACHE/$HEAD_KEY"
+    else
+      EXP="$ROOT/notes/tmp/mlir-head-export"
+      rm -rf "$EXP"; mkdir -p "$EXP"
+      (cd "$ROOT" && git archive HEAD) | tar -x -C "$EXP" || die "fast: export of HEAD"
+      # dune keys its rules on the content: from the build of the working copy it redoes only
+      # what HEAD has otherwise
+      cp -a "$ROOT/frontend/_build" "$EXP/frontend/" 2>/dev/null
+      EOUT=$(cd "$EXP/frontend" && dune build 2>&1) || die "fast: the frontend of HEAD does not build" "$EOUT"
+      dump "$EXP" "$CACHE/$HEAD_KEY.part" && mv "$CACHE/$HEAD_KEY.part" "$CACHE/$HEAD_KEY"
+      rm -rf "$EXP"
+    fi
+  fi
+  if [ ! -d "$CACHE/$WORK_KEY" ]; then
+    dump "$ROOT" "$CACHE/$WORK_KEY.part" && mv "$CACHE/$WORK_KEY.part" "$CACHE/$WORK_KEY"
+  fi
+  # the cache keeps the base and the working copy alone
+  for c in "$CACHE"/*; do
+    case "$(basename "$c")" in "$HEAD_KEY"|"$WORK_KEY") ;; *) rm -rf "$c" ;; esac
+  done
+  MOUT=$(mlir_compare "$CACHE/$HEAD_KEY" "$CACHE/$WORK_KEY"; echo "counts $MLIR_SAME $MLIR_REFUSED $MLIR_LISTED")
+  read -r _ same refused listed <<< "$(echo "$MOUT" | tail -1)"
+  DIFFS=$(echo "$MOUT" | sed '$d' | awk '{print $2}' | sort)
+  # The differences a commit changes on purpose are declared, one name per line, in
+  # notes/tmp/mlir-declared/<HEAD>.txt (the names as printed above; # starts a comment). A
+  # difference not declared, or a declaration that did not happen, is red.
+  DECL="$ROOT/notes/tmp/mlir-declared/$HEAD_SHA.txt"
+  DECLARED=$( [ -f "$DECL" ] && sed 's/#.*//' "$DECL" | awk 'NF {print $1}' | sort -u )
+  UNDECLARED=$(comm -23 <(echo "$DIFFS" | sed '/^$/d') <(echo "$DECLARED" | sed '/^$/d'))
+  UNHAPPENED=$(comm -13 <(echo "$DIFFS" | sed '/^$/d') <(echo "$DECLARED" | sed '/^$/d'))
+  [ -n "$DIFFS" ] && echo "$MOUT" | sed '$d'
+  echo "   mlir: $same identical, $refused refused on both sides, $listed different ($(echo "$DECLARED" | sed '/^$/d' | wc -l | tr -d ' ') declared in ${DECL#"$ROOT"/})"
+  [ -z "$UNDECLARED" ] || die "fast: MLIR differs from HEAD and is not declared: $(echo $UNDECLARED)" "$MOUT"
+  [ -z "$UNHAPPENED" ] || die "fast: declared in ${DECL#"$ROOT"/} but unchanged: $(echo $UNHAPPENED)" "$MOUT"
+
+  say "fast: nothing written into the repo, no world left open"
+  leaked=""
+  for _ in $(seq 50); do       # reapers wake on their launcher's exit: allow 10 s
+    leaked=$(comm -13 <(echo "$WORLDS_BEFORE") \
+             <(ls "$WORLDS_DIR" 2>/dev/null | grep '^yon-world-' | sort))
+    [ -z "$leaked" ] && break
+    sleep 0.2
+  done
+  [ -z "$leaked" ] || die "fast: worlds not released: $leaked"
+  UNTRACKED_NEW=$(comm -13 <(echo "$UNTRACKED_BEFORE") \
+    <(cd "$ROOT" && git status --porcelain --untracked-files=all | grep '^??' | sort))
+  [ -z "$UNTRACKED_NEW" ] || die "fast: the run wrote into the repo: $UNTRACKED_NEW"
+  echo "gate fast green ($(( $(date +%s) - t0 ))s)"
+  exit 0
+fi
+
+# --- tier 1: targeted, from the dirty files or a starting point --------
+# A starting point widens the set to the commits already made: the files
+# that differ from it (the working tree included) and the untracked ones.
+# The tests are the same map either way, so a committed change is not left
+# without its targeted tests.
+if [ -n "$BASE" ]; then
+  say "tier 1: starting point $START ($(git -C "$ROOT" rev-parse --short "$BASE"))"
+  DIRTY=$(
+    { git -C "$ROOT" diff --name-only "$BASE" --
+      git -C "$ROOT" ls-files --others --exclude-standard
+    } | sed '/^$/d' | sort -u
+  )
+else
+  DIRTY=$(git -C "$ROOT" status --porcelain | awk '{print $2}')
+fi
+pick_tests $DIRTY
 if [ -n "$PICK" ]; then
   say "tier 1: targeted:$PICK"
   T1=$("$PYTEST" $PICK -q --basetemp "$PYTEST_TMP" -rfE -n "${YON_JOBS:-auto}" --dist loadgroup --skip-ledger "$ROOT/regression/SKIPS.txt" 2>&1); rc=$?
@@ -300,7 +472,10 @@ LEDGER="$ROOT/regression/SKIPS.txt"
 WORLDS_DIR="${TMPDIR:-/tmp}"
 WORLDS_BEFORE=$(ls "$WORLDS_DIR" 2>/dev/null | grep '^yon-world-' | sort)
 say "tier 3: full pytest, parallel phase (-n $JOBS)"
-T3=$("$PYTEST" "$ROOT/regression/" -q --basetemp "$PYTEST_TMP" -rfE -n "$JOBS" --dist loadgroup -m "not bench and not serial" --skip-ledger "$LEDGER" 2>&1); rc=$?
+# `full` asks pytest for the 20 slowest tests of this phase: the time of the gate, test by test
+DURATIONS=""; [ $FULL -eq 1 ] && DURATIONS="--durations=20"
+T3=$("$PYTEST" "$ROOT/regression/" -q --basetemp "$PYTEST_TMP" -rfE -n "$JOBS" --dist loadgroup -m "not bench and not serial" --skip-ledger "$LEDGER" $DURATIONS 2>&1); rc=$?
+[ $FULL -eq 1 ] && echo "$T3" | sed -n '/slowest 20 durations/,/^$/p'
 echo "$T3" | grep -E "FAILED|passed|failed|UNDECLARED|STALE" | tail -12
 [ $rc -eq 0 ] || die "full pytest (parallel phase)" "$T3"
 say "tier 3: full pytest, serial phase (no-xdist tests)"
@@ -323,3 +498,26 @@ if [ -n "$YONC_CACHE_DIR" ] && [ -f "$YONC_CACHE_DIR/.toolchain" ]; then
   python3 "$ROOT/toolchain/yonc_cache_key.py" prune "$YONC_CACHE_DIR" "$(cat "$YONC_CACHE_DIR/.toolchain")"
 fi
 echo "gate 3 green ($(( $(date +%s) - t0 ))s)"
+[ $FULL -eq 1 ] || exit 0
+
+# --- full: the mutants of the control predicates ------------------------
+# Each predicate that says no is made to say yes always, on an export of HEAD; a mutant that
+# gate 1 and the wide set both leave green is a "no" that no test sees. The round is kept in
+# notes/logs/mutants/<round>/ (summary.tsv); a survivor but the control is red.
+say "full: the mutants (tools/mutants/run_mutants.py --wide)"
+ROUND="full-$(date +%Y%m%dT%H%M%S)"
+MUT=$(python3 "$ROOT/tools/mutants/run_mutants.py" --wide --round "$ROUND" 2>&1); rc=$?
+echo "$MUT" | tail -15
+[ $rc -eq 0 ] || die "full: the round of the mutants did not run" "$MUT"
+SUMMARY="$ROOT/notes/logs/mutants/$ROUND-$(git -C "$ROOT" rev-parse --short HEAD)/summary.tsv"
+[ -f "$SUMMARY" ] || die "full: no ${SUMMARY#"$ROOT"/}" "$MUT"
+# columns: id, file, predicate, verdict of gate 1, its tests, verdict of the wide set, seconds
+GATE1_ONLY=$(awk -F'\t' 'NR > 1 && $1 != "control" && $4 == "SURVIVED" && $6 == "killed" {print $1}' "$SUMMARY")
+[ -z "$GATE1_ONLY" ] || echo "   seen by the wide set only, not by the map of gate 1: $(echo $GATE1_ONLY)"
+NOTAPPLIED=$(awk -F'\t' 'NR > 1 && $4 ~ /^not-applied/ {print $1}' "$SUMMARY")
+[ -z "$NOTAPPLIED" ] || echo "   not applied (see ${SUMMARY#"$ROOT"/}): $(echo $NOTAPPLIED)"
+NOTBUILT=$(awk -F'\t' 'NR > 1 && $4 == "not-built" {print $1}' "$SUMMARY")
+[ -z "$NOTBUILT" ] || die "full: mutants not built, the round is not valid: $(echo $NOTBUILT)" "$(cat "$SUMMARY")"
+SURV=$(awk -F'\t' 'NR > 1 && $1 != "control" && $6 == "SURVIVED" {print $1}' "$SUMMARY")
+[ -z "$SURV" ] || die "full: mutants no test sees: $(echo $SURV) (${SUMMARY#"$ROOT"/})" "$(cat "$SUMMARY")"
+echo "gate full green ($(( $(date +%s) - t0 ))s)"
