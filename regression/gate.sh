@@ -453,13 +453,13 @@ fi
 
 # --- tier 2: acceptance (exit codes + conway + quantizer + cross-space) -
 say "tier 2: acceptance"
-FULL=$(bash "$ROOT/regression/run_regression.sh" 2>&1)
-OUT=$(echo "$FULL" | tail -6)
+ACCEPT=$(bash "$ROOT/regression/run_regression.sh" 2>&1)
+OUT=$(echo "$ACCEPT" | tail -6)
 echo "$OUT"
 # every acceptance block must report OK: a failed one prints FAIL and the
 # script goes on, so checking only the first line let a red block through
 for ok in "REGRESSION OK" "CONWAY-CHAINS OK" "QUANTIZER OK" "CROSS-SPACE OK"; do
-  echo "$OUT" | grep -q "$ok" || die "acceptance ($ok missing)" "$FULL"
+  echo "$OUT" | grep -q "$ok" || die "acceptance ($ok missing)" "$ACCEPT"
 done
 [ "$TIER" = "2" ] && { echo "gate 2 green ($(( $(date +%s) - t0 ))s)"; exit 0; }
 
