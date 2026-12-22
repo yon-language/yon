@@ -8484,8 +8484,37 @@ and unreachable_binds (body : stmt list) : type_error list =
         err_msg = "this value is bound here, and its error has no way out: " ^ why })
     !found
 
+(* `on error E: T` makes the codomain the coproduct T + E, and a return goes to
+   the arm its value is in. When T and E overlap (the same place, or one a
+   subobject of the other) a value of the smaller is in both arms and no arm is
+   the right one: the signature is refused, before any return is read. *)
+and on_error_overlap (env : Tyenv.env) (_ctx : Reduce.ctx) (fn : fun_decl) : type_error list =
+  let place_of = function TyUser n | TyApp (n, _) -> Some n | _ -> None in
+  (* a is b, or a reaches b by the monos its places declare (`this <`) *)
+  let rec below seen a b =
+    a = b
+    || (not (List.mem a seen)
+        && match Tyenv.lookup_place env a with
+           | Some { pd_subcontains = Some up; _ } -> below (a :: seen) up b
+           | _ -> false) in
+  match Option.bind fn.fn_return place_of, fn.fn_on_error with
+  | Some t, Some e when below [] t e || below [] e t ->
+      let how =
+        if t = e then "they are the same place"
+        else if below [] t e then Printf.sprintf "%s is a subobject of %s" t e
+        else Printf.sprintf "%s is a subobject of %s" e t in
+      [ { err_loc = fn.fn_loc; err_code = Error_codes.Type_check;
+          err_msg = Printf.sprintf
+            "function %s: its value %s and its error %s overlap (%s), so a return \
+             could go to either arm of %s + %s. The error of `on error` is a place \
+             apart from the value."
+            (Str.global_replace (Str.regexp_string "__") "." fn.fn_name) t e how t e } ]
+  | _ -> []
+
 and check_fun_decl (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl) : unit tc_result =
-  with_home fn (fun () -> check_fun_decl_at_home env ctx fn)
+  match on_error_overlap env ctx fn with
+  | e :: _ -> Error e
+  | [] -> with_home fn (fun () -> check_fun_decl_at_home env ctx fn)
 
 and check_fun_decl_at_home (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl)
     : unit tc_result =
@@ -8604,7 +8633,9 @@ and check_fun_decl_at_home (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl)
    two semantically identical or factor shared pieces. *)
 and check_fun_decl_accum (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl)
     : type_error list =
-  nullary_decl_refusal fn @ with_home fn (fun () -> check_fun_decl_accum_at_home env ctx fn)
+  match on_error_overlap env ctx fn with
+  | _ :: _ as errs -> nullary_decl_refusal fn @ errs
+  | [] -> nullary_decl_refusal fn @ with_home fn (fun () -> check_fun_decl_accum_at_home env ctx fn)
 
 and check_fun_decl_accum_at_home (env : Tyenv.env) (ctx : Reduce.ctx)
     (fn : fun_decl) : type_error list =

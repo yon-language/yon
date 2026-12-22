@@ -1,0 +1,7 @@
+status: reject_clean
+exit: 1
+code: E2001
+match: its value Error and its error DomainError overlap (DomainError is a subobject of Error)
+note: |
+  The codomain of a fun on error E: T is the coproduct T + E, and a return goes to the arm its
+  value is in. When T and E overlap a value is in both arms: the signature is refused.

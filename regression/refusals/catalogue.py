@@ -2685,6 +2685,19 @@ E(id="at-before-operator",
   proofs=["expression/dev_at_before_operator"],
   at_file="Entry.yon",
   at="@ I0 +")
+E(id="value-and-error-overlap",
+  section="G",
+  construct="error",
+  dev="dev_value_and_error_overlap",
+  band="checker",
+  code="E2001",
+  msg="its value Error and its error DomainError overlap (DomainError is a subobject of Error)",
+  why="on error E: T makes the codomain T + E and a return goes to the arm its value is in; when T and E are the same place or one is a subobject of the other, a value is in both arms",
+  write="fun half(n: Number) on error DomainError: Number",
+  book="book 05-functions-and-effects, «Failure is a coproduct: `on error`»",
+  proofs=["error/dev_value_and_error_overlap"],
+  at_file="Entry.yon",
+  at="on error DomainError: Error")
 
 # ================================================================================================
 # The derived files

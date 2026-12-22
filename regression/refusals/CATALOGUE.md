@@ -2769,6 +2769,21 @@ error[E2001]: branch inj expects 1 binder(s), got 2
    = why: a match branch with the wrong payload arity
 ```
 
+### NO-193 `value-and-error-overlap` · E2001 · checker
+
+- book: book 05-functions-and-effects, «Failure is a coproduct: `on error`»
+- proof: `regression/canonical_forms/error/dev_value_and_error_overlap`
+
+```
+error[E2001]: its value Error and its error DomainError overlap (DomainError is a subobject of Error)
+  --> Entry.yon:2:23
+   |
+ 2 |   fun half(n: Number) on error DomainError: Error {
+   |                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+   = why: on error E: T makes the codomain T + E and a return goes to the arm its value is in; when T and E are the same place or one is a subobject of the other, a value is in both arms
+   = write: fun half(n: Number) on error DomainError: Number
+```
+
 ## H. Qualification between places and between Spaces (E2019 Writing_refused)
 
 ### NO-142 `bare-other-place` · E2019 · checker
@@ -2857,7 +2872,7 @@ Read from `frontend/error_codes.ml`.
 | E1002 | `Lex_bad_token` | lexical error | 2 |
 | E1003 | `Form_gone` | a form of the language that is gone: the message writes the new one | 85 |
 | E1004 | `Head_refused` | a modifier or a clause that the declaration does not take (`is given` on a proof fun, a constraint fun, a law, a carrier; `internal constraint`; `proof constraint`) | 7 |
-| E2001 | `Type_check` | type error | 27 |
+| E2001 | `Type_check` | type error | 28 |
 | E2005 | `Arm_name_clash` | an arm and an arrow of the same home share a name | 1 |
 | E2010 | `Proof_rule` | what a proof fun refuses: no termination certificate, is given, forever, while, a call of a fun the termination check does not certify, a call from code that runs | 2 |
 | E2011 | `Error_undeclared` | an escape whose error has no way out: the signature does not declare it, or the code is a lambda, a producer or a spawn | 3 |

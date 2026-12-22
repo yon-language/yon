@@ -1,0 +1,8 @@
+place Entry {
+  fun half(n: Number) on error DomainError: Error {
+    return DomainError ⟨ message "odd" ⟩
+  }
+  fun main: Number {
+    return match half(1) { Error as v => 1, DomainError as e => 2 }
+  }
+}
