@@ -33,15 +33,19 @@ exception Unsupported of string
    empty-delta context ([empty_cctx]) recovers the previous behaviour exactly,
    so the hand-built oracle terms (which reference no user definitions) are
    unchanged. *)
-type cctx = { deltas : (string * term) list; rctx : Reduce.ctx }
+(* [points]: the places with arms, each with its points as the reducer encodes
+   them when its arms carry nothing, so that the kernel reads a value of one as one
+   of its points; a place whose arms carry a payload has no points. *)
+type cctx = { deltas : (string * term) list; rctx : Reduce.ctx;
+              points : (string * term list) list }
 
-let empty_cctx : cctx = { deltas = []; rctx = Reduce.empty_ctx }
+let empty_cctx : cctx = { deltas = []; rctx = Reduce.empty_ctx; points = [] }
 
 (* Build a conversion context from certified delta-rules (name -> curried-lambda
    Core body). Callers derive these from the SN-safe subset of the program's
    definitions (see core_wf.ml). *)
-let cctx_of_deltas (deltas : (string * term) list) : cctx =
-  { deltas; rctx = { Reduce.empty_ctx with Reduce.deltas } }
+let cctx_of_deltas ?(points = []) (deltas : (string * term) list) : cctx =
+  { deltas; rctx = { Reduce.empty_ctx with Reduce.deltas }; points }
 
 (* Unified conversion reducer. The checker's definitional equality uses the SAME
  * engine as the evaluator, so conversion includes delta-unfolding of
@@ -248,6 +252,10 @@ let infer_closed ?(cc = empty_cctx) (tm : term) : ty option =
    rejection, which is exactly the shape a hand-written ill-typed pure-dependent
    body produces. *)
 let rec check_strict (cc : cctx) (g : tctx) (tm : term) (expected : ty) : bool =
+  (* the points of [t], when it is a place whose arms carry nothing *)
+  let points_of (t : ty) =
+    match norm_ty cc t with TyPlace n -> List.assoc_opt n cc.points | _ -> None in
+  let conv a b = term_equal_env [] (reduce_full cc a) (reduce_full cc b) in
   match tm with
   | Pair (a, b) ->
       (match norm_ty cc expected with
@@ -255,14 +263,51 @@ let rec check_strict (cc : cctx) (g : tctx) (tm : term) (expected : ty) : bool =
            check_strict cc g a ta
            && check_strict cc g b (Subst.subst_term_in_ty x a tb)
        | _ -> false)
-  | Lam (x, dom, body) ->
+  (* a point of a finite place is a value of that place *)
+  | Var _ when (match points_of expected with Some ps -> List.mem tm ps | None -> false) -> true
+  (* refl t inhabits Id(A, u, v) when t is an A and both ends are t *)
+  | Refl t when (match norm_ty cc expected with TyId _ -> true | _ -> false) ->
       (match norm_ty cc expected with
-       | TyArrow (d2, cod) ->
-           ty_conv cc [] dom d2 && check_strict cc ((x, dom) :: g) body cod
-       | TyPi (y, d2, cod) ->
-           let cod' = Subst.subst_term_in_ty y (Var x) cod in
-           ty_conv cc [] dom d2 && check_strict cc ((x, dom) :: g) body cod'
+       | TyId (a, u, v) -> check_strict cc g t a && conv t u && conv t v
        | _ -> false)
+  | Lam (x, dom, body) ->
+      let plain () =
+        match norm_ty cc expected with
+        | TyArrow (d2, cod) ->
+            ty_conv cc [] dom d2 && check_strict cc ((x, dom) :: g) body cod
+        | TyPi (y, d2, cod) ->
+            let cod' = Subst.subst_term_in_ty y (Var x) cod in
+            ty_conv cc [] dom d2 && check_strict cc ((x, dom) :: g) body cod'
+        | _ -> false in
+      (* The dependent elimination of a finite place, at its binder: a value of
+         the place is one of its points, so Π x : P, B holds when, for each point
+         c, the body with c for x inhabits B with c for x. This is the match
+         whose result type varies with the scrutinee, each branch checked against
+         the statement with its point put in: the induction of the place. The
+         annotation of the binder is not read: the inhabitant of the Π is the
+         elimination [c ↦ body[c]], and a body the reducer has contracted may bind
+         the run-time scrutinee of the sum, a number, in place of the parameter. *)
+      let by_cases () =
+        match norm_ty cc expected with
+        | TyPi (y, d2, cod) ->
+            Option.map (fun ps ->
+                List.for_all (fun c ->
+                    check_strict cc g (reduce_full cc (Subst.subst x c body))
+                      (Subst.subst_term_in_ty y c cod)) ps)
+              (match points_of d2 with
+               | Some (_ :: _ as ps) -> Some ps
+               | Some [] ->
+                   (* a place whose arms carry a payload: its values are not a list
+                      of points, and the induction over them is not in the kernel *)
+                   raise (Unsupported "the kernel does not eliminate a place whose arms carry a payload")
+               | None -> None)
+        | _ -> None in
+      (match (try Ok (plain ()) with (Check_error _ | Unsupported _) as ex -> Error ex) with
+       | Ok true -> true
+       | r ->
+           (match by_cases () with
+            | Some b -> b
+            | None -> (match r with Ok b -> b | Error ex -> raise ex)))
   | _ ->
       (* NO Check_error/Unsupported swallow here: they propagate to the gate. *)
       ty_conv cc [] (infer cc g tm) expected

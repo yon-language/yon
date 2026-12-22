@@ -32,7 +32,10 @@ let prim_codes = [ "number"; "money"; "text"; "boolean"; "unit" ]
 
 type report = { certified : int; skipped : int; bodies_checked : int; bodies_skipped : int;
                 proofs_certified : string list;
-                proofs_skipped : (string * string) list }
+                proofs_skipped : (string * string) list;
+                (* the proofs whose body the kernel finds does not prove the statement:
+                   a refusal of the program, since a proof is what removes an error *)
+                proofs_refuted : (string * string) list }
 
 (* Peel a function's top-level lambda chain into its (binder, type) parameters. *)
 let peel_params (body : term) : (string * ty) list =
@@ -126,7 +129,7 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
   (* Delta-aware conversion context: the certified, pure, SN-safe subset of the
      program's own function definitions. Threaded into every certify_ty and every
      body check so definitional equality unfolds those calls. *)
-  let cc = Core_check.cctx_of_deltas (certified_deltas dr) in
+  let cc = Core_check.cctx_of_deltas ~points:dr.Desugar.finite_points (certified_deltas dr) in
   let certn = ref 0 and skipn = ref 0 and errs = ref [] in
   let bchk = ref 0 and bskip = ref 0 and bwarn = ref [] in
   let pwarn = ref [] and pskip = ref [] in
@@ -252,10 +255,10 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
                 incr bskip;
                 bwarn := (name, m) :: !bwarn))
     dr.Desugar.functions;
-  (* A proof body is checked against the theorem it states, under the same
-     advisory policy: today most proof bodies fall outside the fragment and are
-     skipped; the kernel re-check of a proof body is the work of the cubical
-     kernel, not of this gate. *)
+  (* A proof body is checked against the theorem it states. A body outside the
+     fragment of the kernel is skipped with its reason, and does not count as a
+     proof; a body inside it that does not inhabit its statement is refused: a
+     proof is what removes an error, and a wrong one would remove a real one. *)
   List.iter
     (fun (name, body, decl) ->
        match body, decl with
@@ -264,7 +267,7 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
            (match Core_check.certify_term ~cc g0 body decl_ty with
             | `Ok -> incr bchk
             | `Skipped why -> incr bskip; pskip := (name, why) :: !pskip
-            | `Type_error m -> incr bskip; bwarn := (name, m) :: !bwarn; pwarn := (name, m) :: !pwarn))
+            | `Type_error m -> incr bskip; pwarn := (name, m) :: !pwarn))
     dr.Desugar.proofs;
 
   (* Report the term-checking counts under the same YON_CORE_WF flag the emitter
@@ -286,9 +289,6 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
       Printf.eprintf "[core-wf] proof types skipped (out of fragment): %s\n"
         (String.concat ", " (List.rev_map (fun (n, w) -> n ^ " (" ^ w ^ ")") !proofs_skip));
     let one l = String.map (fun c -> if c = '\n' then ' ' else c) l in
-    if !pwarn <> [] then
-      Printf.eprintf "[core-wf] proof bodies with a type error (advisory): %s\n"
-        (String.concat ", " (List.rev_map fst !pwarn));
     if !pskip <> [] then
       Printf.eprintf "[core-wf] proof bodies skipped: %s\n"
         (String.concat ", " (List.rev_map (fun (n, w) -> n ^ " (" ^ one w ^ ")") !pskip))
@@ -298,5 +298,6 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
     Ok { certified = !certn; skipped = !skipn;
          bodies_checked = !bchk; bodies_skipped = !bskip;
          proofs_certified = List.rev !proofs_ok;
-         proofs_skipped = List.rev !proofs_skip }
+         proofs_skipped = List.rev !proofs_skip;
+         proofs_refuted = List.rev !pwarn }
   else Error (String.concat "; " (List.rev !errs))

@@ -648,7 +648,17 @@ let main () =
    | Ok r ->
        if (try Sys.getenv "YON_CORE_WF" = "1" with Not_found -> false) then
          Printf.eprintf "[core-wf] %d dependent types certified, %d skipped (out of fragment)\n"
-           r.Core_wf.certified r.Core_wf.skipped
+           r.Core_wf.certified r.Core_wf.skipped;
+       if r.Core_wf.proofs_refuted <> [] then begin
+         List.iter (fun (name, _) ->
+           Printf.eprintf "%s\n" (Error_codes.to_cli (Error_codes.make Error_codes.Proof_rule
+             (Printf.sprintf
+                "the proof fun %s does not prove its statement: the kernel checks its body \
+                 against the statement, case by case, and a case does not hold"
+                (Str.global_replace (Str.regexp_string "__") "." name)))))
+           r.Core_wf.proofs_refuted;
+         exit 3
+       end
    | Error msg ->
        Printf.eprintf "%s\n" (Error_codes.to_cli (Error_codes.make Error_codes.Type_check
          (Printf.sprintf

@@ -2725,6 +2725,11 @@ type desugar_result = {
      at the end, its paths with their endpoints. A proof has no run time, so
      nothing that emits reads this field; the kernel re-check reads it. *)
   proofs : (string * C.term option * C.ty option) list;
+  (* The places with arms, each with its points as the kernel reads them when its
+     arms carry nothing (an arm at tag k is the number -(k + 1)): a value of such a
+     place is one of its points, the case analysis the kernel does on a binder. A
+     place whose arms carry a payload is listed with no points. *)
+  finite_points : (string * C.term list) list;
 }
 
 let empty_result : desugar_result = {
@@ -2742,6 +2747,7 @@ let empty_result : desugar_result = {
   toposes = [];
   nat_transforms = [];
   proofs = [];
+  finite_points = [];
 }
 
 let desugar_place_decl (pd : S.place_decl) : C.place_decl =
@@ -4994,4 +5000,23 @@ let desugar_program ?(env : Tyenv.env option = None)
           C.TyPi (p.S.param_name, statement_ty fd.S.fn_params p.S.param_ty, acc))
         fd.S.fn_params (statement_ty fd.S.fn_params ret)) fd.S.fn_return in
     (fd.S.fn_name, term, statement)) proof_decls in
-  { res with proofs }
+  (* a fused place (Boolean, Unit) is a machine value, not a number per arm *)
+  let finite_points = List.filter_map (function
+    | S.TopPlace pd when pd.S.pd_arms <> []
+                      && not (List.exists (fun (v : S.variant) ->
+                                Hashtbl.mem Surface_ast.fused_points v.S.v_name) pd.S.pd_arms) ->
+        (match desugar_ty (S.TyUser pd.S.pd_name) with
+         | C.TyPlace tag ->
+             let carries (v : S.variant) =
+               v.S.v_args <> [] || Hashtbl.mem armless_place_names v.S.v_name in
+             let points = List.filter_map (fun (v : S.variant) ->
+               match find_arm ~coproduct:pd.S.pd_name v.S.v_name with
+               | Some (k, []) when not (carries v) ->
+                   Some (Builtins.encode_number (-. float_of_int (k + 1)))
+               | _ -> None) pd.S.pd_arms in
+             if List.exists carries pd.S.pd_arms then Some (tag, [])
+             else if List.length points = List.length pd.S.pd_arms then Some (tag, points)
+             else None
+         | _ -> None)
+    | _ -> None) p in
+  { res with proofs; finite_points }

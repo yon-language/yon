@@ -2874,7 +2874,7 @@ Read from `frontend/error_codes.ml`.
 | E1004 | `Head_refused` | a modifier or a clause that the declaration does not take (`is given` on a proof fun, a constraint fun, a law, a carrier; `internal constraint`; `proof constraint`) | 7 |
 | E2001 | `Type_check` | type error | 28 |
 | E2005 | `Arm_name_clash` | an arm and an arrow of the same home share a name | 1 |
-| E2010 | `Proof_rule` | what a proof fun refuses: no termination certificate, is given, forever, while, a call of a fun the termination check does not certify, a call from code that runs | 2 |
+| E2010 | `Proof_rule` | what a proof fun refuses: no termination certificate, is given, forever, while, a call of a fun the termination check does not certify, a call from code that runs, a body the kernel finds does not prove its statement | 2 |
 | E2011 | `Error_undeclared` | an escape whose error has no way out: the signature does not declare it, or the code is a lambda, a producer or a spawn | 3 |
 | E2012 | `Escape_missing` | a value that may be an error is read where its success is wanted without escape | 2 |
 | E2014 | `Stream_read_twice` | the same Stream is read a second time: a Stream is read once | 1 |

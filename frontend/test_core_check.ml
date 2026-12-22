@@ -256,5 +256,34 @@ let () =
        (App (Lam ("z", TyPlace "number", Var "z"), Var "__num_7"))
        (TyPlace "number") = `Ok);
 
+  (* ── The dependent elimination of a finite place, at its binder ───────────────
+     A place Bool with two arms that carry nothing has the points -1 and -2. A proof
+     of Π a : Bool, not(not a) = a, with not a delta that swaps the points, is
+     checked case by case: each point put in the body and in the statement, then
+     reduced. A body that is wrong in one case is refused (a clean `Type_error);
+     a place whose arms carry a payload is outside the fragment (`Skipped). *)
+  let bool = TyPlace "Bool" in
+  let tt = Var "__num_-1" and ff = Var "__num_-2" in
+  let if_eq s c a b =
+    App (App (App (Var "__if_expr", App (App (Var "__eq", s), c)), a), b) in
+  let not_ = Lam ("b", bool, if_eq (Var "b") tt ff tt) in
+  let cc_bool = Core_check.cctx_of_deltas ~points:[ ("Bool", [ tt; ff ]); ("Tree", []) ]
+                  [ ("not", not_) ] in
+  let nn a = App (Var "not", App (Var "not", a)) in
+  let stmt = TyPi ("a", bool, TyId (bool, nn (Var "a"), Var "a")) in
+  let g = [ ("not", TyPi ("b", bool, bool)) ] in
+  let by_cases = Lam ("a", bool, if_eq (Var "a") tt (Refl tt) (Refl ff)) in
+  check "a proof by cases on a finite place is certified"
+    (Core_check.certify_term ~cc:cc_bool g by_cases stmt = `Ok);
+  let wrong = Lam ("a", bool, if_eq (Var "a") tt (Refl tt) (Refl tt)) in
+  check "a proof wrong in one case is refused"
+    (match Core_check.certify_term ~cc:cc_bool g wrong stmt with
+     | `Type_error _ -> true | `Ok | `Skipped _ -> false);
+  let tree = TyPlace "Tree" in
+  check "a place whose arms carry a payload is outside the fragment"
+    (match Core_check.certify_term ~cc:cc_bool [] (Lam ("t", tree, Refl (Var "t")))
+             (TyPi ("t", tree, TyId (tree, App (Var "f", Var "t"), Var "t"))) with
+     | `Skipped _ -> true | `Ok | `Type_error _ -> false);
+
   Printf.printf "\n%d passed, %d failed\n" !pass !fail;
   if !fail > 0 then exit 1
