@@ -127,7 +127,7 @@ def test_the_parentheses_compile_to_the_sigma_they_stand_for(tmp_path):
 
 def test_a_meet_of_paths_is_the_product_of_the_paths(tmp_path):
     body = (program("test_product_type/test_a_meet_of_paths_is_the_product_of_the_paths_1.yon"))
-    assert _runs(tmp_path, body, "first_of(42, both(42))\n  return 42") == 42
+    assert _runs(tmp_path, body, "_p := first_of(42, both(42))\n  return 42") == 42
 
 
 def test_no_place_stands_behind_the_parentheses(tmp_path):
