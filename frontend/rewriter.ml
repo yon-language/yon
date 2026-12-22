@@ -153,24 +153,6 @@ let rules : rule list = [
           if String.contains g '\n' || String.contains g '/' then tx.source a ^ g ^ tx.source b
           else tx.source a ^ " " ^ binop_symbol op ^ " " ^ tx.source b
       | e -> tx.source e) };
-  (* the mediatrice written with its brackets: `.-> P { f v }` becomes `P ⟨ f v ⟩`, the same node;
-     the arrow and the spaces after it go, the braces of the node become the brackets, and the
-     text between them stays as it was written *)
-  { name = "mediatrice";
-    select = (function S.ENew _ -> true | _ -> false);
-    transform = (fun e -> e);
-    print = (fun tx e ->
-      let s = tx.source e in
-      let n = String.length s in
-      if n < 4 || String.sub s 0 3 <> ".->" || s.[n - 1] <> '}' then s
-      else begin
-        let k = ref 3 in
-        while !k < n && (s.[!k] = ' ' || s.[!k] = '\t' || s.[!k] = '\n') do incr k done;
-        match String.index_from_opt s !k '{' with
-        | None -> s
-        | Some i ->
-            String.sub s !k (i - !k) ^ "\xe2\x9f\xa8" ^ String.sub s (i + 1) (n - 2 - i) ^ "\xe2\x9f\xa9"
-      end) };
   (* a rule that says it keeps the tree and swaps the operands: it exists to prove that the oracle
      refuses a rewrite that is another program *)
   { name = "test-swap-operands";
