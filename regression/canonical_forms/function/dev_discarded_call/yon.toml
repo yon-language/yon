@@ -2,4 +2,4 @@
 name = "dev_discarded_call"
 
 [runtime]
-backend = "separate"
+backend = "memory"

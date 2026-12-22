@@ -1695,6 +1695,10 @@ call_or_new_stmt:
   /* the mediatrice, statement position: same node, arrow-form surface. */
   | DOTARROW name = IDENT LBRACE fas = field_assign_list RBRACE
     { SNew (name, fas, mk_loc $startpos $endpos) }
+  /* the mediatrice as a statement is read so that the checker refuses it with
+     its reason: a value indicated and thrown away */
+  | name = IDENT LMED fas = field_assign_list RMED
+    { SNew (name, fas, mk_loc $startpos $endpos) }
 
 forces_stmt:
   | FORCES stage = IDENT c = condition LBRACE body = stmt_list RBRACE

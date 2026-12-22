@@ -2285,11 +2285,11 @@ error[E2010]: `multishot` is refused in a proof fun
 ### NO-129 `discarded-call` · E2023 · checker
 
 - book: book 05-functions-and-effects, «Effects: `visits`»
-- draft: `regression/refusals/drafts/function/dev_discarded_call`
+- proof: `regression/canonical_forms/function/dev_discarded_call`, `regression/canonical_forms/new/call_statement`
 - state: the code is registered and no step produces it yet
 
 ```
-error[E2023]: the value of `one(1)` is computed and thrown away
+error[E2023]: the value of `one(…)` is computed and thrown away
   --> Entry.yon:4:5
    |
  4 |     one(1)
@@ -2301,15 +2301,15 @@ error[E2023]: the value of `one(1)` is computed and thrown away
 ### NO-130 `discarded-mediatrix` · E2023 · checker
 
 - book: PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)
-- draft: `regression/refusals/drafts/new/dev_discarded_mediatrix`
+- proof: `regression/canonical_forms/new/dev_discarded_mediatrix`
 - state: the code is registered and no step produces it yet
 
 ```
-error[E2023]: the value Vote ⟨ value 7 ⟩ is written and thrown away
+error[E2023]: the value Pt ⟨ … ⟩ is written and thrown away
   --> Entry.yon:3:5
    |
- 3 |     Vote ⟨ value 7 ⟩
-   |     ^^^^^^^^^^^^^^^^
+ 3 |     Pt ⟨ x 7 ⟩
+   |     ^^^^^^^^^^
    = why: a value written P ⟨ … ⟩ goes in a variable
    = write: v := Vote ⟨ value 7 ⟩
 ```

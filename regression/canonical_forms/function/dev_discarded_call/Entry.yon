@@ -1,6 +1,6 @@
 place Entry {
   fun one(x: Number): Number { return x }
-  fun main: ExitCode {
+  fun main: Number {
     one(1)
     return 0
   }

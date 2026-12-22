@@ -128,6 +128,26 @@ let rec ends_in_return (stmts : S.stmt list) : bool =
       && List.for_all (fun (_, b') -> ends_in_return b') elifs
   | _ -> false
 
+(* The statements that are the value of a body: the call or the mediatrice that
+   stands in tail position of a fun that returns a value, written without
+   `return`. A statement elsewhere throws its value away. Keyed by the start of
+   the statement. *)
+let value_sites (prog : S.program) : (string * int * int, unit) Hashtbl.t =
+  let sites = Hashtbl.create 64 in
+  let key (l : S.location) = (l.S.file, l.S.start_line, l.S.start_col) in
+  let rec tail_of (stmts : S.stmt list) =
+    match List.rev stmts with
+    | (S.SCall (_, _, l) | S.SNew (_, _, l)) :: _ -> Hashtbl.replace sites (key l) ()
+    | S.SWhen (_, b, elifs, Some o, _) :: _ ->
+        tail_of b; List.iter (fun (_, b') -> tail_of b') elifs; tail_of o
+    | _ -> () in
+  let fn (fd : S.fun_decl) = if fd.S.fn_return <> None then tail_of fd.S.fn_body in
+  List.iter (function
+    | S.TopFun fd -> fn fd
+    | S.TopMorph { S.mp_on_object = Some fd; _ } -> fn fd
+    | _ -> ()) prog;
+  sites
+
 (* The misplaced returns of a program, in source order. *)
 let check (prog : S.program) : S.location list =
   let acc = ref [] in

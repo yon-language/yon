@@ -1,4 +1,7 @@
-status: accept
-exit: 42
+status: reject_clean
+exit: 1
+code: E2023
+match: the value of `Text.length(…)` is computed and thrown away
 note: |
-  The call STATEMENT form (call_or_new_stmt): a bare method call obj.m(args) whose result is discarded, distinct from a call bound as an expression.
+  A pure fun called as a statement computes a value and throws it away: a statement is a call with
+  an effect, and a pure value is used, or not computed.

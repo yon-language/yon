@@ -135,6 +135,10 @@ PAIRS = {
                   yes=["canon:regression/canonical_forms/new/fun_adds_to_the_mediatrice.expect"],
                   no=["canon:regression/canonical_forms/new/dev_masked_ctor.expect"],
                   site="frontend/tycheck.ml::masked_ctors"),
+    "E2023": Pair("E2023", "is computed and thrown away",
+                  yes=["py:regression/test_sigma_call_return.py::test_a_call_in_tail_position_flows_on_the_arguments"],
+                  no=["canon:regression/canonical_forms/function/dev_discarded_call.expect"],
+                  site="frontend/tycheck.ml::check_stmt"),
     "E2025": Pair("E2025", "the name `yon_rt_section` is reserved", yes=["twin:E2025"],
                   no=["fixture:" + NEG + "name_of_the_runtime"]),
     "E4002": Pair("E4002", "ENTRYPOINT ERROR", yes=["canon:regression/canonical_forms/entrypoint/canonical.expect"],
@@ -172,7 +176,7 @@ UNCOVERED = {
     # codes registered with no producer (NO_PRODUCER of test_error_codes.py): no "no" yet
     "E1004": "no producer", "E2014": "no producer", "E2015": "no producer", "E2016": "no producer",
     "E2017": "no producer", "E2018": "no producer",
-    "E2022": "no producer", "E2023": "no producer", "E2024": "no producer",
+    "E2022": "no producer", "E2024": "no producer",
     "E4003": "no constructor site",
     # the certifiers found by name: none refuses with a code of its own
     "Core_wf.certify_program": "advisory: the gate YON_CORE_WF reports counts, not a refusal with a code",

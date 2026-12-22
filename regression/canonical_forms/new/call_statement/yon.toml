@@ -1,0 +1,5 @@
+[package]
+name = "call_statement"
+
+[runtime]
+backend = "memory"

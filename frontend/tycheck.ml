@@ -180,6 +180,8 @@ let ty_of_literal (l : literal) : ty =
    Moved to Tyenv (it needs only the env and surface types) so Desugar can use
    it without a module cycle; re-exported here for in-module callers. *)
 let is_pure_expr = Tyenv.is_pure_expr
+(* the statements that are the value of their body (Tail_position.value_sites) *)
+let value_sites : (string * int * int, unit) Hashtbl.t ref = ref (Hashtbl.create 1)
 
 (* Recognize the terminal object 1: the type `TyUser p` where the place p has
    no data fields. This is the derived terminal (no TyUnit primitive); the rest
@@ -6115,6 +6117,16 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
            mob_site env ~crossing:false t e loc;
            ok env)
 
+  | SCall (name, args, loc)
+    when not (List.mem name ["for_every"; "fold"])
+         && not (Hashtbl.mem !value_sites (loc.file, loc.start_line, loc.start_col))
+         && Tyenv.is_pure_expr { env with Tyenv.cells = [] } (ECall (name, args, loc)) ->
+      (* a pure fun called as a statement: its value is computed and thrown away *)
+      err_coded Error_codes.Value_discarded loc (Printf.sprintf
+        "the value of `%s(\xe2\x80\xa6)` is computed and thrown away: a statement is a call \
+         with an effect, and a pure value is used, or not computed"
+        (Str.global_replace (Str.regexp_string "__") "." name))
+
   | SCall (name, args, loc) ->
       (* Stream method in STATEMENT position: s.for_every(f) / s.fold(init, f).
          In the unified form the receiver is the FIRST argument (parser:
@@ -6165,7 +6177,16 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
       let* _ = check_call env ctx name args arg_tys loc in
       ok env)
 
+  | SNew (place_name, _, loc)
+    when not (Hashtbl.mem !value_sites (loc.file, loc.start_line, loc.start_col)) ->
+      (* a value indicated by the mediatrice and thrown away: it goes in a variable *)
+      err_coded Error_codes.Value_discarded loc (Printf.sprintf
+        "the value %s \xe2\x9f\xa8 \xe2\x80\xa6 \xe2\x9f\xa9 is written and thrown away: a value \
+         written P \xe2\x9f\xa8 \xe2\x80\xa6 \xe2\x9f\xa9 goes in a variable, v := %s \xe2\x9f\xa8 \xe2\x80\xa6 \xe2\x9f\xa9"
+        place_name place_name)
+
   | SNew (place_name, fas, loc) ->
+      (* the mediatrice that is the value of its body: its fields are checked *)
       (match Tyenv.lookup_place env place_name with
        | None -> err loc (Printf.sprintf "unknown place %s in new" place_name)
        | Some pd ->
@@ -9897,6 +9918,7 @@ let check_program (p : program) : check_result =
     | _ -> ()) p;
   let p = Method_sugar.qualify_overloads p in
   Desugar.impure_funs p;
+  value_sites := Tail_position.value_sites p;
   Hashtbl.reset fun_space;
   Hashtbl.reset Surface_ast.producer_roots;
   Hashtbl.reset Surface_ast.wire_types;

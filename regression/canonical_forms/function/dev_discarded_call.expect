@@ -1,0 +1,6 @@
+status: reject_clean
+exit: 1
+code: E2023
+match: the value of `one(…)` is computed and thrown away
+note: |
+  A pure fun called as a statement: its value is computed and thrown away.

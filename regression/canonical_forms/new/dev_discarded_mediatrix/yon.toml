@@ -1,0 +1,9 @@
+[package]
+name = "dev_discarded_mediatrix"
+
+[runtime]
+backend = "memory"
+
+[world.W]
+objects = ["Pt"]
+spaces  = ["s"]

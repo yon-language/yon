@@ -406,6 +406,7 @@ call_or_new_stmt ::= IDENT DOT IDENT LPAREN expr_list RPAREN
                    | IDENT LPAREN expr_list RPAREN
                    | QIDENT LPAREN expr_list RPAREN
                    | DOTARROW IDENT LBRACE field_assign_list RBRACE
+                   | IDENT LMED field_assign_list RMED
 
 forces_stmt ::= FORCES IDENT condition LBRACE stmt_list RBRACE
 

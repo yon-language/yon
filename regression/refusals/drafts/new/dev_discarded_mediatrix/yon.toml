@@ -1,5 +1,0 @@
-[package]
-name = "dev_discarded_mediatrix"
-
-[runtime]
-backend = "separate"
