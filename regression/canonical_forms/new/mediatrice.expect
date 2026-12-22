@@ -1,0 +1,6 @@
+status: accept
+exit: 42
+covers: other_atom field_assign_list field_assign
+note: |
+  P ⟨ field value ⟩ indicates the value of P its fields give: the mediatrice, the same node as
+  .-> P { field value }.

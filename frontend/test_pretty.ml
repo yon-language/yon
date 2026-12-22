@@ -12,8 +12,18 @@ open Ast
 
 let pass = ref 0
 let fails = ref 0
+(* The brackets of the mediatrice belong to the source alone: no print of the
+   core writes them, so a print is never read as a value of a place. *)
+let has_mediatrice s =
+  let contains sub =
+    let n = String.length s and m = String.length sub in
+    let rec go i = i + m <= n && (String.sub s i m = sub || go (i + 1)) in
+    go 0 in
+  contains "\xe2\x9f\xa8" || contains "\xe2\x9f\xa9"
+
 let check name got want =
-  if got = want then (incr pass; Printf.printf "  [PASS] %s\n" name)
+  if got = want && not (has_mediatrice got) then
+    (incr pass; Printf.printf "  [PASS] %s\n" name)
   else (incr fails;
         Printf.printf "  [FAIL] %s: got %S want %S\n" name got want)
 
@@ -46,7 +56,7 @@ let () =
   check "tm: var"        (Pretty.pp_term (Var "x")) "x";
   check "tm: lam"        (Pretty.pp_term (Lam ("x", a, Var "x"))) "lambdax:A. x";
   check "tm: app"        (Pretty.pp_term (App (Var "f", Var "a"))) "(f a)";
-  check "tm: scope"      (Pretty.pp_term (Scope ("S", Var "x"))) "\xe2\x9f\xa8x\xe2\x9f\xa9_S";
+  check "tm: scope"      (Pretty.pp_term (Scope ("S", Var "x"))) "\xe2\xa6\x83x\xe2\xa6\x84_S";
   check "tm: emit"       (Pretty.pp_term (Emit (Var "x"))) "emit x";
   check "tm: refl"       (Pretty.pp_term (Refl (Var "x"))) "refl(x)";
   check "tm: J"          (Pretty.pp_term (J ("x", a, Var "c", Var "d", Var "p", Var "b")))

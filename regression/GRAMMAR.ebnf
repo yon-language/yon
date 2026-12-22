@@ -623,6 +623,7 @@ other_atom ::= prefixed_atom_1
              | IDENT DOT STREAM
              | QIDENT
              | DOTARROW IDENT LBRACE field_assign_list RBRACE
+             | IDENT LMED field_assign_list RMED
              | WIRE TO SPACE IDENT
              | PRODUCE LBRACE stmt_list RBRACE
              | SPAWN LBRACE stmt_list RBRACE

@@ -9,7 +9,7 @@
  *   3. Application               — t u
  *   4. Place                     — [P : Site -> Type]
  *   5. Reduction                 — {R : P -> handler}
- *   6. Scope                     — ⟨t⟩_S
+ *   6. Scope                     — ⦃t⦄_S  (the letregion of Tofte and Talpin)
  * plus derived:
  *   - emit t                     — stream emission
  *   (Core has no handler-activation term)

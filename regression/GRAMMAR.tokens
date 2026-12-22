@@ -87,6 +87,8 @@ TOKEN	PRODUCE
 TOKEN	EMIT
 TOKEN	DOTARROW
 TOKEN	DROP
+TOKEN	LMED
+TOKEN	RMED
 TOKEN	IF_KW
 TOKEN	THEN_KW
 TOKEN	ELSE_KW
@@ -354,6 +356,8 @@ CASE	raw_token	">->" | "↪"	gives=INJ
 CASE	raw_token	"|>"	gives=PIPEGT
 CASE	raw_token	"=>"	gives=FATARROW
 CASE	raw_token	"on" [' ' '\t']+ "error"	gives=ON_ERROR
+CASE	raw_token	"⟨"	gives=LMED
+CASE	raw_token	"⟩"	gives=RMED
 CASE	raw_token	".->"	gives=DOTARROW
 CASE	raw_token	"->"	gives=ARROW
 CASE	raw_token	'@'	gives=ATSIGN

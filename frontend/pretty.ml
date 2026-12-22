@@ -91,7 +91,7 @@ let rec pp_term ?(indent = 0) t =
       Printf.sprintf "reduction %s of %s%s {\n%s  %s\n%s}" r.r_name r.r_target
         multi_str prefix handlers_str prefix
   | Scope (s, body) ->
-      Printf.sprintf "⟨%s⟩_%s" (pp_term ~indent body) s
+      Printf.sprintf "⦃%s⦄_%s" (pp_term ~indent body) s
   | Emit t' -> Printf.sprintf "emit %s" (pp_term ~indent t')
   | Refl t' -> Printf.sprintf "refl(%s)" (pp_term ~indent t')
   | J (x, ty, c, d, p, b) ->

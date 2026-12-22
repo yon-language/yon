@@ -342,6 +342,9 @@ rule raw_token = parse
       { ON_ERROR }   (* one token: kills the contextual-`on` ambiguity in every
                         host (place member, fun, operation); an identifier
                         `on` elsewhere is untouched *)
+  | "\xe2\x9f\xa8"   { LMED }    (* ⟨ : the mediatrice, `P ⟨ f v ⟩` is the value of P
+                                      its fields give *)
+  | "\xe2\x9f\xa9"   { RMED }    (* ⟩ *)
   | ".->"            { DOTARROW } (* the mediatrice: a section written as the
                                       arrow FROM THE POINT — `.-> P { ... }`
                                       reads `1 -> P`, the dot carrying the

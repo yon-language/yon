@@ -52,7 +52,7 @@ export default function prismIncludeLanguages(PrismObject) {
     function: /\b[a-z_][A-Za-z0-9_]*(?=\s*\()/,
     number: /\b\d[\d_]*(?:\.\d+)?(?:ms|s|min|h|d|y)?\b/,
     // BEGIN generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py): operators
-    operator: /&&\?|\.->|<=>|=>\?|>->|\|->|\|\|\?|!=|!\?|&&|&\?|\+\+|->|:=|:U|<-|<=|==|=>|>=|\^\?|\|>|\|\?|\|\||~\?|!|%|&|\*|\+|-|\/|<|=|>|@|\^|\||~|¬|→|↔|↦|↪|∧|∨|≠/,
+    operator: /&&\?|\.->|<=>|=>\?|>->|\|->|\|\|\?|!=|!\?|&&|&\?|\+\+|->|:=|:U|<-|<=|==|=>|>=|\^\?|\|>|\|\?|\|\||~\?|!|%|&|\*|\+|-|\/|<|=|>|@|\^|\||~|¬|→|↔|↦|↪|∧|∨|≠|⟨|⟩/,
     // END generated from regression/GRAMMAR.tokens: operators
     punctuation: /[{}()[\];:,]/,
   };

@@ -157,6 +157,8 @@ spelling	↪	operator
 spelling	|>	operator
 spelling	=>	operator
 spelling	.->	operator
+spelling	⟨	operator
+spelling	⟩	operator
 spelling	->	operator
 spelling	@	operator
 spelling	[	punctuation

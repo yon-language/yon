@@ -51,7 +51,9 @@ def _completion(text, line, character):
 
 @pytest.mark.parametrize("name,sym", [("mapsto", "↦"), ("inj", "↪"), ("forall", "∀"),
                                       ("exists", "∃"), ("and", "∧"), ("or", "∨"),
-                                      ("to", "→"), ("not", "¬"), ("iff", "↔")])
+                                      ("to", "→"), ("not", "¬"), ("iff", "↔"),
+                                      ("<", "⟨"), (">", "⟩"), ("langle", "⟨"),
+                                      ("rangle", "⟩")])
 def test_an_abbreviation_completes_to_its_symbol(name, sym):
     text = f"x \\{name}"
     items = _completion(text, 0, len(text))

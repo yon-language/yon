@@ -265,6 +265,7 @@
 %token WHEN OTHERWISE FOR EVERY EACH HERE SEQUENCE OVER REPEAT AT MOST TIMES
 %token FORCES
 %token FOREVER SCOPE RETURN PRODUCE EMIT DOTARROW DROP
+%token LMED RMED
 /* Expression-level if/then/else + iter/while */
 %token IF_KW THEN_KW ELSE_KW
 %token ITER_KW DO_KW WHILE_KW
@@ -2215,6 +2216,10 @@ other_atom:
      the mediating arrow the universal property guarantees — written, not
      called. Same ENew node: identical lowering by construction. */
   | DOTARROW name = IDENT LBRACE fas = field_assign_list RBRACE
+    { ENew (name, fas, mk_loc $startpos $endpos) }
+  /* the mediatrice: `Voto ⟨ valore 7 ⟩` indicates the value of the place its
+     fields give, and makes nothing: the same node as the arrow form. */
+  | name = IDENT LMED fas = field_assign_list RMED
     { ENew (name, fas, mk_loc $startpos $endpos) }
   | WIRE TO SPACE sp = IDENT
     { EWireTo (sp, mk_loc $startpos $endpos) }

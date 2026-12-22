@@ -177,6 +177,8 @@ let tok_name = function
   | Parser.CLEAR -> "CLEAR"
   | Parser.INDUCT -> "INDUCT"
   | Parser.DOTARROW -> "DOTARROW"
+  | Parser.LMED -> "LMED"
+  | Parser.RMED -> "RMED"
   | Parser.THIS -> "THIS"
   | Parser.ARMS_END -> "ARMS_END"
   | Parser.PATH_TYPE -> "PATH_TYPE"

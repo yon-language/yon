@@ -122,7 +122,7 @@ let test_capture_avoidance () =
   ok
 
 (* ─── Test 5: scope-exit ───────────────────────────────────────────── *)
-(* ⟨ ((lambdax:Type. x) Unit) ⟩_S  ->  Unit                                    *)
+(* ⦃ ((lambdax:Type. x) Unit) ⦄_S  ->  Unit                                    *)
 (* The beta inside the scope reduces, then scope-exit yields Unit.          *)
 
 let test_scope () =

@@ -117,7 +117,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.operator.yon",
-          "match": "\\.->|<=>|>->|\\|->|!=|&&|\\+\\+|->|:=|:U|<-|<=|==|=>|>=|\\|>|\\|\\||!|%|&|\\*|\\+|-|/|<|=|>|@|\\^|\\||~|↦|↪|≠"
+          "match": "\\.->|<=>|>->|\\|->|!=|&&|\\+\\+|->|:=|:U|<-|<=|==|=>|>=|\\|>|\\|\\||!|%|&|\\*|\\+|-|/|<|=|>|@|\\^|\\||~|↦|↪|≠|⟨|⟩"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
