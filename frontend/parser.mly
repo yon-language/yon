@@ -1714,7 +1714,7 @@ iff_expr:
 (* to the right *)
 imp_expr:
   | or_expr FATARROW
-    { form_gone "`=>` is not an implication of Booleans: it is the arrow of an arm and of a lambda; the implication is written !a || b" }
+    { form_gone "`=>` is not an implication: it is the arrow of an arm and of a lambda; between Booleans the implication is written !a || b, between propositions p → q" }
   | e1 = or_expr FATARROWQ e2 = operand(imp_expr)
     { ECall ("__heyt_imp", [e1; e2], mk_loc $startpos $endpos) }
   | e = or_expr { e }

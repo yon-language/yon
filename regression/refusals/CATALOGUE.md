@@ -669,12 +669,12 @@ error[E1003]: `heyting(v)` takes its mask
 - proof: `regression/canonical_forms/expression/dev_classic_implies`
 
 ```
-error[E1003]: `=>` is not an implication of Booleans
+error[E1003]: `=>` is not an implication
   --> Entry.yon:6:12
    |
  6 |     when a => b { r <- 1 }
    |            ^^
-   = why: a Boolean implication is `!a || b`; `=>` is the arrow of match arms and lambdas
+   = why: `=>` is the arrow of match arms and lambdas; the implication is `!a || b` between Booleans and `p → q` between propositions, where not p or q is another value
    = write: when !a || b { r <- 1 }
 ```
 

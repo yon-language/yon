@@ -259,3 +259,40 @@ def test_in_a_law_of_a_place_with_arms_the_statement_is_a_cell(tmp_path):
     out = r.stdout + r.stderr
     assert r.returncode != 0 and "E2001" in out, out
     assert "a law of a place with arms is a cell" in out, out
+
+
+# ─── the implication: one form for each of the two logics ──────────────────
+
+@pytest.mark.parametrize("ty", ["Boolean", "Omega"])
+def test_the_arrow_of_an_arm_is_no_implication(tmp_path, ty):
+    # the parser does not know the types of the two sides, so the refusal says both forms
+    _refused(tmp_path, _entry(f"  fun f(a: {ty}, b: {ty}): {ty} {{ return a => b }}\n"), "E1003",
+             "between Booleans the implication is written !a || b", "between propositions p → q")
+
+
+def test_the_implication_of_booleans_is_not_a_or_b(tmp_path):
+    src = """place Entry {
+  fun implies(a: Boolean, b: Boolean): Boolean { return !a || b }
+  fun bit(a: Boolean, w: Number): Number { return if a then w else 0 }
+  fun main: Number {
+    return bit(implies(false, false), 1) + bit(implies(false, true), 2)
+         + bit(implies(true, false), 4) + bit(implies(true, true), 8)
+  }
+}
+"""
+    assert _accepted(tmp_path, src) == 1 + 2 + 8
+
+
+def test_the_implication_of_propositions_is_not_not_a_or_b(tmp_path):
+    # at unknown the two differ: p → p holds, ¬p ∨ p stays unknown
+    src = """place Entry {
+  fun implies(p: Omega, q: Omega): Omega { return p → q }
+  fun classical(p: Omega, q: Omega): Omega { return ¬p ∨ q }
+  fun code(p: Omega): Number { return match decide(p) { Present => 1, Absent => 2, Unknown => 3 } }
+  fun main: Number {
+    return code(implies(unknown, unknown)) + 10 * code(classical(unknown, unknown))
+         + 100 * code(implies(true, false))
+  }
+}
+"""
+    assert _accepted(tmp_path, src) == 1 + 10 * 3 + 100 * 2

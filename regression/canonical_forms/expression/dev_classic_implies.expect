@@ -1,4 +1,4 @@
 status: reject_clean
 exit: 1
 code: E1003
-match: `=>` is not an implication of Booleans
+match: between Booleans the implication is written !a || b, between propositions p → q
