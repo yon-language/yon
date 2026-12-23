@@ -263,7 +263,8 @@ for f in "$@"; do
       # the visibility of a module and the calls between Spaces: the projects of many files
       add regression/test_oracle_checks.py; add regression/test_main_selftest.py
       add regression/test_projects.py; add regression/test_project_diff.py
-      add regression/test_space_boundary.py; add regression/test_audit_probes.py ;;
+      add regression/test_space_boundary.py; add regression/test_audit_probes.py
+      add regression/test_internal_house.py ;;
     frontend/naturality_symcheck.ml)
       # the squares of naturality: the laws of the proofs say no to a false one
       add regression/test_oracle_checks.py; add regression/test_main_selftest.py
