@@ -1,0 +1,5 @@
+place Profile {
+  cohort Number
+  fun same(p: Profile): Profile { return p }
+  fun joined(p: Profile, q: Profile): Profile { return Profile ⟨ cohort p.cohort + q.cohort ⟩ }
+}

@@ -21,8 +21,9 @@ regression/yon_tests/negative/morph_functoriality_reject | E2001 | 'on morphism 
 regression/yon_tests/negative/sheaf_quotient | E2001 | field(s) salary are not invariant under `cohort`
 regression/yon_tests/negative/sheaf_quotient_move_reject | E2001 | move Leak source field 'secret' reads finer than cohort
 regression/yon_tests/negative/sheaf_quotient_prop_reject | E2001 | prop leaks_secret parameter s reads finer than cohort
-regression/yon_tests/negative/sheaf_quotient_view_impure_reject | E2001 | view PublicProfile show bucket cannot be proven to factor through cohort
-regression/yon_tests/negative/sheaf_quotient_view_reject | E2001 | view PublicProfile show leak reads finer than cohort
+regression/yon_tests/negative/sheaf_quotient_fun_impure_reject | E2001 | fun Profile.bucket cannot be proven to factor through cohort
+regression/yon_tests/negative/sheaf_quotient_fun_reject | E2001 | fun Profile.leak reads finer than cohort through its parameter p
+regression/yon_tests/negative/sheaf_quotient_op_reject | E2001 | fun Profile.joined reads finer than cohort through its parameter q
 regression/yon_tests/negative/subcontains_structural_reject | E2001 | read: parameter b expects B, got A
 
 # --- single-file negative fixtures (false proofs, illegal programs) ----------

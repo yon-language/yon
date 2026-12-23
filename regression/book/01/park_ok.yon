@@ -1,8 +1,8 @@
 // Book ch.1 — the allowed shape.
 // The full animal lives in the BASE world Park: Science sees everything.
 // The public/legal world is Park up to cohort; a record there may carry ONLY
-// cohort-invariant data, and a view must factor through cohort. This satisfies
-// the sheaf condition. Modeled on regression/yon_tests/prove/sheaf_quotient_view_ok.yon
+// cohort-invariant data, and a fun of the place must factor through cohort. This satisfies
+// the sheaf condition. Modeled on regression/yon_tests/prove/sheaf_quotient_fun_ok
 // Expected: compiles, exit 0.
 world Park { Dino is Species }
 
@@ -17,9 +17,7 @@ world PublicPark <- Park / cohort
 place PublicDino in PublicPark {
   cohort Number
   fun bucket_of(c: Number): Number { return c }
-  view LegalLens of PublicDino {
-    show bucket = bucket_of(cohort)
-  }
+  fun bucket(d: PublicDino): Number { return bucket_of(d.cohort) }
   fun main: Number { return 0 }
 }
 

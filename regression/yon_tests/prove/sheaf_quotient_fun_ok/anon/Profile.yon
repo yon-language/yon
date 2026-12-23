@@ -1,0 +1,5 @@
+place Profile {
+  cohort Number
+  fun classify(x: Number): Number { return x }
+  fun bucket(p: Profile): Number { return classify(p.cohort) }
+}

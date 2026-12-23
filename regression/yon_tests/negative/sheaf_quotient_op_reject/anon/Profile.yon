@@ -1,0 +1,5 @@
+place Profile {
+  cohort Number
+  secret Number
+  fun joined(p: Profile, q: Profile): Number { return p.cohort + q.secret }
+}

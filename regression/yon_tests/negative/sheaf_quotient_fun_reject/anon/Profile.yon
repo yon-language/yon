@@ -1,0 +1,5 @@
+place Profile {
+  cohort Number
+  secret Number
+  fun leak(p: Profile): Number { return p.secret }
+}

@@ -8923,6 +8923,55 @@ and quotient_rel_of_world (wd : world_decl) : string option =
   | Some (_, rel) -> Some rel
   | None -> None
 
+(* A fun of a place over a quotient world is an operation of that site: it is defined on the
+   classes, so on each parameter that is a section of a place over a quotient world it factors
+   through the map to the class, as a view, a prop and the fields of a move do.
+
+   Where the fields of the place are all invariant, a section is its class (a record is its
+   fields), and every pure fun of it factors. Elsewhere the body is read: a certified body is
+   reduced and must keep no trace of the section, and a body that is not a certified term (it
+   acts, or it is not proven to terminate) is not proven to factor. *)
+and descent_errors (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl) : type_error list =
+  let over_quotient place_name =
+    Option.bind (Tyenv.lookup_place env place_name) (fun pd ->
+        Option.bind (Tyenv.lookup_world env pd.pd_world) (fun wd ->
+            Option.map (fun (base, rel) -> (pd, wd, base, rel)) wd.wd_quotient_of)) in
+  match Option.bind fn.fn_home over_quotient with
+  | None -> []
+  | Some _ ->
+      let shown = Str.global_replace (Str.regexp_string "__") "." fn.fn_name in
+      let refuse msg = Some { err_loc = fn.fn_loc; err_code = Error_codes.Type_check; err_msg = msg } in
+      let deltas = Dispatcher.certified_deltas env in
+      let sheaf_ctx = { ctx with Reduce.deltas } in
+      let acts = Hashtbl.mem Tyenv.impure_funs fn.fn_name in
+      List.filter_map (fun (q : param) ->
+          match q.param_ty with
+          | TyUser place_name ->
+              Option.bind (over_quotient place_name) (fun (pd, wd, base, rel) ->
+                  let fields = List.map (fun f -> f.fd_name) (Tyenv.place_fields pd) in
+                  let unproven () = refuse (Printf.sprintf
+                    "fun %s cannot be proven to factor through %s" shown rel) in
+                  if acts then unproven ()
+                  else if Sheaf.quotient_violations ctx ~world:base ~rel_field:rel ~fields = [] then None
+                  else match List.assoc_opt fn.fn_name deltas with
+                    | None -> unproven ()
+                    | Some _ ->
+                        let domain = C.TyPlace place_name in
+                        let point = "#descent-point" in
+                        let call = List.fold_left (fun f (r : param) ->
+                            C.App (f, C.Var (if r.param_name = q.param_name then point
+                                             else "#other-" ^ r.param_name)))
+                            (C.Var fn.fn_name) fn.fn_params in
+                        if Sheaf.field_factors_through sheaf_ctx
+                             ~canon:(Sheaf.quotient_canon ~rel ~domain)
+                             ~field:(C.Lam (point, domain, call))
+                        then None
+                        else refuse (Printf.sprintf
+                          "fun %s reads finer than %s through its parameter %s; the funs of a place over quotient world %s must factor through %s"
+                          shown rel q.param_name wd.wd_name rel))
+          | _ -> None) fn.fn_params
+      |> List.sort_uniq compare
+
 and view_field_expr_to_core
     (env : Tyenv.env) (fields : (string * ty) list)
     (place_name : string) (expr : expr) : C.term option =
@@ -10370,6 +10419,7 @@ let check_program (p : program) : check_result =
        match td with
        | TopFun fn ->
            let fn_errs = check_fun_decl_accum env_of_bodies ctx (lifted_with_unknowns fn) in
+           let fn_errs = if fn_errs = [] then descent_errors env_of_bodies ctx fn else fn_errs in
            List.rev_append (List.rev fn_errs) errs
        | _ ->
            match check_decl env_of_bodies ctx td with

@@ -1,5 +1,5 @@
 [package]
-name = "sheaf_quotient_view_ok"
+name = "sheaf_quotient_fun_reject"
 
 [world.User]
 objects = ["text"]

@@ -1,0 +1,5 @@
+place Profile {
+  cohort Number
+  fun tap(x: Number): Number visits Output { _p := IO.print_num(x)  return x }
+  fun bucket(p: Profile): Number visits Output { return tap(p.cohort) }
+}

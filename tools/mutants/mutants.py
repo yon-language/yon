@@ -126,6 +126,8 @@ MUTANTS = [
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),
+    O("descent_errors", "frontend/tycheck.ml", "Tycheck.descent_errors",
+      r"^and descent_errors ", "[]", "accepting = every fun descends to the classes"),
     O("positivity_errors", "frontend/tycheck.ml", "Tycheck.positivity_errors",
       r"^let positivity_errors ", "[]"),
     O("reserved_names", "frontend/tycheck.ml", "Tycheck.reserved_names",

@@ -137,6 +137,14 @@ def test_sheaf_quotient_ok():
     assert _emit_rc(src) == 0
 
 
+def test_the_funs_of_a_place_over_a_quotient_world_descend():
+    """The funs of a place on `Anon = User / cohort` that read a section through its class, or give
+    it back as it is, are operations of the quotient -> exit 0."""
+    _require_emit()
+    for name in ("sheaf_quotient_op_ok", "sheaf_quotient_fun_ok"):
+        assert _emit_rc(ROOT / "regression" / "yon_tests" / "prove" / name) == 0, name
+
+
 def test_project_mode_compiles():
     """A package directory (yon.toml at the root, folders = spaces, files =
     places) compiles end-to-end. The driver enters project mode on the
