@@ -20,10 +20,12 @@ instead of yielding a clean diagnostic. Run:
     python regression/surface_fuzz_projects.py [seed] [cases]
 Exit 0 iff zero crashes; exit 2 if the frontend executable is missing.
 """
+import os
 import random
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -168,12 +170,18 @@ def run(seed, cases):
     bugs = []
     kinds = ["move ", "reduction", "functor", "geomorph", "operation"]
     cov = {k: [0, 0] for k in kinds}  # [generated, accepted]
+    projects = []
     for _ in range(cases):
         files, spaces, places = gen_files(rng)
         if rng.random() < 0.55:
             files = mutate(rng, dict(files), spaces, places)
+        projects.append(files)
+    # the projects are independent of one another, and their verdicts are read in the order
+    # the seed gives them
+    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+        verdicts = list(pool.map(classify, projects))
+    for files, (verdict, detail) in zip(projects, verdicts):
         blob = "".join(files.values())
-        verdict, detail = classify(files)
         for k in kinds:
             if k in blob:
                 cov[k][0] += 1
