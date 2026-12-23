@@ -262,9 +262,9 @@ let rec is_pure_expr (env : env) (e : expr) : bool =
   | EVar (x, _) -> not (List.mem x env.cells)
   | ELam (_, body, _) -> is_pure_expr env body
   | EField (e1, _, _) | EParen (e1, _) | EFst (e1, _) | ESnd (e1, _)
-  | ENot (e1, _) | EEscape (e1, _) | ERefl (e1, _) | EPathAbs (_, e1, _) | EPathApp (e1, _, _) ->
+  | ENot (e1, _) | EEscape (e1, _) | ERefl (e1, _) | EPathBack (e1, _) | EPathAbs (_, e1, _) | EPathApp (e1, _, _) ->
       is_pure_expr env e1
-  | EBinop (_, a, b, _) | EPair (a, b, _) | EComposeWith (a, b, _) ->
+  | EBinop (_, a, b, _) | EPair (a, b, _) | EPathThrough (a, b, _) | EComposeWith (a, b, _) ->
       is_pure_expr env a && is_pure_expr env b
   | EApp (head, args, _) ->
       is_pure_expr env head && List.for_all (is_pure_expr env) args
@@ -279,7 +279,7 @@ let rec is_pure_expr (env : env) (e : expr) : bool =
        | None ->
            (* a cell, and the algebra of paths, have no effect *)
            (Hit_env.cell_of_place name <> None
-            || List.mem name ["concat"; "inv"; "ap"]
+            || name = "concat"
             || List.exists (fun (_, variants) ->
                    List.exists (fun v -> v.v_name = name) variants) env.named_sums)
            && List.for_all (is_pure_expr env) args)

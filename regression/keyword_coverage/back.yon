@@ -1,4 +1,4 @@
-/* back p = inv(p): the path travelled in reverse. */
+/* back p: the path travelled in reverse. */
 place Entry {
   fun main: Number { p := back stay 5
     return p @ I0 }

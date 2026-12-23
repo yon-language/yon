@@ -43,13 +43,13 @@ let rec wires_expr (e : S.expr) : (string * S.location) list =
   | S.EWireTo (sp, loc) -> [ (sp, loc) ]
   | S.ELit _ | S.EVar _ -> []
   | S.EField (a, _, _) | S.EParen (a, _) | S.ENot (a, _) | S.EEscape (a, _)
-  | S.ERefl (a, _) | S.EFst (a, _) | S.ESnd (a, _)
+  | S.ERefl (a, _) | S.EPathBack (a, _) | S.EFst (a, _) | S.ESnd (a, _)
   | S.EPathApp (a, _, _) | S.EPathAbs (_, a, _) | S.EIn (a, _, _)
   | S.ELam (_, a, _) | S.EReductionLam (_, a, _, _) -> wires_expr a
   | S.ECall (_, args, _) | S.EHITConstr (_, args, _) ->
       List.concat_map wires_expr args
   | S.EApp (h, args, _) -> wires_expr h @ List.concat_map wires_expr args
-  | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EComposeWith (a, b, _) ->
+  | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EPathThrough (a, b, _) | S.EComposeWith (a, b, _) ->
       wires_expr a @ wires_expr b
   | S.EIfThenElse (a, b, c, _) | S.EJ (a, b, c, _) ->
       wires_expr a @ wires_expr b @ wires_expr c

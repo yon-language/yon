@@ -172,6 +172,24 @@ let rules : rule list = [
            | _ when called || t.[0] = '(' -> "stay " ^ t
            | _ -> "stay (" ^ t ^ ")")
       | e -> tx.source e) };
+  (* the inverse of a path and its image through a fun, in their one spelling *)
+  { name = "path-algebra";
+    select = (function S.ECall ("inv", [_], _) | S.ECall ("ap", [_; _], _) -> true | _ -> false);
+    transform = (function
+      | S.ECall ("inv", [p], l) -> S.EPathBack (p, l)
+      | S.ECall ("ap", [f; p], l) -> S.EPathThrough (p, f, l)
+      | e -> e);
+    print = (fun tx e ->
+      let operand (a : S.expr) =
+        let t = tx.source a in
+        match a with
+        | S.EVar _ | S.ELit _ | S.EParen _ | S.EField _ -> t
+        | S.ECall (f, _, _) when f <> "inv" && f <> "ap" && String.starts_with ~prefix:(f ^ "(") t -> t
+        | _ -> "(" ^ t ^ ")" in
+      match e with
+      | S.EPathBack (p, _) -> "back " ^ operand p
+      | S.EPathThrough (p, f, _) -> operand p ^ " through " ^ operand f
+      | e -> tx.source e) };
   (* a rule that says it keeps the tree and swaps the operands: it exists to prove that the oracle
      refuses a rewrite that is another program *)
   { name = "test-swap-operands";

@@ -55,6 +55,8 @@ let rec expr_eq (a : expr) (b : expr) : bool =
   | EApp (h1, xs1, _), EApp (h2, xs2, _) ->
       expr_eq h1 h2 && List.length xs1 = List.length xs2 && List.for_all2 expr_eq xs1 xs2
   | ERefl (e1, _), ERefl (e2, _) -> expr_eq e1 e2
+  | EPathBack (e1, _), EPathBack (e2, _) -> expr_eq e1 e2
+  | EPathThrough (x1, y1, _), EPathThrough (x2, y2, _) -> expr_eq x1 x2 && expr_eq y1 y2
   | EPair (x1, y1, _), EPair (x2, y2, _) -> expr_eq x1 x2 && expr_eq y1 y2
   | _ -> a = b
 
@@ -360,9 +362,9 @@ let cubical_primitive_table : (string * (int * (ty list -> infer_result))) list 
   "ua",        (1, infer_ua);
   "equiv",     (4, infer_equiv);
   "idEquiv",   (1, infer_id_equiv);
-  "ap",        (2, infer_ap);
+  Builtins.path_through, (2, infer_ap);
   "concat",    (2, infer_concat);
-  "inv",       (1, infer_inv);
+  Builtins.path_back, (1, infer_inv);
 ]
 
 (* Lookup a cubical primitive by name. Returns the (arity, inference function)

@@ -1251,10 +1251,9 @@ E(id="inv-ap",
   why="a path has one way to write its inverse and one to write its image",
   write="r := back p",
   book="book 09-hott-types, «Paths as journeys»",
-  proofs=[],
+  proofs=["hott/dev_inv_ap"],
   at_file="Entry.yon",
-  at="inv",
-  draft={"Entry.yon": "place Entry {\n  fun main: ExitCode {\n    p := stay 5\n    r := inv(p)\n    return 0\n  }\n}\n", "yon.toml": "[package]\nname = \"dev_inv_ap\"\n\n[runtime]\nbackend = \"separate\"\n"})
+  at="inv")
 E(id="transport",
   section="C",
   construct="hott",

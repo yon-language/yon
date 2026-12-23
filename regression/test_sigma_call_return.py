@@ -323,7 +323,7 @@ def test_a_branch_reads_the_proof_of_its_recursive_call(tmp_path):
 
 def test_the_proof_of_the_recursive_call_says_only_its_argument(tmp_path):
     # the proof of same(k) is on k: it does not close the branch of succ(k)
-    wrong = SAME.replace("pair(fst(same(k)) ↪ succ, (fun(x: Nat) => x ↪ succ, snd(same(k))) ↦ ap)",
+    wrong = SAME.replace("pair(fst(same(k)) ↪ succ, snd(same(k)) through (fun(x: Nat) => x ↪ succ))",
                          "pair(fst(same(k)) ↪ succ, snd(same(k)))")
     assert wrong != SAME
     _kernel_refusal(_on_the_kernel(tmp_path, wrong), wrong, "succ as k")

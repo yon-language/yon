@@ -419,7 +419,7 @@ def test_ite_injective_u_does_not_give_the_third_component(tmp_path):
     # the second component is u = x, not u = y: the equality of the other branch is refused
     out, proj = _broken(tmp_path, "Proofs.yon", ": u = x {", ": u = y {")
     assert "type mismatch" in out, out
-    line = _line_of((proj / "kernel" / "Proofs.yon").read_text(), "return (then_of, p) ↦ ap")
+    line = _line_of((proj / "kernel" / "Proofs.yon").read_text(), "return p through then_of")
     assert f"[line {line}," in out, out
 
 
@@ -427,7 +427,7 @@ def test_ite_injective_v_does_not_give_the_second_component(tmp_path):
     # the third component is v = y, not v = x
     out, proj = _broken(tmp_path, "Proofs.yon", ": v = y {", ": v = x {")
     assert "type mismatch" in out, out
-    line = _line_of((proj / "kernel" / "Proofs.yon").read_text(), "return (else_of, p) ↦ ap")
+    line = _line_of((proj / "kernel" / "Proofs.yon").read_text(), "return p through else_of")
     assert f"[line {line}," in out, out
 
 
@@ -436,7 +436,7 @@ def test_ite_is_not_no_is_not_ite_is_not_yes(tmp_path):
     # false = false, and only the body can name absurd
     out, proj = _broken(tmp_path, "Proofs.yon", "↪ ite = Term.no): Empty", "↪ ite = Term.yes): Empty")
     assert "Proofs__absurd" in out, out
-    line = _line_of((proj / "kernel" / "Proofs.yon").read_text(), "return absurd(inv((is_no, p) ↦ ap))")
+    line = _line_of((proj / "kernel" / "Proofs.yon").read_text(), "return absurd(back (p through is_no))")
     assert f"[line {line}," in out, out
 
 

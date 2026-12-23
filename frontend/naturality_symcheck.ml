@@ -61,6 +61,8 @@ let rec expr_equal (a : S.expr) (b : S.expr) : bool =
       && List.length asa = List.length asb
       && List.for_all2 expr_equal asa asb
   | S.ERefl (ea, _), S.ERefl (eb, _) -> expr_equal ea eb
+  | S.EPathBack (ea, _), S.EPathBack (eb, _) -> expr_equal ea eb
+  | S.EPathThrough (pa, fa, _), S.EPathThrough (pb, fb, _) -> expr_equal pa pb && expr_equal fa fb
   | S.EPathApp (pa, da, _), S.EPathApp (pb, db, _) -> da = db && expr_equal pa pb
   | S.EParen (ea, _), eb -> expr_equal ea eb
   | ea, S.EParen (eb, _) -> expr_equal ea eb

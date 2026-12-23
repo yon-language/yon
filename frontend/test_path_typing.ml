@@ -40,14 +40,14 @@ let () =
        ("f", TyArrow (num, num)); ("e", equiv_nt)] in
 
   (* inv(p) : Id(number, b, a) — endpoints swapped *)
-  (match Tycheck.infer env ctx (ECall ("inv", [EVar ("p", dl)], dl)) with
+  (match Tycheck.infer env ctx (EPathBack (EVar ("p", dl), dl)) with
    | Ok (TyId (TyPrim "number", TyTermExpr (EVar ("b", _)), TyTermExpr (EVar ("a", _)))) ->
        check "inv(p : Id(number,a,b)) : Id(number,b,a)" true
    | Ok other -> check (Printf.sprintf "inv: unexpected %s" (Tyenv.ty_to_string other)) false
    | Error e -> check (Printf.sprintf "inv: infer failed: %s" (Tycheck.error_to_string e)) false);
 
   (* inv(refl(a)) : Id(number, a, a) — refl endpoints preserved under swap *)
-  (match Tycheck.infer env ctx (ECall ("inv", [ERefl (EVar ("a", dl), dl)], dl)) with
+  (match Tycheck.infer env ctx (EPathBack (ERefl (EVar ("a", dl), dl), dl)) with
    | Ok (TyId (TyPrim "number", TyTermExpr (EVar ("a", _)), TyTermExpr (EVar ("a", _)))) ->
        check "inv(refl(a)) : Id(number,a,a)" true
    | _ -> check "inv(refl(a)) : Id(number,a,a)" false);
@@ -68,7 +68,7 @@ let () =
 
   (* ap(f, refl(a)) : Id(number, f(a), f(a)) — endpoints are f applied to a *)
   (match Tycheck.infer env ctx
-           (ECall ("ap", [EVar ("f", dl); ERefl (EVar ("a", dl), dl)], dl)) with
+           (EPathThrough (ERefl (EVar ("a", dl), dl), EVar ("f", dl), dl)) with
    | Ok (TyId (TyPrim "number",
                TyTermExpr (EApp (EVar ("f", _), [EVar ("a", _)], _)),
                TyTermExpr (EApp (EVar ("f", _), [EVar ("a", _)], _)))) ->
@@ -78,7 +78,7 @@ let () =
 
   (* MISTYPED: ap(f:Number->number, pt:Id(text,s,t)) — domain != carrier, reject *)
   (match Tycheck.infer env ctx
-           (ECall ("ap", [EVar ("f", dl); EVar ("pt", dl)], dl)) with
+           (EPathThrough (EVar ("pt", dl), EVar ("f", dl), dl)) with
    | Error _ ->
        check "ap(number->number, Id(text,..)) REJECTED (domain != carrier)" true
    | Ok other ->

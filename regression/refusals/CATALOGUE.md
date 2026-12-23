@@ -10,7 +10,7 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
-193 entries: 101 with their proof, 89 with a draft or a
+193 entries: 102 with their proof, 88 with a draft or a
 proof to write, 3 that wait for the form that takes their place.
 
 ## A. Forms that are gone (grammar, E1003)
@@ -1718,7 +1718,7 @@ error[E2019]: `s.next` takes no argument: it is read without (star)
 ### NO-089 `inv-ap` · E2019 · checker
 
 - book: book 09-hott-types, «Paths as journeys»
-- draft: `regression/refusals/drafts/hott/dev_inv_ap`
+- proof: `regression/canonical_forms/hott/dev_inv_ap`
 
 ```
 error[E2019]: the inverse of a path is written `back p`

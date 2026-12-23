@@ -107,6 +107,8 @@ let rec rename_term (x : string) (n : string) (e : expr) : expr =
   | EVar (y, l) when y = x -> EVar (n, l)
   | EParen (a, l) -> EParen (go a, l)
   | ERefl (a, l) -> ERefl (go a, l)
+  | EPathBack (a, l) -> EPathBack (go a, l)
+  | EPathThrough (a, f, l) -> EPathThrough (go a, go f, l)
   | EBinop (o, a, b, l) -> EBinop (o, go a, go b, l)
   | ECall (y, a, l) when y = x ->
       (match Hashtbl.find_opt arrow_sites (l.file, l.start_line, l.start_col, x) with
@@ -126,6 +128,8 @@ let qualify_arms ?(house_fun = fun (_ : string) -> false)
     | EVar (x, l) when List.mem x nullary -> EField (EVar (pd.pd_name, l), x, l)
     | EParen (a, l) -> EParen (q a, l)
     | ERefl (a, l) -> ERefl (q a, l)
+    | EPathBack (a, l) -> EPathBack (q a, l)
+    | EPathThrough (a, f, l) -> EPathThrough (q a, q f, l)
     | EBinop (o, a, b, l) -> EBinop (o, q a, q b, l)
     | ECall (n, a, l) when not (List.mem n bound) && house_fun n ->
         let qualified = pd.pd_name ^ "__" ^ n in

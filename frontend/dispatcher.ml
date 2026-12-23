@@ -78,8 +78,7 @@ let cubical_primitive_calls = [
   "comp"; "hcomp";
   "glue"; "unglue";
   "ua";
-  "ap";              (* action on paths: ap f p *)
-  "concat"; "inv";   (* path composition and inversion *)
+  "concat";          (* path composition *)
 ]
 
 let is_cubical_call (name : string) : bool =
@@ -115,7 +114,7 @@ let rec classify_expr (e : expr) : fragment =
   | EEscape (inner, _) -> classify_expr inner
   | EAll _ -> FragCATT
   | EIn (inner, _, _) -> classify_expr inner
-  | ERefl _ | EPair _ | EFst _ | ESnd _ | EJ _ -> FragCubical
+  | ERefl _ | EPathBack _ | EPathThrough _ | EPair _ | EFst _ | ESnd _ | EJ _ -> FragCubical
   | ENot _ -> FragCATT
   | EIfThenElse _ -> FragCATT
   | ELam _ -> FragCATT  (* lambda funzionale, base *)

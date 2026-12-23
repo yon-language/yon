@@ -55,10 +55,10 @@ journeys.
 
 - `stay a` is the journey that goes nowhere, the trivial path, the proof that
   `a` is itself.
-- `back p` is `p` walked in reverse, `inv(p)`. Reverse a reverse and you are
+- `back p` is `p` walked in reverse. Reverse a reverse and you are
   home: `back (back p)` is `p`.
 - `concat(p, q)` is `p` *then* `q`, one journey followed by another.
-- `p through f` carries the path `p` *through* the function `f`, `ap(f, p)`. If
+- `p through f` carries the path `p` *through* the function `f`. If
   `p` runs from `a` to `b`, then `p through f` runs from `f a` to `f b`.
 
 These compute. Read a closed path at an endpoint with `@ I0` (its start) or
@@ -68,9 +68,9 @@ These compute. Read a closed path at an endpoint with `@ I0` (its start) or
 ```yon
 fun dbl(n: Number): Number { return n + n }
 fun main: Number {
-  reversed := back stay 5         // inv(stay 5)               = stay 5
+  reversed := back stay 5         //                           = stay 5
   joined   := concat(stay 7, stay 7)    //                     = stay 7
-  shadow   := stay 5 through dbl  // ap(dbl, stay 5)           = stay 10
+  shadow   := stay 5 through dbl  //                           = stay 10
   return (reversed @ I0) + (joined @ I0) + (shadow @ I0)   // 5 + 7 + 10 = 22
 }
 ```
@@ -167,13 +167,13 @@ place Entry {
   fun domain_of(s: Text): Number { return Text.length(s) }
   fun domain(e: Quotient<Text, same_case>): Number {
     return match e { inj as s => s ↦ lower ↦ domain_of,
-                     quot as (a, b, prova) => (domain_of, prova) ↦ ap }
+                     quot as (a, b, prova) => prova through domain_of }
   }
   fun main: Number { return 0 }
 }
 ```
 
-The branch of `quot` receives the witness of the relation as a path, and `ap` carries it through
+The branch of `quot` receives the witness of the relation as a path, and `through` carries it through
 `domain_of`. A branch without `lower` is refused: the relation says nothing about `a` and `b`
 themselves.
 

@@ -90,7 +90,7 @@ def _up_to_case(lowered):
             "  }\n"
             "  fun domain(e: TextUpToCase): Number {\n"
             f"    return match e {{ inj as s => {lowered} ↦ domain_of,\n"
-            "                     quot as (a, b, prova) => (domain_of, prova) ↦ ap }\n"
+            "                     quot as (a, b, prova) => prova through domain_of }\n"
             "  }\n"
             "  fun run: Number { return domain(\"AbC\" ↪ inj) }\n}\n"}
 
@@ -159,7 +159,7 @@ def test_the_suspension_of_boolean_is_the_circle_by_univalence(tmp_path):
     src = _entry(TO_CIRCLE +
                  "fun from_circle(s: S1): Suspension<Boolean> {\n"
                  "  return match s { base => north,\n"
-                 "    loop => walk i => ((true ↦ merid) ++ inv(false ↦ merid)) @ i }\n}\n"
+                 "    loop => walk i => concat(true ↦ merid, back (false ↦ merid)) @ i }\n}\n"
                  "fun eta(x: Suspension<Boolean>): from_circle(to_circle(x)) = x {\n"
                  "  return match x { north => clear, south => false ↦ merid,\n"
                  "    merid as b => walk i => walk j => clear }\n}\n"
@@ -268,7 +268,7 @@ def _generic_up_to_case(lowered):
             "  }\n"
             "  fun domain(e: Quotient<Text, same_case>): Number {\n"
             f"    return match e {{ inj as s => {lowered} ↦ domain_of,\n"
-            "                     quot as (a, b, prova) => (domain_of, prova) ↦ ap }\n"
+            "                     quot as (a, b, prova) => prova through domain_of }\n"
             "  }\n"
             "  fun dentro(s: Text): Quotient<Text, same_case> { return s ↪ inj }\n"
             "  fun main: Number { return domain(dentro(\"AbC\")) }\n}\n")

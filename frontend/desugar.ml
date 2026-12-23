@@ -276,8 +276,8 @@ let rec free_vars_in_expr (bound : string list) (e : S.expr) : string list =
   | S.ENot (sub, _) -> free_vars_in_expr bound sub
   | S.EEscape (sub, _) -> free_vars_in_expr bound sub
   | S.EIn (sub, _, _) -> free_vars_in_expr bound sub
-  | S.ERefl (sub, _) -> free_vars_in_expr bound sub
-  | S.EPair (a, b, _) ->
+  | S.ERefl (sub, _) | S.EPathBack (sub, _) -> free_vars_in_expr bound sub
+  | S.EPair (a, b, _) | S.EPathThrough (a, b, _) ->
       free_vars_in_expr bound a @ free_vars_in_expr bound b
   | S.EFst (sub, _) | S.ESnd (sub, _) -> free_vars_in_expr bound sub
   | S.EWireTo _ | S.EAll _ -> []
@@ -542,6 +542,10 @@ and lift_children (e : S.expr) : hoisted * S.expr =
   | S.EIn (x, c, l) -> let (p, x') = lift x in (p, S.EIn (x', c, l))
   | S.EFst (x, l) -> let (p, x') = lift x in (p, S.EFst (x', l))
   | S.ESnd (x, l) -> let (p, x') = lift x in (p, S.ESnd (x', l))
+  | S.EPathBack (x, l) -> let (p, x') = lift x in (p, S.EPathBack (x', l))
+  | S.EPathThrough (a, b, l) ->
+      let (pa, a') = lift a in let (pb, b') = lift b in
+      (pa @ pb, S.EPathThrough (a', b', l))
   | S.EPair (a, b, l) ->
       let (pa, a') = lift a in
       let (pb, b') = lift b in
@@ -889,6 +893,8 @@ and strip_parens (e : S.expr) : S.expr =
   | S.EApp (f, args, l) -> S.EApp (strip_parens f, List.map strip_parens args, l)
   | S.EBinop (op, a, b, l) -> S.EBinop (op, strip_parens a, strip_parens b, l)
   | S.ERefl (a, l) -> S.ERefl (strip_parens a, l)
+  | S.EPathBack (a, l) -> S.EPathBack (strip_parens a, l)
+  | S.EPathThrough (a, f, l) -> S.EPathThrough (strip_parens a, strip_parens f, l)
   | S.EPathApp (p, i, l) -> S.EPathApp (strip_parens p, i, l)
   | S.EPathAbs (i, b, l) -> S.EPathAbs (i, strip_parens b, l)
   | S.EField (o, f, l) -> S.EField (strip_parens o, f, l)
@@ -905,7 +911,7 @@ and desugar_expr (e0 : S.expr) : C.term =
       | S.ELit (_, l) | S.EVar (_, l) | S.ECall (_, _, l) | S.EField (_, _, l)
       | S.EBinop (_, _, _, l) | S.EParen (_, l) | S.ENew (_, _, l)
       | S.ENewIn (_, _, _, l) | S.EIfThenElse (_, _, _, l) | S.EApp (_, _, l)
-      | S.ERefl (_, l) | S.EHITConstr (_, _, l) | S.EHITElim (_, _, _, l) -> Some l
+      | S.ERefl (_, l) | S.EPathBack (_, l) | S.EPathThrough (_, _, l) | S.EHITConstr (_, _, l) | S.EHITElim (_, _, _, l) -> Some l
       | _ -> None in
     match loc_of e0 with
     | Some l when Hashtbl.mem Surface_ast.return_inject_sites
@@ -1085,8 +1091,8 @@ and desugar_expr (e0 : S.expr) : C.term =
   (* the ends of a composite of paths are those of its parts *)
   | S.EPathApp (S.EParen (p, _), d, l) when (d = S.DI0 || d = S.DI1) ->
       desugar_expr (S.EPathApp (p, d, l))
-  | S.EPathApp (S.ECall ("inv", [p], _), S.DI0, l) -> desugar_expr (S.EPathApp (p, S.DI1, l))
-  | S.EPathApp (S.ECall ("inv", [p], _), S.DI1, l) -> desugar_expr (S.EPathApp (p, S.DI0, l))
+  | S.EPathApp (S.EPathBack (p, _), S.DI0, l) -> desugar_expr (S.EPathApp (p, S.DI1, l))
+  | S.EPathApp (S.EPathBack (p, _), S.DI1, l) -> desugar_expr (S.EPathApp (p, S.DI0, l))
   | S.EPathApp (S.ECall ("concat", [p; _], _), S.DI0, l) -> desugar_expr (S.EPathApp (p, S.DI0, l))
   | S.EPathApp (S.ECall ("concat", [_; q], _), S.DI1, l) -> desugar_expr (S.EPathApp (q, S.DI1, l))
   (* a cell at an end of the interval is that end *)
@@ -1490,6 +1496,10 @@ and desugar_expr (e0 : S.expr) : C.term =
       C.App (C.App (C.Var "__in", desugar_expr e), C.Var ctx)
   | S.ERefl (e, _) ->
       C.Refl (desugar_expr e)
+  | S.EPathBack (p, _) ->
+      C.App (C.Var Builtins.path_back, desugar_expr p)
+  | S.EPathThrough (p, f, _) ->
+      C.App (C.App (C.Var Builtins.path_through, desugar_expr f), desugar_expr p)
   | S.EPair (a, b, _) ->
       C.Pair (desugar_expr a, desugar_expr b)
   | S.EFst (p, _) ->
@@ -1957,9 +1967,9 @@ let rec is_cubical_surface_value (e : S.expr) : bool =
   | S.ECall ("undo", _, _) -> not !undo_is_a_fun
   | S.ECall ("__undo", _, _) -> true
   | S.ECall (("equiv" | "ua" | "idEquiv" | "transport" | "transp"
-             | "comp" | "hcomp" | "refl" | "inv" | "concat" | "ap"
+             | "comp" | "hcomp" | "concat"
              | "glue" | "unglue" | "path"), _, _) -> true
-  | S.ERefl _ | S.EPathAbs _ | S.EPathApp _ | S.EHITConstr _ -> true
+  | S.ERefl _ | S.EPathBack _ | S.EPathThrough _ | S.EPathAbs _ | S.EPathApp _ | S.EHITConstr _ -> true
   | _ -> false
 
 let rec subst_evar_in_expr (name : string) (repl : S.expr) (e : S.expr) : S.expr =
@@ -1974,6 +1984,8 @@ let rec subst_evar_in_expr (name : string) (repl : S.expr) (e : S.expr) : S.expr
   | S.EParen (sub, loc) -> S.EParen (go sub, loc)
   | S.EIfThenElse (c, t, el, loc) -> S.EIfThenElse (go c, go t, go el, loc)
   | S.ERefl (a, loc) -> S.ERefl (go a, loc)
+  | S.EPathBack (a, loc) -> S.EPathBack (go a, loc)
+  | S.EPathThrough (a, f, loc) -> S.EPathThrough (go a, go f, loc)
   | S.EPathApp (p, i, loc) -> S.EPathApp (go p, i, loc)
   | S.EPathAbs (i, b, loc) -> S.EPathAbs (i, go b, loc)
   | S.EHITConstr (ctor, args, loc) -> S.EHITConstr (ctor, List.map go args, loc)
@@ -2944,6 +2956,8 @@ let rec v1_cell_expr cells (e : S.expr) : S.expr =
   | S.EAll (n, c, loc) -> S.EAll (n, v1_cell_expr cells c, loc)
   | S.EIn (x, ctx, loc) -> S.EIn (r x, ctx, loc)
   | S.ERefl (x, loc) -> S.ERefl (r x, loc)
+  | S.EPathBack (x, loc) -> S.EPathBack (r x, loc)
+  | S.EPathThrough (x, f, loc) -> S.EPathThrough (r x, r f, loc)
   | S.EPair (a, b, loc) -> S.EPair (r a, r b, loc)
   | S.EFst (x, loc) -> S.EFst (r x, loc)
   | S.ESnd (x, loc) -> S.ESnd (r x, loc)
@@ -3512,6 +3526,8 @@ let rec rewrite_expr (m : (string * string) list) (e : S.expr) : S.expr =
   | S.EJ (a, b, c, loc) ->
       S.EJ (rewrite_expr m a, rewrite_expr m b, rewrite_expr m c, loc)
   | S.ERefl (e, loc) -> S.ERefl (rewrite_expr m e, loc)
+  | S.EPathBack (e, loc) -> S.EPathBack (rewrite_expr m e, loc)
+  | S.EPathThrough (e, f, loc) -> S.EPathThrough (rewrite_expr m e, rewrite_expr m f, loc)
   | S.EIn (e, ctx, loc) -> S.EIn (rewrite_expr m e, ctx, loc)
   | _ -> e  (* literals, EVar, EAll, ecc.: pass-through *)
 
@@ -4180,13 +4196,13 @@ let desugar_program ?(env : Tyenv.env option = None)
     (let go = expr_any pred in
      match e with
      | S.ELit _ | S.EVar _ | S.EWireTo _ -> false
-     | S.EField (e,_,_) | S.EParen (e,_) | S.ENot (e,_) | S.EEscape (e,_) | S.ERefl (e,_)
+     | S.EField (e,_,_) | S.EParen (e,_) | S.ENot (e,_) | S.EEscape (e,_) | S.ERefl (e,_) | S.EPathBack (e,_)
      | S.EFst (e,_) | S.ESnd (e,_) | S.EPathAbs (_,e,_) | S.EPathApp (e,_,_)
      | S.EIn (e,_,_) | S.ELam (_,e,_)
      | S.EReductionLam (_,e,_,_) -> go e
      | S.ECall (_,args,_) | S.EHITConstr (_,args,_) -> List.exists go args
      | S.EApp (h,args,_) -> go h || List.exists go args
-     | S.EBinop (_,a,b,_) | S.EPair (a,b,_) | S.EComposeWith (a,b,_) -> go a || go b
+     | S.EBinop (_,a,b,_) | S.EPair (a,b,_) | S.EPathThrough (a,b,_) | S.EComposeWith (a,b,_) -> go a || go b
      | S.EJ (a,b,c,_) | S.EIfThenElse (a,b,c,_) ->
          go a || go b || go c
      | S.EHITElim (scrut, branches, last, _) ->

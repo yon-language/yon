@@ -1043,11 +1043,11 @@ let rec infer_mlir_ty (e : emitter)
      they REDUCE (builtins.ml groupoid laws: inv(refl)=refl, concat units, ap
      functoriality); fold before type inference, or they reach codegen as an
      "unknown function". Same reduce-then-look discipline as J/Transp/HITElim. *)
-  | (C.App (C.Var "inv", _)
-    | C.App (C.App (C.Var ("concat" | "ap"), _), _)) as pa ->
+  | (C.App (C.Var "__path_back", _)
+    | C.App (C.App (C.Var ("concat" | "__path_through"), _), _)) as pa ->
       (match Builtins.reduce_with_builtins Reduce.empty_ctx pa with
-       | (C.App (C.Var "inv", _)
-         | C.App (C.App (C.Var ("concat" | "ap"), _), _)) ->
+       | (C.App (C.Var "__path_back", _)
+         | C.App (C.App (C.Var ("concat" | "__path_through"), _), _)) ->
            raise (Cubical_stuck "path-algebra op (inv/concat/ap) stuck over a free dimension: no runtime value to lower.")
        | t' -> infer_mlir_ty e env funcs t')
   | C.Var "HashMap__empty" -> "f64"
@@ -2168,11 +2168,11 @@ let rec emit_term (e : emitter)
      applications and reduce on closed paths (groupoid laws); fold before
      emission, else they reach codegen as an unknown function. Same
      reduce-then-emit discipline as the J/Transp/HITElim arms below. *)
-  | (C.App (C.Var "inv", _)
-    | C.App (C.App (C.Var ("concat" | "ap"), _), _)) as pa ->
+  | (C.App (C.Var "__path_back", _)
+    | C.App (C.App (C.Var ("concat" | "__path_through"), _), _)) as pa ->
       (match Builtins.reduce_with_builtins Reduce.empty_ctx pa with
-       | (C.App (C.Var "inv", _)
-         | C.App (C.App (C.Var ("concat" | "ap"), _), _)) ->
+       | (C.App (C.Var "__path_back", _)
+         | C.App (C.App (C.Var ("concat" | "__path_through"), _), _)) ->
            raise (Cubical_stuck "path-algebra op (inv/concat/ap) stuck over a free dimension: no runtime value to lower.")
        | t' -> emit_term e env funcs t')
   | C.Var x when String.length x > 6 && String.sub x 0 6 = "__i64_"

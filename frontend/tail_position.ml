@@ -65,7 +65,7 @@ and expr (acc : S.location list ref) (e : S.expr) : unit =
   match e with
   | S.ELit _ | S.EVar _ | S.EWireTo _ -> ()
   | S.EField (x, _, _) | S.EPathApp (x, _, _) | S.EPathAbs (_, x, _)
-  | S.EParen (x, _) | S.EIn (x, _, _) | S.ERefl (x, _) | S.EFst (x, _)
+  | S.EParen (x, _) | S.EIn (x, _, _) | S.ERefl (x, _) | S.EPathBack (x, _) | S.EFst (x, _)
   | S.ESnd (x, _) | S.ENot (x, _) | S.EEscape (x, _) -> ex x
   | S.ECall (_, xs, _) | S.EHITConstr (_, xs, _) -> List.iter ex xs
   | S.EApp (f, xs, _) -> ex f; List.iter ex xs
@@ -74,7 +74,7 @@ and expr (acc : S.location list ref) (e : S.expr) : unit =
   | S.EProduce (b, _) -> body acc b
   | S.ESpawn (n, b, _) -> (match n with Some x -> ex x | None -> ()); body acc b
   | S.ENew (_, fas, _) | S.ENewIn (_, _, fas, _) -> fields acc fas
-  | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EComposeWith (a, b, _) -> ex a; ex b
+  | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EPathThrough (a, b, _) | S.EComposeWith (a, b, _) -> ex a; ex b
   | S.EAll (_, c, _) -> expr acc c
   | S.EJ (a, b, c, _) | S.EIfThenElse (a, b, c, _) ->
       ex a; ex b; ex c

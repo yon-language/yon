@@ -7,16 +7,16 @@ place Proofs {
 
   /* Different arms are distinct: a path between them gives a point of Empty. */
   fun code(b: Boolean): Type { return if b then Number else Empty }
-  proof fun absurd(p: true = false): Empty { return transport((code, p) ↦ ap, 0) }
+  proof fun absurd(p: true = false): Empty { return transport(p through code, 0) }
   fun is_yes(t: Term): Boolean {
     return match t { yes => true, no => false, var as n => false, ite as (c, u, v) => false }
   }
-  proof fun yes_is_not_no(p: Term.yes = Term.no): Empty { return absurd((is_yes, p) ↦ ap) }
+  proof fun yes_is_not_no(p: Term.yes = Term.no): Empty { return absurd(p through is_yes) }
   fun is_ite(t: Term): Boolean {
     return match t { yes => false, no => false, var as n => false, ite as (c, u, v) => true }
   }
   proof fun ite_is_not_yes(c: Term, u: Term, v: Term, p: (c, u, v) ↪ ite = Term.yes): Empty {
-    return absurd((is_ite, p) ↦ ap)
+    return absurd(p through is_ite)
   }
 
   /* An arm is injective: its projections undo it. */
@@ -25,7 +25,7 @@ place Proofs {
   }
   proof fun ite_injective(a: Term, u: Term, v: Term, b: Term, x: Term, y: Term,
                     p: (a, u, v) ↪ ite = (b, x, y) ↪ ite): a = b {
-    return (cond_of, p) ↦ ap
+    return p through cond_of
   }
 
   /* ex falso: a point of Empty gives anything. The arm nessuno carries an Empty,
@@ -43,11 +43,11 @@ place Proofs {
   }
   proof fun ite_injective_u(a: Term, u: Term, v: Term, b: Term, x: Term, y: Term,
                       p: (a, u, v) ↪ ite = (b, x, y) ↪ ite): u = x {
-    return (then_of, p) ↦ ap
+    return p through then_of
   }
   proof fun ite_injective_v(a: Term, u: Term, v: Term, b: Term, x: Term, y: Term,
                       p: (a, u, v) ↪ ite = (b, x, y) ↪ ite): v = y {
-    return (else_of, p) ↦ ap
+    return p through else_of
   }
 
   /* no is not an ite, and the source of a step is never yes nor no. */
@@ -55,7 +55,7 @@ place Proofs {
     return match t { yes => false, no => true, var as n => false, ite as (c, u, v) => false }
   }
   proof fun ite_is_not_no(c: Term, u: Term, v: Term, p: (c, u, v) ↪ ite = Term.no): Empty {
-    return absurd(inv((is_no, p) ↦ ap))
+    return absurd(back (p through is_no))
   }
   proof fun src_not_yes(e: Step, p: (e ↦ Step.src) = Term.yes): Empty {
     return match e {
@@ -85,19 +85,19 @@ place Proofs {
   fun one_more(n: Nat): Nat { return n ↪ succ }
   fun two_more(n: Nat): Nat { return n ↪ succ ↪ succ }
   proof fun plus_zero(n: Nat): plus(n, zero) = n {
-    return match n { zero => clear, succ as m => (one_more, plus_zero(m)) ↦ ap }
+    return match n { zero => clear, succ as m => plus_zero(m) through one_more }
   }
   proof fun plus_succ(a: Nat, b: Nat): plus(a, b ↪ succ) = plus(a, b) ↪ succ {
-    return match a { zero => clear, succ as m => (one_more, plus_succ(m, b)) ↦ ap }
+    return match a { zero => clear, succ as m => plus_succ(m, b) through one_more }
   }
   proof fun comm(a: Nat, b: Nat): plus(a, b) = plus(b, a) {
     return match a {
-      zero => inv(plus_zero(b)),
-      succ as m => concat((one_more, comm(m, b)) ↦ ap, inv(plus_succ(b, m)))
+      zero => back plus_zero(b),
+      succ as m => concat(comm(m, b) through one_more, back plus_succ(b, m))
     }
   }
   proof fun assoc(a: Nat, b: Nat, c: Nat): plus(plus(a, b), c) = plus(a, plus(b, c)) {
-    return match a { zero => clear, succ as m => (one_more, assoc(m, b, c)) ↦ ap }
+    return match a { zero => clear, succ as m => assoc(m, b, c) through one_more }
   }
   fun size(t: Term): Nat {
     return match t {
@@ -108,14 +108,14 @@ place Proofs {
 
   /* Adding is a congruence on each side. */
   proof fun plus_l(a: Nat, b: Nat, r: Nat, p: a = b): plus(a, r) = plus(b, r) {
-    return (fun(x: Nat) => plus(x, r), p) ↦ ap
+    return p through (fun(x: Nat) => plus(x, r))
   }
   proof fun plus_r(r: Nat, a: Nat, b: Nat, p: a = b): plus(r, a) = plus(r, b) {
-    return (fun(x: Nat) => plus(r, x), p) ↦ ap
+    return p through (fun(x: Nat) => plus(r, x))
   }
   /* Exchange of two summands. */
   proof fun mid(a: Nat, g: Nat, b: Nat): plus(a, plus(g, b)) = plus(g, plus(a, b)) {
-    return concat(inv(assoc(a, g, b)), concat(plus_l(plus(a, g), plus(g, a), b, comm(a, g)), assoc(g, a, b)))
+    return concat(back assoc(a, g, b), concat(plus_l(plus(a, g), plus(g, a), b, comm(a, g)), assoc(g, a, b)))
   }
 
   /* Termination: the size goes down at every step, by gap(d) + 1. */
@@ -131,39 +131,39 @@ place Proofs {
   }
   proof fun decreases(d: Step): size(d ↦ Step.src) = plus(gap(d), size(d ↦ Step.tgt)) ↪ succ {
     return match d {
-      ifTrue as (u, v) => (two_more, comm(size(u), size(v))) ↦ ap,
+      ifTrue as (u, v) => comm(size(u), size(v)) through two_more,
       ifFalse as (u, v) => clear,
-      ifSame as (c, u) => (one_more, inv(assoc(size(c), size(u), size(u)))) ↦ ap,
+      ifSame as (c, u) => (back assoc(size(c), size(u), size(u))) through one_more,
       inC as (e, u, v) =>
-        concat((one_more, plus_l(size(e ↦ Step.src), plus(gap(e), size(e ↦ Step.tgt)) ↪ succ,
-                                 plus(size(u), size(v)), decreases(e))) ↦ ap,
-        concat((two_more, assoc(gap(e), size(e ↦ Step.tgt), plus(size(u), size(v)))) ↦ ap,
-               (one_more, inv(plus_succ(gap(e), plus(size(e ↦ Step.tgt), plus(size(u), size(v)))))) ↦ ap)),
+        concat(plus_l(size(e ↦ Step.src), plus(gap(e), size(e ↦ Step.tgt)) ↪ succ,
+                                 plus(size(u), size(v)), decreases(e)) through one_more,
+        concat(assoc(gap(e), size(e ↦ Step.tgt), plus(size(u), size(v))) through two_more,
+               (back plus_succ(gap(e), plus(size(e ↦ Step.tgt), plus(size(u), size(v))))) through one_more)),
       inU as (c, e, v) =>
-        concat((one_more, plus_r(size(c), plus(size(e ↦ Step.src), size(v)),
+        concat(plus_r(size(c), plus(size(e ↦ Step.src), size(v)),
                                  plus(plus(gap(e), size(e ↦ Step.tgt)) ↪ succ, size(v)),
                                  plus_l(size(e ↦ Step.src), plus(gap(e), size(e ↦ Step.tgt)) ↪ succ,
-                                        size(v), decreases(e)))) ↦ ap,
-        concat((one_more, plus_succ(size(c), plus(plus(gap(e), size(e ↦ Step.tgt)), size(v)))) ↦ ap,
-        concat((two_more, plus_r(size(c), plus(plus(gap(e), size(e ↦ Step.tgt)), size(v)),
+                                        size(v), decreases(e))) through one_more,
+        concat(plus_succ(size(c), plus(plus(gap(e), size(e ↦ Step.tgt)), size(v))) through one_more,
+        concat(plus_r(size(c), plus(plus(gap(e), size(e ↦ Step.tgt)), size(v)),
                                  plus(gap(e), plus(size(e ↦ Step.tgt), size(v))),
-                                 assoc(gap(e), size(e ↦ Step.tgt), size(v)))) ↦ ap,
-        concat((two_more, mid(size(c), gap(e), plus(size(e ↦ Step.tgt), size(v)))) ↦ ap,
-               (one_more, inv(plus_succ(gap(e), plus(size(c), plus(size(e ↦ Step.tgt), size(v)))))) ↦ ap)))),
+                                 assoc(gap(e), size(e ↦ Step.tgt), size(v))) through two_more,
+        concat(mid(size(c), gap(e), plus(size(e ↦ Step.tgt), size(v))) through two_more,
+               (back plus_succ(gap(e), plus(size(c), plus(size(e ↦ Step.tgt), size(v))))) through one_more)))),
       inV as (c, u, e) =>
-        concat((one_more, plus_r(size(c), plus(size(u), size(e ↦ Step.src)),
+        concat(plus_r(size(c), plus(size(u), size(e ↦ Step.src)),
                                  plus(size(u), plus(gap(e), size(e ↦ Step.tgt)) ↪ succ),
                                  plus_r(size(u), size(e ↦ Step.src),
-                                        plus(gap(e), size(e ↦ Step.tgt)) ↪ succ, decreases(e)))) ↦ ap,
-        concat((one_more, plus_r(size(c), plus(size(u), plus(gap(e), size(e ↦ Step.tgt)) ↪ succ),
+                                        plus(gap(e), size(e ↦ Step.tgt)) ↪ succ, decreases(e))) through one_more,
+        concat(plus_r(size(c), plus(size(u), plus(gap(e), size(e ↦ Step.tgt)) ↪ succ),
                                  plus(size(u), plus(gap(e), size(e ↦ Step.tgt))) ↪ succ,
-                                 plus_succ(size(u), plus(gap(e), size(e ↦ Step.tgt))))) ↦ ap,
-        concat((one_more, plus_succ(size(c), plus(size(u), plus(gap(e), size(e ↦ Step.tgt))))) ↦ ap,
-        concat((two_more, plus_r(size(c), plus(size(u), plus(gap(e), size(e ↦ Step.tgt))),
+                                 plus_succ(size(u), plus(gap(e), size(e ↦ Step.tgt)))) through one_more,
+        concat(plus_succ(size(c), plus(size(u), plus(gap(e), size(e ↦ Step.tgt)))) through one_more,
+        concat(plus_r(size(c), plus(size(u), plus(gap(e), size(e ↦ Step.tgt))),
                                  plus(gap(e), plus(size(u), size(e ↦ Step.tgt))),
-                                 mid(size(u), gap(e), size(e ↦ Step.tgt)))) ↦ ap,
-        concat((two_more, mid(size(c), gap(e), plus(size(u), size(e ↦ Step.tgt)))) ↦ ap,
-               (one_more, inv(plus_succ(gap(e), plus(size(c), plus(size(u), size(e ↦ Step.tgt)))))) ↦ ap)))))
+                                 mid(size(u), gap(e), size(e ↦ Step.tgt))) through two_more,
+        concat(mid(size(c), gap(e), plus(size(u), size(e ↦ Step.tgt))) through two_more,
+               (back plus_succ(gap(e), plus(size(c), plus(size(u), size(e ↦ Step.tgt))))) through one_more)))))
     }
   }
 
@@ -189,19 +189,19 @@ place Proofs {
   proof fun same_source(p: Peak): p ↦ Peak.left ↦ Step.src = p ↦ Peak.right ↦ Step.src {
     return match p {
       rootT as u => clear, rootF as u => clear, trueU as (e, v) => clear, trueV as (u, e) => clear, falseU as (e, v) => clear, falseV as (u, e) => clear, sameC as (e, u) => clear, sameU as (c, e) => clear, sameV as (c, e) => clear, cU as (e, f, v) => clear, cV as (e, u, f) => clear, uV as (c, e, f) => clear,
-      inCp as (p, u, v) => (fun(x: Term) => (x, u, v) ↪ ite, same_source(p)) ↦ ap,
-      inUp as (c, p, v) => (fun(x: Term) => (c, x, v) ↪ ite, same_source(p)) ↦ ap,
-      inVp as (c, u, p) => (fun(x: Term) => (c, u, x) ↪ ite, same_source(p)) ↦ ap,
+      inCp as (p, u, v) => same_source(p) through (fun(x: Term) => (x, u, v) ↪ ite),
+      inUp as (c, p, v) => same_source(p) through (fun(x: Term) => (c, x, v) ↪ ite),
+      inVp as (c, u, p) => same_source(p) through (fun(x: Term) => (c, u, x) ↪ ite),
       diag as d => clear,
-      swap as p2 => inv(same_source(p2))
+      swap as p2 => back same_source(p2)
     }
   }
   proof fun left_starts(p: Peak): p ↦ Peak.l1 ↦ Move.start = p ↦ Peak.left ↦ Step.tgt {
     return match p {
       rootT as u => clear, rootF as u => clear, trueU as (e, v) => clear, trueV as (u, e) => clear, falseU as (e, v) => clear, falseV as (u, e) => clear, sameC as (e, u) => clear, sameU as (c, e) => clear, sameV as (c, e) => clear, cU as (e, f, v) => clear, cV as (e, u, f) => clear, uV as (c, e, f) => clear,
-      inCp as (p, u, v) => concat(start_in_c(p ↦ Peak.l1, u, v), (fun(x: Term) => (x, u, v) ↪ ite, left_starts(p)) ↦ ap),
-      inUp as (c, p, v) => concat(start_in_u(c, p ↦ Peak.l1, v), (fun(x: Term) => (c, x, v) ↪ ite, left_starts(p)) ↦ ap),
-      inVp as (c, u, p) => concat(start_in_v(c, u, p ↦ Peak.l1), (fun(x: Term) => (c, u, x) ↪ ite, left_starts(p)) ↦ ap),
+      inCp as (p, u, v) => concat(start_in_c(p ↦ Peak.l1, u, v), left_starts(p) through (fun(x: Term) => (x, u, v) ↪ ite)),
+      inUp as (c, p, v) => concat(start_in_u(c, p ↦ Peak.l1, v), left_starts(p) through (fun(x: Term) => (c, x, v) ↪ ite)),
+      inVp as (c, u, p) => concat(start_in_v(c, u, p ↦ Peak.l1), left_starts(p) through (fun(x: Term) => (c, u, x) ↪ ite)),
       diag as d => clear,
       swap as p2 => right_starts(p2)
     }
@@ -209,9 +209,9 @@ place Proofs {
   proof fun right_starts(p: Peak): p ↦ Peak.r1 ↦ Move.start = p ↦ Peak.right ↦ Step.tgt {
     return match p {
       rootT as u => clear, rootF as u => clear, trueU as (e, v) => clear, trueV as (u, e) => clear, falseU as (e, v) => clear, falseV as (u, e) => clear, sameC as (e, u) => clear, sameU as (c, e) => clear, sameV as (c, e) => clear, cU as (e, f, v) => clear, cV as (e, u, f) => clear, uV as (c, e, f) => clear,
-      inCp as (p, u, v) => concat(start_in_c(p ↦ Peak.r1, u, v), (fun(x: Term) => (x, u, v) ↪ ite, right_starts(p)) ↦ ap),
-      inUp as (c, p, v) => concat(start_in_u(c, p ↦ Peak.r1, v), (fun(x: Term) => (c, x, v) ↪ ite, right_starts(p)) ↦ ap),
-      inVp as (c, u, p) => concat(start_in_v(c, u, p ↦ Peak.r1), (fun(x: Term) => (c, u, x) ↪ ite, right_starts(p)) ↦ ap),
+      inCp as (p, u, v) => concat(start_in_c(p ↦ Peak.r1, u, v), right_starts(p) through (fun(x: Term) => (x, u, v) ↪ ite)),
+      inUp as (c, p, v) => concat(start_in_u(c, p ↦ Peak.r1, v), right_starts(p) through (fun(x: Term) => (c, x, v) ↪ ite)),
+      inVp as (c, u, p) => concat(start_in_v(c, u, p ↦ Peak.r1), right_starts(p) through (fun(x: Term) => (c, u, x) ↪ ite)),
       diag as d => clear,
       swap as p2 => left_starts(p2)
     }
@@ -219,9 +219,9 @@ place Proofs {
   proof fun left_links(p: Peak): p ↦ Peak.l1 ↦ Move.finish = p ↦ Peak.l2 ↦ Move.start {
     return match p {
       rootT as u => clear, rootF as u => clear, trueU as (e, v) => clear, trueV as (u, e) => clear, falseU as (e, v) => clear, falseV as (u, e) => clear, sameC as (e, u) => clear, sameU as (c, e) => clear, sameV as (c, e) => clear, cU as (e, f, v) => clear, cV as (e, u, f) => clear, uV as (c, e, f) => clear,
-      inCp as (p, u, v) => concat(finish_in_c(p ↦ Peak.l1, u, v), concat((fun(x: Term) => (x, u, v) ↪ ite, left_links(p)) ↦ ap, inv(start_in_c(p ↦ Peak.l2, u, v)))),
-      inUp as (c, p, v) => concat(finish_in_u(c, p ↦ Peak.l1, v), concat((fun(x: Term) => (c, x, v) ↪ ite, left_links(p)) ↦ ap, inv(start_in_u(c, p ↦ Peak.l2, v)))),
-      inVp as (c, u, p) => concat(finish_in_v(c, u, p ↦ Peak.l1), concat((fun(x: Term) => (c, u, x) ↪ ite, left_links(p)) ↦ ap, inv(start_in_v(c, u, p ↦ Peak.l2)))),
+      inCp as (p, u, v) => concat(finish_in_c(p ↦ Peak.l1, u, v), concat(left_links(p) through (fun(x: Term) => (x, u, v) ↪ ite), back start_in_c(p ↦ Peak.l2, u, v))),
+      inUp as (c, p, v) => concat(finish_in_u(c, p ↦ Peak.l1, v), concat(left_links(p) through (fun(x: Term) => (c, x, v) ↪ ite), back start_in_u(c, p ↦ Peak.l2, v))),
+      inVp as (c, u, p) => concat(finish_in_v(c, u, p ↦ Peak.l1), concat(left_links(p) through (fun(x: Term) => (c, u, x) ↪ ite), back start_in_v(c, u, p ↦ Peak.l2))),
       diag as d => clear,
       swap as p2 => right_links(p2)
     }
@@ -229,9 +229,9 @@ place Proofs {
   proof fun right_links(p: Peak): p ↦ Peak.r1 ↦ Move.finish = p ↦ Peak.r2 ↦ Move.start {
     return match p {
       rootT as u => clear, rootF as u => clear, trueU as (e, v) => clear, trueV as (u, e) => clear, falseU as (e, v) => clear, falseV as (u, e) => clear, sameC as (e, u) => clear, sameU as (c, e) => clear, sameV as (c, e) => clear, cU as (e, f, v) => clear, cV as (e, u, f) => clear, uV as (c, e, f) => clear,
-      inCp as (p, u, v) => concat(finish_in_c(p ↦ Peak.r1, u, v), concat((fun(x: Term) => (x, u, v) ↪ ite, right_links(p)) ↦ ap, inv(start_in_c(p ↦ Peak.r2, u, v)))),
-      inUp as (c, p, v) => concat(finish_in_u(c, p ↦ Peak.r1, v), concat((fun(x: Term) => (c, x, v) ↪ ite, right_links(p)) ↦ ap, inv(start_in_u(c, p ↦ Peak.r2, v)))),
-      inVp as (c, u, p) => concat(finish_in_v(c, u, p ↦ Peak.r1), concat((fun(x: Term) => (c, u, x) ↪ ite, right_links(p)) ↦ ap, inv(start_in_v(c, u, p ↦ Peak.r2)))),
+      inCp as (p, u, v) => concat(finish_in_c(p ↦ Peak.r1, u, v), concat(right_links(p) through (fun(x: Term) => (x, u, v) ↪ ite), back start_in_c(p ↦ Peak.r2, u, v))),
+      inUp as (c, p, v) => concat(finish_in_u(c, p ↦ Peak.r1, v), concat(right_links(p) through (fun(x: Term) => (c, x, v) ↪ ite), back start_in_u(c, p ↦ Peak.r2, v))),
+      inVp as (c, u, p) => concat(finish_in_v(c, u, p ↦ Peak.r1), concat(right_links(p) through (fun(x: Term) => (c, u, x) ↪ ite), back start_in_v(c, u, p ↦ Peak.r2))),
       diag as d => clear,
       swap as p2 => left_links(p2)
     }
@@ -239,11 +239,11 @@ place Proofs {
   proof fun valley_meets(p: Peak): p ↦ Peak.l2 ↦ Move.finish = p ↦ Peak.r2 ↦ Move.finish {
     return match p {
       rootT as u => clear, rootF as u => clear, trueU as (e, v) => clear, trueV as (u, e) => clear, falseU as (e, v) => clear, falseV as (u, e) => clear, sameC as (e, u) => clear, sameU as (c, e) => clear, sameV as (c, e) => clear, cU as (e, f, v) => clear, cV as (e, u, f) => clear, uV as (c, e, f) => clear,
-      inCp as (p, u, v) => concat(finish_in_c(p ↦ Peak.l2, u, v), concat((fun(x: Term) => (x, u, v) ↪ ite, valley_meets(p)) ↦ ap, inv(finish_in_c(p ↦ Peak.r2, u, v)))),
-      inUp as (c, p, v) => concat(finish_in_u(c, p ↦ Peak.l2, v), concat((fun(x: Term) => (c, x, v) ↪ ite, valley_meets(p)) ↦ ap, inv(finish_in_u(c, p ↦ Peak.r2, v)))),
-      inVp as (c, u, p) => concat(finish_in_v(c, u, p ↦ Peak.l2), concat((fun(x: Term) => (c, u, x) ↪ ite, valley_meets(p)) ↦ ap, inv(finish_in_v(c, u, p ↦ Peak.r2)))),
+      inCp as (p, u, v) => concat(finish_in_c(p ↦ Peak.l2, u, v), concat(valley_meets(p) through (fun(x: Term) => (x, u, v) ↪ ite), back finish_in_c(p ↦ Peak.r2, u, v))),
+      inUp as (c, p, v) => concat(finish_in_u(c, p ↦ Peak.l2, v), concat(valley_meets(p) through (fun(x: Term) => (c, x, v) ↪ ite), back finish_in_u(c, p ↦ Peak.r2, v))),
+      inVp as (c, u, p) => concat(finish_in_v(c, u, p ↦ Peak.l2), concat(valley_meets(p) through (fun(x: Term) => (c, u, x) ↪ ite), back finish_in_v(c, u, p ↦ Peak.r2))),
       diag as d => clear,
-      swap as p2 => inv(valley_meets(p2))
+      swap as p2 => back valley_meets(p2)
     }
   }
 
@@ -272,7 +272,7 @@ place Proofs {
       ifTrue as (u2, v2) => (u, v) ↪ ifTrue ↪ diag,
       ifFalse as (u2, v2) => exfalso(yes_is_not_no(ite_injective(yes, u, v, no, u2, v2, q))),
       ifSame as (c, w) => u ↪ rootT,
-      inC as (e, u2, v2) => exfalso(src_not_yes(e, inv(ite_injective(yes, u, v, e ↦ Step.src, u2, v2, q)))),
+      inC as (e, u2, v2) => exfalso(src_not_yes(e, back ite_injective(yes, u, v, e ↦ Step.src, u2, v2, q))),
       inU as (c, e, v2) => (e, v2) ↪ trueU,
       inV as (c, u2, e) => (u2, e) ↪ trueV
     }
@@ -281,10 +281,10 @@ place Proofs {
   /* d1 is the ifFalse at the root. */
   proof fun peak_of_no(d2: Step, u: Term, v: Term, q: (no, u, v) ↪ ite = (d2 ↦ Step.src)): Peak {
     return match d2 {
-      ifTrue as (u2, v2) => exfalso(yes_is_not_no(inv(ite_injective(no, u, v, yes, u2, v2, q)))),
+      ifTrue as (u2, v2) => exfalso(yes_is_not_no(back ite_injective(no, u, v, yes, u2, v2, q))),
       ifFalse as (u2, v2) => (u, v) ↪ ifFalse ↪ diag,
       ifSame as (c, w) => u ↪ rootF,
-      inC as (e, u2, v2) => exfalso(src_not_no(e, inv(ite_injective(no, u, v, e ↦ Step.src, u2, v2, q)))),
+      inC as (e, u2, v2) => exfalso(src_not_no(e, back ite_injective(no, u, v, e ↦ Step.src, u2, v2, q))),
       inU as (c, e, v2) => (e, v2) ↪ falseU,
       inV as (c, u2, e) => (u2, e) ↪ falseV
     }

@@ -148,8 +148,8 @@
     let lhs = tuple_components a in
     let call =
       match b with
-      (* x ↦ clear: the trivial path at x *)
-      | ERefl (EVar ("__plainly__", _), _) -> ERefl (a, loc)
+      | ERefl (EVar ("__plainly__", _), _) ->
+          form_gone "`clear` takes no argument: the trivial path on a value is stay a, and clear alone closes a proof by computation"
       | ECall (name, _, _) ->
           (* the right of an arrow is a name: its arguments are the tuple on the left *)
           let shown = Str.global_replace (Str.regexp_string "__") "." name in
@@ -1872,17 +1872,17 @@ prefixed:
       EBinop (OpSub, ELit (LitNumber 0.0, mk_loc $startpos $endpos($1)), e,
               mk_loc $startpos $endpos) }
 
-(* p through f = ap(f, p), the tightest operator, to the left. A prefixed operand closes it: in
+(* p through f, the action of f on the path p: the tightest operator, to the left. A prefixed operand closes it: in
    `a through -b through c` the `-` takes `b through c`. *)
 through_expr:
   | e = closed_through { e }
   | p = closed_through THROUGH f = prefixed
-    { ECall ("ap", [f; p], mk_loc $startpos $endpos) }
+    { EPathThrough (p, f, mk_loc $startpos $endpos) }
   | closed_through THROUGH e = open_in_operator { e }
 
 closed_through:
   | p = closed_through THROUGH f = chained_expr
-    { ECall ("ap", [f; p], mk_loc $startpos $endpos) }
+    { EPathThrough (p, f, mk_loc $startpos $endpos) }
   | e = chained_expr { e }
 
 (* method chaining.
@@ -1930,9 +1930,8 @@ prefixed_atom(operand):
     { EComposeWith (h1, h2, mk_loc $startpos $endpos) }
   | STAY e = operand
     { ERefl (e, mk_loc $startpos $endpos) }
-  (* back p = inv(p) *)
   | BACK e = operand
-    { ECall ("inv", [e], mk_loc $startpos $endpos) }
+    { EPathBack (e, mk_loc $startpos $endpos) }
   | CARRY expr_atom ALONG operand
     { form_gone "carry x along e is not written: the transport is the application of the equivalence, x \xe2\x86\xa6 e" }
 

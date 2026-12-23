@@ -808,6 +808,8 @@ let rec subst_dim_in_expr (i : string) (d : dim) (e : expr) : expr =
   | EField (x, field, loc) -> EField (r x, field, loc)
   | EIn (x, context, loc) -> EIn (r x, context, loc)
   | ERefl (x, loc) -> ERefl (r x, loc)
+  | EPathBack (x, loc) -> EPathBack (r x, loc)
+  | EPathThrough (x, f, loc) -> EPathThrough (r x, r f, loc)
   | EPair (a, b, loc) -> EPair (r a, r b, loc)
   | EFst (x, loc) -> EFst (r x, loc)
   | ESnd (x, loc) -> ESnd (r x, loc)
@@ -1459,7 +1461,7 @@ let mob_escaping : string list ref = ref []
 let rec mob_kids (e : expr) : expr list =
   match e with
   | ELit _ | EVar _ | EWireTo _ | EAll _ -> []
-  | EField (o, _, _) | EParen (o, _) | ENot (o, _) | EEscape (o, _) | EIn (o, _, _) | ERefl (o, _)
+  | EField (o, _, _) | EParen (o, _) | ENot (o, _) | EEscape (o, _) | EIn (o, _, _) | ERefl (o, _) | EPathBack (o, _)
   | EFst (o, _) | ESnd (o, _) | EPathApp (o, _, _) | EPathAbs (_, o, _) -> [o]
   | ECall (_, a, _) | EHITConstr (_, a, _) -> a
   | EApp (f, a, _) -> f :: a
@@ -1467,7 +1469,7 @@ let rec mob_kids (e : expr) : expr list =
   | EProduce (b, _) -> mob_stmts_kids b
   | ESpawn (n, b, _) -> Option.to_list n @ mob_stmts_kids b
   | ENew (_, fas, _) | ENewIn (_, _, fas, _) -> List.map (fun fa -> fa.fa_value) fas
-  | EBinop (_, a, b, _) | EPair (a, b, _) | EComposeWith (a, b, _) -> [a; b]
+  | EBinop (_, a, b, _) | EPair (a, b, _) | EPathThrough (a, b, _) | EComposeWith (a, b, _) -> [a; b]
   | EJ (a, b, c, _) | EIfThenElse (a, b, c, _) -> [a; b; c]
   | ELam (_, b, _) | EReductionLam (_, b, _, _) -> [b]
 and mob_stmts_kids (ss : stmt list) : expr list = List.concat_map mob_stmt_kids ss
@@ -2420,6 +2422,8 @@ let gone_name (name : string) : string option =
         Some "`for_every` is not a method of Yon: a stream is read with the statement `for every v in s { … }`"
     | "Text__equal" ->
         Some "`Text.equal` is a second way to write `==`: two values are equal when they are the same value"
+    | "inv" -> Some "the inverse of a path is written `back p`"
+    | "ap" -> Some "the image of a path through a fun is written `p through f`"
     | _ -> None
 
 (* The two places of a declared move, where the name is not a fun nor a variable. *)
@@ -2739,7 +2743,8 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
       cell_match env ctx branches x loc None
 
   | ECall (name, _, loc)
-    when Tyenv.lookup_fun env name = None && gone_name name <> None ->
+    when Tyenv.lookup_fun env name = None && Tyenv.lookup_var env name = None
+         && gone_name name <> None ->
       err_coded Error_codes.Writing_refused loc (Option.get (gone_name name))
 
   | ECall ("apply_move", args, loc) ->
@@ -4040,6 +4045,11 @@ got %s" (Tyenv.ty_to_string other)))
       let* t = index_of env loc e in
       let* a_ty = infer env ctx e in
       ok (TyId (a_ty, t, t))
+  (* the algebra of paths: typed as the operation of the kernel each one is *)
+  | EPathBack (p, loc) -> infer env ctx (ECall (Builtins.path_back, [p], loc))
+  | EPathThrough (p, f, loc) ->
+      let rec bare = function EParen (x, _) -> bare x | x -> x in
+      infer env ctx (ECall (Builtins.path_through, [bare f; p], loc))
   | EPair (a, b, _loc) ->
       let* a_ty = infer env ctx a in
       let* b_ty = infer env ctx b in
@@ -4492,6 +4502,8 @@ and cell_match env ctx branches x loc (expected : ty option) : ty tc_result =
     match e with
     | EParen (a, _) -> at a
     | ERefl (a, l) -> ERefl (at a, l)
+    | EPathBack (a, l) -> EPathBack (at a, l)
+    | EPathThrough (a, f, l) -> EPathThrough (at a, at f, l)
     | EVar (c, _) | ECall (c, [], _) when is_point c && branch_of c <> None ->
         let (_, _, b) = Option.get (branch_of c) in b
     | EField (EVar (h, _), c, _) when h = hname && is_point c && branch_of c <> None ->
@@ -5357,7 +5369,7 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
      | [TyId (a1, x, _); TyId (_, _, z)] -> ok (TyId (a1, x, z))
      | _ -> assert false)
   else
-  if name = "ap" then
+  if name = Builtins.path_through then
     (match args, arg_tys with
      | [f_e; _], [TyArrow (dom, cod); TyId (carrier, x, y)]
        when Dispatcher.type_equal env ctx dom carrier ->
@@ -5977,7 +5989,8 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
            ok env)
 
   | SCall (name, _, loc)
-    when Tyenv.lookup_fun env name = None && gone_name name <> None ->
+    when Tyenv.lookup_fun env name = None && Tyenv.lookup_var env name = None
+         && gone_name name <> None ->
       err_coded Error_codes.Writing_refused loc (Option.get (gone_name name))
 
   | SCall (name, args, loc)
@@ -8235,7 +8248,7 @@ and unreachable_binds (body : stmt list) : type_error list =
       Hashtbl.mem Surface_ast.cond_bind_sites (Surface_ast.span_of (location_of_expr e)) in
     match e with
     | ECall _ | EApp _ | EField _ | EBinop _ | EParen _ | ENot _ | EEscape _ | EIn _ | EFst _
-    | ESnd _ | EPair _ | EHITConstr _ | ENew _ | ENewIn _
+    | ESnd _ | EPair _ | EPathBack _ | EPathThrough _ | EHITConstr _ | ENew _ | ENewIn _
     | ELit _ | EVar _ ->
         (match e with
          | EBinop ((OpAnd | OpOr), _, b, _)
@@ -9125,8 +9138,8 @@ let collect_calls_in_stmts (stmts : stmt list) : string list =
     | ENewIn (_, _, fas, _) -> List.iter (fun fa -> walk_expr fa.fa_value) fas
     | EAll (_, _, _) -> ()
     | EIn (e, _, _) -> walk_expr e
-    | EPair (a, b, _) -> walk_expr a; walk_expr b
-    | EFst (e, _) | ESnd (e, _) | ERefl (e, _) -> walk_expr e
+    | EPair (a, b, _) | EPathThrough (a, b, _) -> walk_expr a; walk_expr b
+    | EFst (e, _) | ESnd (e, _) | ERefl (e, _) | EPathBack (e, _) -> walk_expr e
     | EJ (a, b, c, _) -> walk_expr a; walk_expr b; walk_expr c
     | EWireTo (_, _) -> ()
     | ENot (e, _) -> walk_expr e

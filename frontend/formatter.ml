@@ -227,6 +227,15 @@ and fmt_expr (e : expr) : string =
       (match e with
        | EVar _ | ELit _ | EParen _ -> "stay " ^ fmt_expr e
        | _ -> "stay (" ^ fmt_expr e ^ ")")
+  | EPathBack (e, _) ->
+      (match e with
+       | EVar _ | ELit _ | EParen _ | EField _ | ERefl _ | EPathBack _ -> "back " ^ fmt_expr e
+       | _ -> "back (" ^ fmt_expr e ^ ")")
+  | EPathThrough (p, f, _) ->
+      let side = function
+        | (EVar _ | ELit _ | EParen _ | EField _ | ERefl _ | EPathBack _ | EPathThrough _ | ECall _) as e -> fmt_expr e
+        | e -> "(" ^ fmt_expr e ^ ")" in
+      side p ^ " through " ^ (match f with EPathThrough _ -> "(" ^ fmt_expr f ^ ")" | _ -> side f)
   | EPair (a, b, _) -> Printf.sprintf "pair(%s, %s)" (fmt_expr a) (fmt_expr b)
   | EFst (e, _) -> "fst(" ^ fmt_expr e ^ ")"
   | ESnd (e, _) -> "snd(" ^ fmt_expr e ^ ")"

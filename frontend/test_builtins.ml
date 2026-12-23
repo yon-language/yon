@@ -99,8 +99,8 @@ let () =
   let a = Var "a" and b = Var "b" in
   let p = Var "p" and f = Var "f" in
   let concat x y = App (App (Var "concat", x), y) in
-  let inv x = App (Var "inv", x) in
-  let ap g x = App (App (Var "ap", g), x) in
+  let inv x = App (Var Builtins.path_back, x) in
+  let ap g x = App (App (Var Builtins.path_through, g), x) in
   let path_app pt i = App (App (Var "path_app", pt), i) in
   let reduces_to name t expected =
     match Builtins.try_reduce_builtin t with

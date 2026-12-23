@@ -40,6 +40,8 @@ let rec rw_expr (rename : string -> string) (e : S.expr) : S.expr =
   | S.EAll (_, _, _) -> e
   | S.EIn (e1, c, l) -> S.EIn (r e1, c, l)
   | S.ERefl (e1, l) -> S.ERefl (r e1, l)
+  | S.EPathBack (e1, l) -> S.EPathBack (r e1, l)
+  | S.EPathThrough (e1, f, l) -> S.EPathThrough (r e1, r f, l)
   | S.EPair (a, b, l) -> S.EPair (r a, r b, l)
   | S.EFst (e1, l) -> S.EFst (r e1, l)
   | S.ESnd (e1, l) -> S.ESnd (r e1, l)
@@ -123,11 +125,11 @@ let rec refs_in_expr (e : S.expr) : string list =
   | S.ECall (n, args, _) ->
       (if String.length n > 0 then [n] else []) @ List.concat_map r args
   | S.EApp (h, args, _) -> r h @ List.concat_map r args
-  | S.EField (e1, _, _) | S.EParen (e1, _) | S.ERefl (e1, _)
+  | S.EField (e1, _, _) | S.EParen (e1, _) | S.ERefl (e1, _) | S.EPathBack (e1, _)
   | S.EFst (e1, _) | S.ESnd (e1, _) | S.ENot (e1, _) | S.EEscape (e1, _) | S.ELam (_, e1, _)
   | S.EIn (e1, _, _) | S.EReductionLam (_, e1, _, _)
   | S.EPathApp (e1, _, _) | S.EPathAbs (_, e1, _) -> r e1
-  | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EComposeWith (a, b, _) -> r a @ r b
+  | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EPathThrough (a, b, _) | S.EComposeWith (a, b, _) -> r a @ r b
   | S.EJ (a, b, c, _) | S.EIfThenElse (a, b, c, _) -> r a @ r b @ r c
   | S.EHITElim (scrut, branches, ret, _) ->
       r scrut @ List.concat_map (fun (_, _, b) -> r b) branches @ r ret
@@ -255,6 +257,8 @@ let lower_cross_space (decls : S.top_decl list) : S.top_decl list =
       | S.EFst (x, ll) -> S.EFst (rwe x, ll)
       | S.ESnd (x, ll) -> S.ESnd (rwe x, ll)
       | S.ERefl (x, ll) -> S.ERefl (rwe x, ll)
+      | S.EPathBack (x, ll) -> S.EPathBack (rwe x, ll)
+      | S.EPathThrough (x, f, ll) -> S.EPathThrough (rwe x, rwe f, ll)
       | S.EJ (a, b, c, ll) -> S.EJ (rwe a, rwe b, rwe c, ll)
       | S.EIn (x, ctx, ll) -> S.EIn (rwe x, ctx, ll)
       | S.ELam (ps, b, ll) -> S.ELam (ps, rwe b, ll)

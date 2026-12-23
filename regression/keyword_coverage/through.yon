@@ -1,4 +1,4 @@
-/* p through f = ap(f, p): the path carried through a function. */
+/* p through f: the path carried through a function. */
 place Entry {
   fun dbl(n: Number): Number { return n + n }
   fun main: Number { p := stay 5 through dbl

@@ -41,12 +41,12 @@ let rec names_expr (e : S.expr) : (string * S.location) list =
   | S.ECall (f, args, l) -> (f, l) :: List.concat_map names_expr args
   | S.ELit _ | S.EWireTo _ -> []
   | S.EField (a, _, _) | S.EParen (a, _) | S.ENot (a, _) | S.EEscape (a, _)
-  | S.ERefl (a, _) | S.EFst (a, _) | S.ESnd (a, _)
+  | S.ERefl (a, _) | S.EPathBack (a, _) | S.EFst (a, _) | S.ESnd (a, _)
   | S.EPathApp (a, _, _) | S.EPathAbs (_, a, _) | S.EIn (a, _, _)
   | S.ELam (_, a, _) | S.EReductionLam (_, a, _, _) -> names_expr a
   | S.EApp (h, args, _) -> names_expr h @ List.concat_map names_expr args
   | S.EHITConstr (_, args, _) -> List.concat_map names_expr args
-  | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EComposeWith (a, b, _) ->
+  | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EPathThrough (a, b, _) | S.EComposeWith (a, b, _) ->
       names_expr a @ names_expr b
   | S.EIfThenElse (a, b, c, _) | S.EJ (a, b, c, _) ->
       names_expr a @ names_expr b @ names_expr c

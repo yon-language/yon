@@ -128,8 +128,8 @@ let rec collect_names (e : expr) : string list =
   | EParen (inner, _) -> collect_names inner
   | EAll (place_name, _, _) -> [place_name]
   | EIn (inner, _, _) -> collect_names inner
-  | ERefl (e, _) -> collect_names e
-  | EPair (a, b, _) -> collect_names a @ collect_names b
+  | ERefl (e, _) | EPathBack (e, _) -> collect_names e
+  | EPair (a, b, _) | EPathThrough (a, b, _) -> collect_names a @ collect_names b
   | EFst (p, _) | ESnd (p, _) -> collect_names p
   | EJ (c, d, p, _) -> collect_names c @ collect_names d @ collect_names p
   | ENot (e, _) -> collect_names e

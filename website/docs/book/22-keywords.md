@@ -879,11 +879,11 @@ The proof that the two sides of the path a fun returns are the same *by computat
 
 #### `back`
 
-`back p` is the path `p` travelled in reverse, sugar for `inv(p)`. Reverse a reverse and you return to the start: `back back p` is `p` (prefixes chain; parentheses only when an infix rides underneath: `back (p through f)`). If `p` runs from `a` to `b`, `back p` runs from `b` to `a`.
+`back p` is the path `p` travelled in reverse. Reverse a reverse and you return to the start: `back back p` is `p` (prefixes chain; parentheses only when an infix rides underneath: `back (p through f)`). If `p` runs from `a` to `b`, `back p` runs from `b` to `a`.
 
 #### `through`
 
-`p through f` carries the path `p` *through* the function `f`, sugar for `ap(f, p)`. If `p` runs from `a` to `b`, then `p through f` runs from `f a` to `f b`: structure preserved under the map (functoriality).
+`p through f` carries the path `p` *through* the function `f`. If `p` runs from `a` to `b`, then `p through f` runs from `f a` to `f b`: structure preserved under the map (functoriality).
 
 #### `carry`
 

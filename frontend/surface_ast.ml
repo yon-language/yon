@@ -453,6 +453,8 @@ and expr =
   | EIn of expr * string * location                   (* "e in Context" *)
   (* HoTT-level term constructors *)
   | ERefl of expr * location                          (* refl(t) *)
+  | EPathBack of expr * location                      (* back p: the inverse of a path *)
+  | EPathThrough of expr * expr * location            (* p through f: the action of f on p *)
   | EPair of expr * expr * location                   (* pair(a, b) *)
   | EFst of expr * location                           (* fst(p) *)
   | ESnd of expr * location                           (* snd(p) *)
@@ -573,7 +575,7 @@ let sub_exprs (e : expr) : expr list * stmt list list =
   match e with
   | ELit _ | EVar _ | EWireTo _ -> ([], [])
   | EField (a, _, _) | EPathApp (a, _, _) | EPathAbs (_, a, _) | EParen (a, _)
-  | EIn (a, _, _) | ERefl (a, _) | EFst (a, _) | ESnd (a, _)
+  | EIn (a, _, _) | ERefl (a, _) | EPathBack (a, _) | EFst (a, _) | ESnd (a, _)
   | ENot (a, _) | EEscape (a, _) | ELam (_, a, _)
   | EReductionLam (_, a, _, _) -> ([a], [])
   | ECall (_, args, _) | EHITConstr (_, args, _) -> (args, [])
@@ -582,7 +584,7 @@ let sub_exprs (e : expr) : expr list * stmt list list =
   | EProduce (b, _) -> ([], [b])
   | ESpawn (n, b, _) -> ((match n with Some n -> [n] | None -> []), [b])
   | ENew (_, fas, _) | ENewIn (_, _, fas, _) -> (List.map (fun fa -> fa.fa_value) fas, [])
-  | EBinop (_, a, b, _) | EPair (a, b, _) | EComposeWith (a, b, _) -> ([a; b], [])
+  | EBinop (_, a, b, _) | EPair (a, b, _) | EPathThrough (a, b, _) | EComposeWith (a, b, _) -> ([a; b], [])
   | EAll (_, c, _) -> ([c], [])
   | EJ (a, b, c, _) | EIfThenElse (a, b, c, _) -> ([a; b; c], [])
 
@@ -648,6 +650,8 @@ let rec ty_term_to_name (e : expr) : string =
        | None -> s)
   | EParen (e, _) -> ty_term_to_name e
   | ERefl (t, _) -> "stay " ^ ty_term_to_name t
+  | EPathBack (t, _) -> "back " ^ ty_term_to_name t
+  | EPathThrough (p, f, _) -> ty_term_to_name p ^ " through " ^ ty_term_to_name f
   | ECall (f, args, _) ->
       f ^ "(" ^ String.concat "," (List.map ty_term_to_name args) ^ ")"
   | EField (o, f, _) -> ty_term_to_name o ^ "." ^ f
@@ -1168,7 +1172,8 @@ let free_vars_expr (e0 : expr) : string list =
     | EParen (e, _) -> s e
     | EAll (_, _, _) -> []
     | EIn (e, _, _) -> s e
-    | ERefl (e, _) -> s e
+    | ERefl (e, _) | EPathBack (e, _) -> s e
+    | EPathThrough (a, b, _) -> s a @ s b
     | EPair (a, b, _) -> s a @ s b
     | EFst (e, _) -> s e
     | ESnd (e, _) -> s e
@@ -1333,7 +1338,7 @@ let location_of_expr (e : expr) : location =
   | ELit (_, l) | EVar (_, l) | EField (_, _, l) | ECall (_, _, l)
   | ENew (_, _, l) | ENewIn (_, _, _, l) | EBinop (_, _, _, l) | EParen (_, l)
   | EAll (_, _, l) | EIn (_, _, l)
-  | ERefl (_, l) | EPair (_, _, l) | EFst (_, l) | ESnd (_, l)
+  | ERefl (_, l) | EPathBack (_, l) | EPathThrough (_, _, l) | EPair (_, _, l) | EFst (_, l) | ESnd (_, l)
   | EJ (_, _, _, l)
   | ENot (_, l) -> l
   | EEscape (_, l) -> l

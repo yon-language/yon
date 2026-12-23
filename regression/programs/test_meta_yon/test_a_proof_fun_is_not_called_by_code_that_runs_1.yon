@@ -1,5 +1,5 @@
   proof fun zr(n: Nat): plus(n, zero) = n {
-    return match n { zero => clear, succ as m => (s_, zr(m)) ↦ ap }
+    return match n { zero => clear, succ as m => zr(m) through s_ }
   }
   fun usa: Number {
     w := zr(zero)

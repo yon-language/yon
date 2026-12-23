@@ -23,6 +23,11 @@
 
 open Ast
 
+(* The operations of the kernel on a path that the surface writes `back p` and `p through f`:
+   names no program can write. *)
+let path_back = "__path_back"
+let path_through = "__path_through"
+
 (* ─── Concrete value encoding ──────────────────────────────────────── *)
 
 (* Shortest decimal string that round-trips to the SAME IEEE double. encode and
@@ -303,6 +308,7 @@ let rec try_reduce_builtin (t : term) : term option =
   match t with
   | App (App (Var op, a), b)
       when String.length op > 2 && String.sub op 0 2 = "__"
+        && op <> path_through
         && not (String.length op > 7 && String.sub op 0 7 = "__heyt_")
         && not (String.length op > 10 && String.sub op 0 10 = "__section_")
         && not (String.length op > 7 && String.sub op 0 7 = "__cell_")
@@ -555,7 +561,7 @@ let rec try_reduce_builtin (t : term) : term option =
       (match as_refl p2 with
        | Some _ -> Some (match try_reduce_builtin p1 with Some v -> v | None -> p1)
        | None -> None)
-  | App (Var "inv", path) ->
+  | App (Var b, path) when b = path_back ->
       (* inv is path induction with refl as its value at refl (J):
        * inv : Id A x y -> Id A y x, and its one computation is J's:
        *
@@ -566,7 +572,7 @@ let rec try_reduce_builtin (t : term) : term option =
       (match as_refl path with
        | Some a -> Some (Refl a)
        | None -> None)
-  | App (App (Var "ap", f), p) ->
+  | App (App (Var t, f), p) when t = path_through ->
       (* Action on paths, functorial on refl
        * (ap : (A -> B) -> Path A x y -> Path B (f x) (f y)):
        *
