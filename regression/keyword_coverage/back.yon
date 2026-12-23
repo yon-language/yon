@@ -1,5 +1,5 @@
 /* back p: the path travelled in reverse. */
 place Entry {
   fun main: Number { p := back stay 5
-    return p @ I0 }
+    return p.start }
 }

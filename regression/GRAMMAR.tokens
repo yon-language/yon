@@ -74,7 +74,7 @@ TOKEN	HERE	refused=by every production of parser.mly
 TOKEN	SEQUENCE	refused=by every production of parser.mly
 TOKEN	OVER	refused=by every production of parser.mly
 TOKEN	REPEAT	refused=by every production of parser.mly
-TOKEN	AT	refused=by every production of parser.mly
+TOKEN	AT
 TOKEN	MOST	refused=by every production of parser.mly
 TOKEN	FORCES
 TOKEN	FOREVER
@@ -253,7 +253,7 @@ KEYWORD	every	EVERY
 KEYWORD	here	HERE	refused=by every production of parser.mly
 KEYWORD	sequence	SEQUENCE	refused=by every production of parser.mly
 KEYWORD	repeat	REPEAT	refused=by every production of parser.mly
-KEYWORD	at	AT	refused=by every production of parser.mly
+KEYWORD	at	AT
 KEYWORD	most	MOST	refused=by every production of parser.mly
 KEYWORD	forever	FOREVER
 KEYWORD	scope	SCOPE

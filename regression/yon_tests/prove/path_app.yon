@@ -1,6 +1,6 @@
 place Entry {
   fun main: Number {
     p := walk i => 7
-    return (p @ I0) - 7
+    return p.start - 7
   }
 }

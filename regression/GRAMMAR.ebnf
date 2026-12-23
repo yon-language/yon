@@ -517,7 +517,12 @@ mul_expr ::= mul_expr STAR operand_12
            | unary_expr
 
 unary_expr ::= prefixed
-             | through_expr
+             | point_expr
+             | closed_through THROUGH prefixed
+             | closed_through THROUGH open_in_operator
+
+point_expr ::= point_expr AT IDENT
+             | closed_through
 
 prefixed ::= NOT
            | BANG operand_12
@@ -526,10 +531,6 @@ prefixed ::= NOT
            | BANGQ operand_12
            | TILDEQ operand_12
            | MINUS operand_12
-
-through_expr ::= closed_through
-               | closed_through THROUGH prefixed
-               | closed_through THROUGH open_in_operator
 
 closed_through ::= chained_expr (THROUGH chained_expr)*
 
@@ -541,6 +542,7 @@ name_ending ::= name_atom
 
 receiver ::= other_atom
            | receiver DOT IDENT LPAREN expr_list RPAREN
+           | receiver DOT IDENT
            | receiver DOT FOLD LPAREN expr_list RPAREN
 
 expr_atom ::= name_ending

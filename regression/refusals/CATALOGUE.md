@@ -10,7 +10,7 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
-193 entries: 102 with their proof, 88 with a draft or a
+194 entries: 103 with their proof, 88 with a draft or a
 proof to write, 3 that wait for the form that takes their place.
 
 ## A. Forms that are gone (grammar, E1003)
@@ -369,7 +369,22 @@ error[E1003]: `on error` names one place
    = write: place KFailed { this < Error  this > DomainError :U Overflow }, then `on error KFailed`
 ```
 
-### NO-025 `at` · E1003 · grammar
+### NO-025 `at-dimension` · E1003 · grammar
+
+- book: book 09-hott-types, «Paths as journeys»
+- proof: `regression/canonical_forms/hott/dev_at_dimension`
+
+```
+error[E1003]: a point inside a path is written p at i
+  --> Entry.yon:4:22
+   |
+ 4 |     q := walk j => p @ j
+   |                      ^^^
+   = why: a point inside a path is the evaluation of an arrow of the interval, and binds as an application
+   = write: q := walk j => p at j
+```
+
+### NO-026 `at` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - draft: `regression/refusals/drafts/hott/dev_at`
@@ -384,7 +399,7 @@ error[E1003]: `@` is not an operator of Yon
    = write: x := p.start
 ```
 
-### NO-026 `plusplus` · E1003 · grammar
+### NO-027 `plusplus` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_path_plusplus`
@@ -399,7 +414,7 @@ error[E1003]: `++` is not an operator of Yon
    = write: j := concat(p, q)
 ```
 
-### NO-027 `carry` · E1003 · grammar
+### NO-028 `carry` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_old_carry`
@@ -414,7 +429,7 @@ error[E1003]: `carry … along …` is not a form of Yon
    = write: x ↦ bridge
 ```
 
-### NO-028 `id-same` · E1003 · grammar
+### NO-029 `id-same` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_old_id`, `regression/canonical_forms/hott/dev_old_same`
@@ -425,7 +440,7 @@ error[E1003]: `Id(A, x, y)` is not a type of Yon
    = write: x = y
 ```
 
-### NO-029 `pathp` · E1003 · grammar
+### NO-030 `pathp` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - draft: `regression/refusals/drafts/hott/dev_pathp`
@@ -440,7 +455,7 @@ error[E1003]: `PathP` is not a word of Yon
    = write: from a along p to b
 ```
 
-### NO-031 `pair` · E1003 · grammar
+### NO-032 `pair` · E1003 · grammar
 
 - book: book 22-keywords, «HoTT: pairs, paths, universes»
 - draft: `regression/refusals/drafts/hott/dev_pair`
@@ -455,7 +470,7 @@ error[E1003]: `pair` is not a word of Yon
    = write: p := (1, 2)
 ```
 
-### NO-032 `fst` · E1003 · grammar
+### NO-033 `fst` · E1003 · grammar
 
 - book: book 22-keywords, «HoTT: pairs, paths, universes»
 - draft: `regression/refusals/drafts/hott/dev_fst`
@@ -470,7 +485,7 @@ error[E1003]: `fst(p)` is not a fun of Yon
    = write: x := p.fst
 ```
 
-### NO-034 `functor-head` · E1003 · grammar
+### NO-035 `functor-head` · E1003 · grammar
 
 - book: book 07-arrows, «One level up: between worlds»
 - draft: `regression/refusals/drafts/functor/dev_functor_head`
@@ -485,7 +500,7 @@ error[E1003]: a functor takes its argument in `on object`
    = write: functor Identity from W to V { on object(x: Number): Number { return x } }
 ```
 
-### NO-035 `morph` · E1003 · grammar
+### NO-036 `morph` · E1003 · grammar
 
 - book: book 07-arrows, «One level up: between worlds»
 - draft: `regression/refusals/drafts/move/dev_morph`
@@ -500,7 +515,7 @@ error[E1003]: `morph` is not a word of Yon
    = write: a fun from Account to AccountEU, in place AccountEU (between toposes, a functor in Topos.yon)
 ```
 
-### NO-036 `promote` · E1003 · grammar
+### NO-037 `promote` · E1003 · grammar
 
 - book: book 17-how-spaces-talk, «Spawn and discovery»
 - proof: `regression/canonical_forms/spawn/dev_promote`
@@ -515,7 +530,7 @@ error[E1003]: `promote` is not a word of Yon
    = write: results := spawn in 2 parallel { emit rep(spawn_index) }
 ```
 
-### NO-037 `fold-method` · E1003 · grammar
+### NO-038 `fold-method` · E1003 · grammar
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/for_every/dev_fold_method`
@@ -531,7 +546,7 @@ error[E1003]: `.fold(…)` is not a method of Yon
    = write: t := List.fold_left(xs, 0, fun(a: Number, v: Number) => a)
 ```
 
-### NO-038 `exact-push` · E1003 · grammar
+### NO-039 `exact-push` · E1003 · grammar
 
 - book: book 07-arrows, «`geomorph`: an adjoint pair between two sites»
 - proof: `regression/canonical_forms/geomorph/dev_exact_push`
@@ -546,7 +561,7 @@ error[E1003]: `exact` is not a clause of a geomorph
    = write: (the line goes; push and pull stay)
 ```
 
-### NO-039 `maps-to` · E1003 · grammar
+### NO-040 `maps-to` · E1003 · grammar
 
 - book: book 22-keywords, «Moves and mapping clauses»
 - proof: `regression/canonical_forms/move/dev_maps_to`, `regression/canonical_forms/move/dev_converts_to`, `regression/canonical_forms/move/dev_aggregates_to`
@@ -561,7 +576,7 @@ error[E1003]: `maps to` is not a clause of a move
    = write: x to x by ident
 ```
 
-### NO-040 `toplevel-fun` · E1003 · grammar
+### NO-041 `toplevel-fun` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «A place is its structure»
 - draft: `regression/refusals/drafts/function/dev_toplevel_fun`
@@ -576,7 +591,7 @@ error[E1003]: a fun lives inside a place
    = write: place Entry { fun one: Number { return 1 } … }
 ```
 
-### NO-041 `prop-eq` · E1003 · grammar
+### NO-042 `prop-eq` · E1003 · grammar
 
 - book: book 22-keywords, «Bindings and mutation», `:=`
 - proof: `regression/canonical_forms/topos/dev_prop_eq`
@@ -591,7 +606,7 @@ error[E1003]: a prop is defined with `:=`
    = write: prop is_overdrawn(s: State) := s.balance < 0
 ```
 
-### NO-042 `import-file` · E1003 · grammar
+### NO-043 `import-file` · E1003 · grammar
 
 - book: book 16-projects-and-packages, «Importing»
 - draft: `regression/refusals/drafts/binding/dev_import_file`
@@ -607,7 +622,7 @@ error[E1003]: a file is not imported
    = write: Rates.n(x), with no import (rates.yon is the place Rates of this Space)
 ```
 
-### NO-043 `import-as` · E1003 · grammar
+### NO-044 `import-as` · E1003 · grammar
 
 - book: book 16-projects-and-packages, «Importing»
 - proof: `regression/canonical_forms/binding/dev_import_as`
@@ -622,7 +637,7 @@ error[E1003]: an import is not renamed
    = write: import Bank::deposit
 ```
 
-### NO-044 `width-param` · E1003 · grammar
+### NO-045 `width-param` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - proof to write: no use in the corpus to copy
@@ -633,7 +648,7 @@ error[E1003]: a place takes no number between `< >`
    = write: carried by i32
 ```
 
-### NO-045 `heyting-one` · E1003 · grammar
+### NO-046 `heyting-one` · E1003 · grammar
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
 - proof: `regression/canonical_forms/expression/dev_heyting_one`
@@ -648,7 +663,7 @@ error[E1003]: `heyting(v)` takes its mask
    = write: heyting(v, 0), with 0 the mask when every trit is known
 ```
 
-### NO-046 `imp-classic` · E1003 · grammar
+### NO-047 `imp-classic` · E1003 · grammar
 
 - book: book 22-keywords, «Word-form operators» (the page still teaches `and`/`or`: to rewrite)
 - proof: `regression/canonical_forms/expression/dev_classic_implies`
@@ -663,7 +678,7 @@ error[E1003]: `=>` is not an implication of Booleans
    = write: when !a || b { r <- 1 }
 ```
 
-### NO-047 `bare-forall` · E1003 · grammar
+### NO-048 `bare-forall` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
 - proof: `regression/canonical_forms/algebra/dev_untyped_quantifier`
@@ -674,7 +689,7 @@ error[E1003]: a quantifier carries its type
    = write: ∀a : T
 ```
 
-### NO-048 `when-here` · E1003 · grammar
+### NO-049 `when-here` · E1003 · grammar
 
 - book: book 12-standard-library, «Collections and streams»
 - proof: `regression/canonical_forms/for_every/dev_when_here`
@@ -689,7 +704,7 @@ error[E1003]: `when here` is not a clause of `for every`
    = write: for every x in xs { r <- x }
 ```
 
-### NO-049 `scope-name` · E1003 · grammar
+### NO-050 `scope-name` · E1003 · grammar
 
 - book: book 11-spaces-and-packages, «Hermetic scopes»
 - proof: `regression/canonical_forms/scope/dev_scope_name`
@@ -704,7 +719,7 @@ error[E1003]: a scope has no name
    = write: scope { sealed := base }
 ```
 
-### NO-050 `mediatrix-old` · E1003 · grammar
+### NO-051 `mediatrix-old` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «A place is its structure»; PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)
 - proof: `regression/canonical_forms/new/dev_old_mediatrix`
@@ -719,7 +734,7 @@ error[E1003]: `.->` is not a form of Yon
    = write: v := Vote ⟨ value 7 ⟩
 ```
 
-### NO-051 `forces` · E1003 · grammar
+### NO-052 `forces` · E1003 · grammar
 
 - book: book 08-heyting-core, «Forcing at a stage» (it describes `forces`: to rewrite)
 - draft: `regression/refusals/drafts/forces/dev_forces`
@@ -734,7 +749,7 @@ error[E1003]: `forces` is not a statement of Yon
    = write: this form has no successor; it may return with lotto S
 ```
 
-### NO-052 `comp` · E1003 · grammar
+### NO-053 `comp` · E1003 · grammar
 
 - book: book 22-keywords, «Cubical composition and universe codes»
 - draft: `regression/refusals/drafts/hott/dev_comp`
@@ -749,7 +764,7 @@ error[E1003]: `comp` is not a word of Yon
    = write: this form has no successor
 ```
 
-### NO-053 `type-in` · E1003 · grammar
+### NO-054 `type-in` · E1003 · grammar
 
 - book: PROPOSAL: no page of the book says it (the type `T in A, B`)
 - proof: `regression/canonical_forms/type/dev_type_in`
@@ -764,7 +779,7 @@ error[E1003]: `T in A, B` is not a type
    = write: this form has no successor
 ```
 
-### NO-054 `call-in` · E1003 · grammar
+### NO-055 `call-in` · E1003 · grammar
 
 - book: book 11-spaces-and-packages, «Cross-package imports»
 - proof: `regression/canonical_forms/expression/dev_call_in`
@@ -779,7 +794,7 @@ error[E1003]: `f(args) in S` is not a call of Yon
    = write: this form has no successor; a call to another Space goes through a wire
 ```
 
-### NO-055 `merge` · E1003 · grammar
+### NO-056 `merge` · E1003 · grammar
 
 - book: book 22-keywords, «Moves and mapping clauses»
 - proof: `regression/canonical_forms/merge/dev_merge`
@@ -794,7 +809,7 @@ error[E1003]: `unifies` is not a form of a move
    = write: move M from A to B { a to b by f }, one source and one target
 ```
 
-### NO-056 `view` · E1003 · grammar
+### NO-057 `view` · E1003 · grammar
 
 - book: book 07-arrows, «`view`: observe a place, never change it» (to rewrite: the view leaves)
 - proof: `regression/canonical_forms/view/dev_view`
@@ -809,7 +824,7 @@ error[E1003]: `view` is not a declaration of Yon
    = write: a fun in place Account that returns the fields it shows
 ```
 
-### NO-057 `law-bare` · E1003 · grammar
+### NO-058 `law-bare` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
 - draft: `regression/refusals/drafts/algebra/dev_law_bare`
@@ -824,7 +839,7 @@ error[E1003]: a law needs its statement
    = write: law commutative ∀a : Additive ∀b : Additive, a + b = b + a
 ```
 
-### NO-058 `reduction-fold` · E1003 · grammar
+### NO-059 `reduction-fold` · E1003 · grammar
 
 - book: book 07-arrows, «`reduction`: what the operations mean»
 - proof: `regression/canonical_forms/reduction/dev_reduction_fold`
@@ -839,7 +854,7 @@ error[E1003]: a reduction takes no `fold "…"`
    = write: reduction Sum<T> of Tally with multishot {
 ```
 
-### NO-059 `requires` · E1003 · grammar
+### NO-060 `requires` · E1003 · grammar
 
 - book: book 20-capabilities, «Status»
 - proof: `regression/canonical_forms/move/dev_requires`
@@ -854,7 +869,7 @@ error[E1003]: `requires` is not a clause of a move
    = write: this form has no successor
 ```
 
-### NO-060 `handle-lambda` · E1003 · grammar
+### NO-061 `handle-lambda` · E1003 · grammar
 
 - book: book 22-keywords, «The four kinds of handle»
 - proof: `regression/canonical_forms/expression/dev_handle_lambda`
@@ -869,7 +884,7 @@ error[E1003]: `move(…) => …` is not a value of Yon
    = write: fun(s: P) => e, or a move declared with a name (the inline reduction stays)
 ```
 
-### NO-061 `el-match` · E1003 · grammar
+### NO-062 `el-match` · E1003 · grammar
 
 - book: book 22-keywords, «Cubical composition and universe codes»
 - proof: `regression/canonical_forms/hott/dev_el_match`
@@ -884,7 +899,7 @@ error[E1003]: `el_match` is a form of the kernel
    = write: this form has no successor
 ```
 
-### NO-062 `is-carrier` · E1003 · grammar
+### NO-063 `is-carrier` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - proof: `regression/canonical_forms/fusion/dev_old_is`
@@ -895,7 +910,7 @@ error[E1003]: `is i64` after a place name is not how a layout is written
    = write: place P carried by i64
 ```
 
-### NO-063 `in-sequence` · E1003 · grammar
+### NO-064 `in-sequence` · E1003 · grammar
 
 - book: book 12-standard-library, «Collections and streams»
 - proof: `regression/canonical_forms/in_sequence/dev_in_sequence`
@@ -910,7 +925,7 @@ error[E1003]: `in sequence over` is not a loop of Yon
    = write: for every x in xs { acc <- x }
 ```
 
-### NO-064 `field-write` · E1003 · grammar
+### NO-065 `field-write` · E1003 · grammar
 
 - book: book 14-values-cells-lifetime, «Lifetime»
 - proof: `regression/canonical_forms/assignment/dev_field_mutation` (gives E2001 until its step aligns it)
@@ -925,7 +940,7 @@ error[E1003]: a field is not changed in place
    = write: w := Vote ⟨ value 8 ⟩
 ```
 
-### NO-065 `toplevel-bind` · E1003 · grammar
+### NO-066 `toplevel-bind` · E1003 · grammar
 
 - book: book 03-values-and-bindings, «Bindings are immutable.»
 - proof: `regression/canonical_forms/binding/dev_toplevel_bind`
@@ -940,7 +955,7 @@ error[E1003]: a binding lives inside a fun
    = write: fun base: Number { return 40 } (inside the place)
 ```
 
-### NO-066 `over` · E1003 · grammar
+### NO-067 `over` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «A place is its structure»
 - proof: `regression/canonical_forms/place/dev_old_over`
@@ -951,7 +966,7 @@ error[E1003]: `over` is not a clause of a place
    = write: a field or a fun to X
 ```
 
-### NO-067 `sub-where` · E1003 · grammar
+### NO-068 `sub-where` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/subcontains/dev_sub_where`
@@ -966,7 +981,7 @@ error[E1003]: a named sub-object states its invariant in a `constraint fun`
    = write: place Piccolo { this < Int64  constraint fun valido(c: Piccolo): Boolean { return 0 <= c && c < 10 } }
 ```
 
-### NO-068 `arm-path` · E1003 · grammar
+### NO-069 `arm-path` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
 - proof to write: to be written with the form the rule recognises
@@ -977,7 +992,7 @@ error[E1003]: an arm does not carry a path
    = write: cell loop from base to base
 ```
 
-### NO-091 `ind-path` · E1003 · grammar
+### NO-092 `ind-path` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_ind_path`
@@ -992,7 +1007,7 @@ error[E1003]: `ind_path` is not a fun of Yon
    = write: r := induct(d, p)
 ```
 
-### NO-144 `standalone-op` · E1003 · grammar
+### NO-145 `standalone-op` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «A place is its structure»
 - proof: `regression/canonical_forms/algebra/dev_standalone_op`
@@ -1007,7 +1022,7 @@ error[E1003]: an operation lives inside a place
    = write: place P { operation twice(a: Number): Number uses algebra Additive }
 ```
 
-### NO-145 `functor-law` · E1003 · grammar
+### NO-146 `functor-law` · E1003 · grammar
 
 - book: book 07-arrows, «One level up: between worlds»
 - proof to write: with the new head of the functor: the law has no form to copy from yet
@@ -1018,7 +1033,7 @@ error[E1003]: a functor declares no law
    = write: functor Identity from W to V { on object(x: Number): Number { return x } }
 ```
 
-### NO-147 `el-type` · E1003 · grammar
+### NO-148 `el-type` · E1003 · grammar
 
 - book: book 22-keywords, «Cubical composition and universe codes»
 - draft: `regression/refusals/drafts/hott/dev_el_type`
@@ -1034,7 +1049,7 @@ error[E1003]: `El` is a form of the kernel
    = write: p: Fam(x), the family itself as the type
 ```
 
-### NO-148 `handle-type` · E1003 · grammar
+### NO-149 `handle-type` · E1003 · grammar
 
 - book: book 22-keywords, «The four kinds of handle»
 - proof: `regression/canonical_forms/type/dev_handle_type`
@@ -1049,7 +1064,7 @@ error[E1003]: `move from W to V` is not a type
    = write: P -> Q
 ```
 
-### NO-149 `plam` · E1003 · grammar
+### NO-150 `plam` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/variant/dev_old_plam`
@@ -1064,7 +1079,7 @@ error[E1003]: `plam` is not a word of Yon
    = write: loop => walk i => 42
 ```
 
-### NO-150 `old-arm-pattern` · E1003 · grammar
+### NO-151 `old-arm-pattern` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
 - proof: `regression/canonical_forms/coproduct/dev_old_pattern`, `regression/canonical_forms/coproduct/dev_old_arm`
@@ -1079,7 +1094,7 @@ error[E1003]: `Cons(h, t)` is not a pattern of Yon
    = write: Cons as (h, t) => h
 ```
 
-### NO-151 `where-type` · E1003 · grammar
+### NO-152 `where-type` · E1003 · grammar
 
 - book: book 09-hott-types, «Comprehension types»
 - draft: `regression/refusals/drafts/comprehension/dev_where_type`
@@ -1094,7 +1109,7 @@ error[E1003]: after `where` comes a Boolean test: `n = 5` is a type
    = write: { n : Number where n == 5 }
 ```
 
-### NO-153 `prop-quantifier-parens` · E1003 · grammar
+### NO-154 `prop-quantifier-parens` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
 - proof: `regression/canonical_forms/topos/dev_prop_quantifier_parens`
@@ -1109,7 +1124,7 @@ error[E1003]: the body of a quantifier follows a comma
    = write: prop some_other(x: Coin) := ∃ y : Coin, x != y
 ```
 
-### NO-154 `import-from` · E1003 · grammar
+### NO-155 `import-from` · E1003 · grammar
 
 - book: book 11-spaces-and-packages, «Cross-package imports»; PROPOSAL: no page of the book says it (concrete and abstract Spaces)
 - draft: `regression/refusals/drafts/binding/dev_import_from`
@@ -1124,7 +1139,7 @@ error[E1003]: an import does not reach another Space
    = write: w := wire to space Bank, then escape w.deposit_net(5)
 ```
 
-### NO-158 `hit-surface` · E1003 · grammar
+### NO-159 `hit-surface` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
 - proof: `regression/canonical_forms/variant/dev_old_hit`, `regression/canonical_forms/variant/dev_old_hit_payload`
@@ -1139,7 +1154,7 @@ error[E1003]: hit is a form of the kernel: a Noneary arm is its name: Heads
    = write: z := Heads
 ```
 
-### NO-159 `hit-elim-surface` · E1003 · grammar
+### NO-160 `hit-elim-surface` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
 - proof: `regression/canonical_forms/variant/dev_old_hit_elim`
@@ -1154,7 +1169,7 @@ error[E1003]: hit_elim is a form of the kernel: the eliminator is written match 
    = write: return match c { Heads => 1, Tails => 0 }
 ```
 
-### NO-160 `bare-meet-type` · E1003 · grammar
+### NO-161 `bare-meet-type` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_bare_meet`
@@ -1169,7 +1184,7 @@ error[E1003]: in a type ∧ does not stand bare among the endpoints of a path
    = write: q: (a = a) ∧ (a = a)
 ```
 
-### NO-161 `path-chain` · E1003 · grammar
+### NO-162 `path-chain` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_path_chain`
@@ -1184,7 +1199,7 @@ error[E1003]: a path has two ends: a = b = c has no reading in a type
    = write: q: (a = b) ∧ (b = c)
 ```
 
-### NO-162 `product-triple` · E1003 · grammar
+### NO-163 `product-triple` · E1003 · grammar
 
 - book: book 22-keywords, «HoTT: pairs, paths, universes»
 - proof: `regression/canonical_forms/hott/dev_product_three`
@@ -1199,7 +1214,7 @@ error[E1003]: a product has two components: (A, B, C) has no reading in a type
    = write: p: (Number, (Number, Number))
 ```
 
-### NO-164 `let` · E1001 · grammar
+### NO-165 `let` · E1001 · grammar
 
 - book: PROPOSAL: no page of the book says it (binding)
 - proof: `regression/canonical_forms/binding/dev_let`
@@ -1214,7 +1229,7 @@ error[E1001]: let
    = write: x := 42
 ```
 
-### NO-168 `old-projection` · E1001 · grammar
+### NO-169 `old-projection` · E1001 · grammar
 
 - book: PROPOSAL: no page of the book says it (coproduct)
 - proof: `regression/canonical_forms/coproduct/dev_old_projection`
@@ -1229,7 +1244,7 @@ error[E1001]: Full as x
    = write: Full as p => p
 ```
 
-### NO-172 `arrow-into-call` · E1001 · grammar
+### NO-173 `arrow-into-call` · E1001 · grammar
 
 - book: PROPOSAL: no page of the book says it (expression)
 - proof: `regression/canonical_forms/expression/dev_arrow_into_call`
@@ -1244,7 +1259,7 @@ error[E1001]: write (a, y) ↦ add
    = write: (40, 2) ↦ add
 ```
 
-### NO-179 `quote-carrier` · E1003 · grammar
+### NO-180 `quote-carrier` · E1003 · grammar
 
 - book: PROPOSAL: no page of the book says it (hott)
 - proof: `regression/canonical_forms/hott/dev_quote_carrier`
@@ -1259,7 +1274,7 @@ error[E1003]: `quote` is a form of the kernel
    = write: this form has no successor
 ```
 
-### NO-180 `ternary` · E1002 · grammar
+### NO-181 `ternary` · E1002 · grammar
 
 - book: PROPOSAL: no page of the book says it (if_expr)
 - proof: `regression/canonical_forms/if_expr/dev_ternary`
@@ -1274,7 +1289,7 @@ error[E1002]: unexpected character
    = write: if c == 1 then 42 else 0
 ```
 
-### NO-181 `plain-fn` · E1003 · grammar
+### NO-182 `plain-fn` · E1003 · grammar
 
 - book: PROPOSAL: no page of the book says it (move)
 - proof: `regression/canonical_forms/move/dev_plain_fn`
@@ -1289,7 +1304,7 @@ error[E1003]: `morph from W to V` is not a type
    = write: this form has no successor; the type of an arrow from P to Q is P -> Q
 ```
 
-### NO-188 `multibyte-char` · E1002 · grammar
+### NO-189 `multibyte-char` · E1002 · grammar
 
 - book: book 22-keywords, «Word-form operators»
 - proof: `regression/canonical_forms/expression/dev_multibyte_char`
@@ -1303,7 +1318,7 @@ error[E1002]: unexpected character `∘` (U+2218)
    = why: a character that no rule of the lexer reads is not a symbol of Yon; it is named whole, with its code point
 ```
 
-### NO-189 `if-in-operator` · E1003 · grammar
+### NO-190 `if-in-operator` · E1003 · grammar
 
 - book: book 04-control-flow (PROPOSAL: the page does not say yet that an `if` inside an operator takes parentheses)
 - proof: `regression/canonical_forms/expression/dev_if_in_operator`
@@ -1318,7 +1333,7 @@ error[E1003]: an `if` inside an operator is written in parentheses: (if c then a
    = write: x := 1 + (if c then 2 else 3)
 ```
 
-### NO-190 `lambda-in-operator` · E1003 · grammar
+### NO-191 `lambda-in-operator` · E1003 · grammar
 
 - book: book 05-functions-and-effects, «Lambdas and pipes.»
 - proof: `regression/canonical_forms/expression/dev_lambda_in_operator`
@@ -1333,7 +1348,7 @@ error[E1003]: a lambda inside an operator is written in parentheses: (fun(x) => 
    = write: g := h ↦ (fun(x: Number) => x + 1)
 ```
 
-### NO-191 `walk-in-operator` · E1003 · grammar
+### NO-192 `walk-in-operator` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/expression/dev_walk_in_operator`
@@ -1348,7 +1363,7 @@ error[E1003]: a `walk` inside an operator is written in parentheses: (walk i => 
    = write: p := 1 + (walk i => 5)
 ```
 
-### NO-192 `at-before-operator` · E1003 · grammar
+### NO-193 `at-before-operator` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/expression/dev_at_before_operator`
@@ -1365,7 +1380,7 @@ error[E1003]: a path applied with @ is written in parentheses before an operator
 
 ## B. The head: modifiers and clauses a declaration does not take (grammar, E1004)
 
-### NO-069 `constraint-given` · E1004 · grammar
+### NO-070 `constraint-given` · E1004 · grammar
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`); book 05-functions-and-effects, «Modifiers.»
 - draft: `regression/refusals/drafts/function/dev_constraint_given`
@@ -1381,7 +1396,7 @@ error[E1004]: a `constraint fun` has a body: `is given` is refused
    = write: constraint fun ordinato(i: Intervallo): Boolean { return i.lo <= i.hi }
 ```
 
-### NO-070 `proof-given` · E1004 · grammar
+### NO-071 `proof-given` · E1004 · grammar
 
 - book: book 18-the-project, «Proofs in a project»
 - draft: `regression/refusals/drafts/function/dev_proof_given`
@@ -1397,7 +1412,7 @@ error[E1004]: a `proof fun` has a body: `is given` is refused
    = write: proof fun eta(a: Bool): bit2b(b2bit(a)) = a { return match a { tt => stay tt, ff => stay ff } }
 ```
 
-### NO-071 `internal-constraint` · E1004 · grammar
+### NO-072 `internal-constraint` · E1004 · grammar
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`)
 - draft: `regression/refusals/drafts/function/dev_internal_constraint`
@@ -1413,7 +1428,7 @@ error[E1004]: a `constraint fun` is not internal
    = write: constraint fun ordinato(i: Intervallo): Boolean { return i.lo <= i.hi }
 ```
 
-### NO-072 `proof-constraint` · E1004 · grammar
+### NO-073 `proof-constraint` · E1004 · grammar
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`)
 - draft: `regression/refusals/drafts/function/dev_proof_constraint`
@@ -1429,7 +1444,7 @@ error[E1004]: a fun is a proof or a constraint, not both
    = write: constraint fun ordinato(i: Intervallo): Boolean { return i.lo <= i.hi }
 ```
 
-### NO-073 `law-given` · E1004 · grammar
+### NO-074 `law-given` · E1004 · grammar
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
 - draft: `regression/refusals/drafts/algebra/dev_law_given`
@@ -1445,7 +1460,7 @@ error[E1004]: a law has no `is given`
    = write: (the line goes; the axiom of the heap is written in the type of its handle)
 ```
 
-### NO-074 `carried-given` · E1004 · grammar
+### NO-075 `carried-given` · E1004 · grammar
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/fusion/dev_carried_given`
@@ -1461,7 +1476,7 @@ error[E1004]: `carried by` takes no `is given`
    = write: place Plus32 carried by i32 { … }
 ```
 
-### NO-146 `nat-given` · E1004 · grammar
+### NO-147 `nat-given` · E1004 · grammar
 
 - book: book 07-arrows, «One level up: between worlds»
 - draft: `regression/refusals/drafts/nat_transform/dev_nat_given`
@@ -1479,7 +1494,7 @@ error[E1004]: a nat transform has no `is given`
 
 ## C. Second writings only the type sees (checker, E2019 Writing_refused)
 
-### NO-030 `ua-equiv` · E2019 · checker
+### NO-031 `ua-equiv` · E2019 · checker
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_old_ua` (gives E1001 until its step aligns it), `regression/canonical_forms/hott/dev_old_equiv` (gives E1001 until its step aligns it)
@@ -1490,7 +1505,7 @@ error[E2019]: `ua(e)` is not a fun of Yon
    = write: path of e
 ```
 
-### NO-033 `lower-type` · E2019 · checker
+### NO-034 `lower-type` · E2019 · checker
 
 - book: book 06-worlds-and-places, «A place is its structure»
 - draft: `regression/refusals/drafts/type/dev_lower_type`
@@ -1505,7 +1520,7 @@ error[E2019]: `number` is not a type of Yon
    = write: x: Number
 ```
 
-### NO-075 `list-cons` · E2019 · checker
+### NO-076 `list-cons` · E2019 · checker
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
 - draft: `regression/refusals/drafts/coproduct/dev_ctor_fun`
@@ -1520,7 +1535,7 @@ error[E2019]: `List.cons` is a second way to write `↪ Cons`
    = write: l := (1, Nil) ↪ Cons
 ```
 
-### NO-076 `list-empty` · E2019 · checker
+### NO-077 `list-empty` · E2019 · checker
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
 - draft: `regression/refusals/drafts/coproduct/dev_list_empty`
@@ -1535,7 +1550,7 @@ error[E2019]: `List.empty` is a second way to write `Nil`
    = write: mut r := Nil
 ```
 
-### NO-077 `text-equal` · E2019 · checker
+### NO-078 `text-equal` · E2019 · checker
 
 - book: book 13-content-addressed-heap, «Equality for free»
 - proof: `regression/canonical_forms/expression/dev_text_equal`
@@ -1550,7 +1565,7 @@ error[E2019]: `Text.equal` is a second way to write `==`
    = write: same := "ciao" == "mondo"
 ```
 
-### NO-078 `print` · E2019 · checker
+### NO-079 `print` · E2019 · checker
 
 - book: book 05-functions-and-effects, «Effects: `visits`»
 - draft: `regression/refusals/drafts/function/dev_text_print`
@@ -1565,7 +1580,7 @@ error[E2019]: `Text.print` is not a fun of Yon
    = write: _p := Output.print("ciao")
 ```
 
-### NO-079 `apply-move` · E2019 · checker
+### NO-080 `apply-move` · E2019 · checker
 
 - book: book 07-arrows, «`move`: the only way content crosses»
 - proof: `regression/canonical_forms/move/dev_apply_move`
@@ -1580,7 +1595,7 @@ error[E2019]: `apply_move` is a second way to apply a move
    = write: n := Squeeze(w)
 ```
 
-### NO-080 `int64-div` · E2019 · checker
+### NO-081 `int64-div` · E2019 · checker
 
 - book: book 12-standard-library, «Numbers, time, randomness, hashing»
 - draft: `regression/refusals/drafts/expression/dev_int64_div`
@@ -1595,7 +1610,7 @@ error[E2019]: `Int64.div` is a second way to write `/`
    = write: return a / b, with b: NonZero
 ```
 
-### NO-081 `widen` · E2019 · checker
+### NO-082 `widen` · E2019 · checker
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/expression/dev_widen`
@@ -1610,7 +1625,7 @@ error[E2019]: `widen_i32_i64` is not a fun of Yon
    = write: return x
 ```
 
-### NO-082 `bits` · E2019 · checker
+### NO-083 `bits` · E2019 · checker
 
 - book: book 12-standard-library, «Maps, bits, sealed storage»
 - draft: `regression/refusals/drafts/expression/dev_bits`
@@ -1625,7 +1640,7 @@ error[E2019]: `Bits` is not a place of Yon
    = write: Word64.shift_left(w, k)
 ```
 
-### NO-083 `voyager-append` · E2019 · checker
+### NO-084 `voyager-append` · E2019 · checker
 
 - book: book 15-data-structures-on-the-lattice, «VoyagerList: storage that heals»
 - draft: `regression/refusals/drafts/expression/dev_voyager_append`
@@ -1640,7 +1655,7 @@ error[E2019]: `VoyagerList.append` is not a fun of Yon
    = write: l2 := VoyagerList.push_back(l, 1)
 ```
 
-### NO-084 `sequence` · E2019 · checker
+### NO-085 `sequence` · E2019 · checker
 
 - book: book 12-standard-library, «Collections and streams»
 - proof: `regression/canonical_forms/expression/dev_sequence`
@@ -1655,7 +1670,7 @@ error[E2019]: `Sequence` is not a place of Yon
    = write: m := List.map(xs, fun(v: Number) => v)
 ```
 
-### NO-085 `for-every-method` · E2019 · checker
+### NO-086 `for-every-method` · E2019 · checker
 
 - book: book 17-how-spaces-talk, «The channel»
 - proof: `regression/canonical_forms/for_every/dev_for_every_method`
@@ -1670,7 +1685,7 @@ error[E2019]: `for_every` is not a method of Yon
    = write: for every v in s { … }
 ```
 
-### NO-086 `to-stream` · E2019 · checker
+### NO-087 `to-stream` · E2019 · checker
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/for_every/dev_to_stream`
@@ -1685,7 +1700,7 @@ error[E2019]: `to_stream` is not a fun of Yon
    = write: xs := HashSet.elements(s)
 ```
 
-### NO-087 `stream-iterate` · E2019 · checker
+### NO-088 `stream-iterate` · E2019 · checker
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/for_every/dev_stream_iterate`
@@ -1700,7 +1715,7 @@ error[E2019]: `Stream.iterate` is not a fun of Yon
    = write: place Stream<V> { next -> Unfold<V, Stream<V>> }, read s.next
 ```
 
-### NO-088 `next-call` · E2019 · checker
+### NO-089 `next-call` · E2019 · checker
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/for_every/dev_next_call`
@@ -1715,7 +1730,7 @@ error[E2019]: `s.next` takes no argument: it is read without (star)
    = write: u := s.next
 ```
 
-### NO-089 `inv-ap` · E2019 · checker
+### NO-090 `inv-ap` · E2019 · checker
 
 - book: book 09-hott-types, «Paths as journeys»
 - proof: `regression/canonical_forms/hott/dev_inv_ap`
@@ -1730,7 +1745,7 @@ error[E2019]: the inverse of a path is written `back p`
    = write: r := back p
 ```
 
-### NO-090 `transport` · E2019 · checker
+### NO-091 `transport` · E2019 · checker
 
 - book: book 09-hott-types, «Paths as journeys»
 - draft: `regression/refusals/drafts/hott/dev_transport`
@@ -1745,7 +1760,7 @@ error[E2019]: `transport` is not a fun of Yon
    = write: y := x ↦ e (toward a bridge)
 ```
 
-### NO-092 `equiv-type` · E2019 · checker
+### NO-093 `equiv-type` · E2019 · checker
 
 - book: book 09-hott-types, «Paths as journeys»
 - draft: `regression/refusals/drafts/hott/dev_equiv_type`
@@ -1760,7 +1775,7 @@ error[E2019]: `Equiv<A, B>` is not a type of Yon
    = write: e: Number ≃ Number
 ```
 
-### NO-093 `merid` · E2019 · checker
+### NO-094 `merid` · E2019 · checker
 
 - book: book 22-keywords, «HoTT: pairs, paths, universes»
 - draft: `regression/refusals/drafts/hott/dev_merid`
@@ -1775,7 +1790,7 @@ error[E2019]: `merid` is not a name of Yon
    = write: m := meridian(a)
 ```
 
-### NO-094 `to-bool-dec` · E2019 · checker
+### NO-095 `to-bool-dec` · E2019 · checker
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
 - draft: `regression/refusals/drafts/if_expr/dev_to_bool_dec`
@@ -1790,7 +1805,7 @@ error[E2019]: `to_bool_dec` is not a fun of Yon
    = write: b := match d { Present => true, Absent => false, Unknown => false }
 ```
 
-### NO-095 `apply-as-transport` · E2019 · checker
+### NO-096 `apply-as-transport` · E2019 · checker
 
 - book: book 07-arrows, «`fun`: a plain computation»
 - draft: `regression/refusals/drafts/expression/dev_apply_as_transport`
@@ -1805,7 +1820,7 @@ error[E2019]: `↦` carries a value along a bridge: `add` is a fun
    = write: y := add(40, 2)
 ```
 
-### NO-096 `pure-main-parens` · E2019 · checker
+### NO-097 `pure-main-parens` · E2019 · checker
 
 - book: book 07-arrows, «`fun`: a plain computation»; PROPOSAL: no page of the book says it (the funs without arguments)
 - proof: `regression/canonical_forms/function/dev_pure_with_unit`
@@ -1820,7 +1835,7 @@ error[E2019]: a pure fun without arguments is declared without ()
    = write: fun main: ExitCode { return 0 }
 ```
 
-### NO-097 `effect-main-bare` · E2019 · checker
+### NO-098 `effect-main-bare` · E2019 · checker
 
 - book: book 05-functions-and-effects, «Effects: `visits`»
 - proof: `regression/canonical_forms/function/dev_main_effect_bare`
@@ -1835,7 +1850,7 @@ error[E2019]: `main` visits Output: a fun with an effect is declared with ()
    = write: fun main(): ExitCode visits Output {
 ```
 
-### NO-098 `masked-ctor` · E2019 · checker
+### NO-099 `masked-ctor` · E2019 · checker
 
 - book: PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)
 - proof: `regression/canonical_forms/new/dev_masked_ctor`
@@ -1852,7 +1867,7 @@ error[E2019]: `mk` repeats Pt ⟨ … ⟩
 
 ## D. Constraints, sub-objects and arithmetic (checker, E2016 / E2011 / E2012 / E2010 / E2001)
 
-### NO-099 `constraint-literal` · E2016 · checker
+### NO-100 `constraint-literal` · E2016 · checker
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`); book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/subcontains/dev_constraint_literal`
@@ -1868,7 +1883,7 @@ error[E2016]: Intervallo ⟨ lo 5 hi 1 ⟩ breaks `ordinato`
    = write: i := Intervallo ⟨ lo 1 hi 5 ⟩
 ```
 
-### NO-100 `constraint-unproven` · E2011 · checker
+### NO-101 `constraint-unproven` · E2011 · checker
 
 - book: book 05-functions-and-effects, «Failure is a coproduct: `on error`»
 - draft: `regression/refusals/drafts/subcontains/dev_constraint_unproven`
@@ -1883,7 +1898,7 @@ error[E2011]: `crea` may build an Intervallo that breaks `ordinato`: it declares
    = write: fun crea(a: Number, b: Number) on error ConstraintError: Intervallo {
 ```
 
-### NO-101 `constraint-escape` · E2012 · checker
+### NO-102 `constraint-escape` · E2012 · checker
 
 - book: book 19-when-things-go-wrong, «An error leaves by `escape`»
 - draft: `regression/refusals/drafts/subcontains/dev_constraint_no_escape`
@@ -1898,7 +1913,7 @@ error[E2012]: `crea(a, b)` may be a ConstraintError: it is read with escape
    = write: i := escape Intervallo.crea(a, 4)
 ```
 
-### NO-102 `constraint-bool` · E2001 · checker
+### NO-103 `constraint-bool` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`)
 - draft: `regression/refusals/drafts/subcontains/dev_constraint_type`
@@ -1913,7 +1928,7 @@ error[E2001]: a `constraint fun` returns a Boolean: `ordinato` returns Number
    = write: constraint fun ordinato(i: Intervallo): Boolean { return i.lo <= i.hi }
 ```
 
-### NO-103 `constraint-effect` · E2010 · checker
+### NO-104 `constraint-effect` · E2010 · checker
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`)
 - draft: `regression/refusals/drafts/subcontains/dev_constraint_effect`
@@ -1928,7 +1943,7 @@ error[E2010]: a `constraint fun` has no effect: `ordinato` visits Output
    = write: constraint fun ordinato(i: Intervallo): Boolean { return i.lo <= i.hi }
 ```
 
-### NO-104 `exitcode-literal` · E2016 · checker
+### NO-105 `exitcode-literal` · E2016 · checker
 
 - book: PROPOSAL: no page of the book says it (ExitCode)
 - draft: `regression/refusals/drafts/entrypoint/dev_exit_three`
@@ -1944,7 +1959,7 @@ error[E2016]: 3 is not an ExitCode
    = write: _p := Output.print("3") then return 0
 ```
 
-### NO-105 `iter-negative` · E2016 · checker
+### NO-106 `iter-negative` · E2016 · checker
 
 - book: book 04-control-flow, «Loops.» (the page still teaches `repeat at most`: to rewrite)
 - draft: `regression/refusals/drafts/iter/dev_iter_negative`
@@ -1960,7 +1975,7 @@ error[E2016]: -1 is not a number of turns
    = write: iter 1 do { acc <- 1 }
 ```
 
-### NO-106 `iter-number` · E2001 · checker
+### NO-107 `iter-number` · E2001 · checker
 
 - book: book 04-control-flow, «Loops.» (the page still teaches `repeat at most`: to rewrite)
 - draft: `regression/refusals/drafts/iter/dev_iter_number`
@@ -1975,7 +1990,7 @@ error[E2001]: `iter` counts an Int64: n is a Number
    = write: iter escape Int64.from_number(n) do { acc <- 1 }
 ```
 
-### NO-107 `div-zero-literal` · E2016 · checker
+### NO-108 `div-zero-literal` · E2016 · checker
 
 - book: book 12-standard-library, «Numbers, time, randomness, hashing»
 - draft: `regression/refusals/drafts/expression/dev_div_zero`
@@ -1991,7 +2006,7 @@ error[E2016]: 0 is not a divisor
    = write: (a divisor that is not zero)
 ```
 
-### NO-108 `div-unproven` · E2001 · checker
+### NO-109 `div-unproven` · E2001 · checker
 
 - book: book 12-standard-library, «Numbers, time, randomness, hashing»
 - draft: `regression/refusals/drafts/expression/dev_div_int64`
@@ -2006,7 +2021,7 @@ error[E2001]: the divisor b is an Int64, not a NonZero
    = write: fun dividi(a: Int64, b: NonZero): Int64 { return a / b }
 ```
 
-### NO-109 `arith-number` · E2011 · checker
+### NO-110 `arith-number` · E2011 · checker
 
 - book: book 05-functions-and-effects, «Failure is a coproduct: `on error`»
 - draft: `regression/refusals/drafts/expression/dev_arith_undeclared`
@@ -2021,7 +2036,7 @@ error[E2011]: `a + b` may be a DomainError: `total` declares `on error DomainErr
    = write: fun total(a: Number, b: Number) on error DomainError: Number { return a + b }
 ```
 
-### NO-110 `arith-int64` · E2011 · checker
+### NO-111 `arith-int64` · E2011 · checker
 
 - book: book 05-functions-and-effects, «Failure is a coproduct: `on error`»
 - draft: `regression/refusals/drafts/expression/dev_overflow_undeclared`
@@ -2038,7 +2053,7 @@ error[E2011]: `a + b` may overflow: `total` declares `on error Overflow`
 
 ## E. Shadowing (checker, E2015)
 
-### NO-111 `rebind-same` · E2015 · checker
+### NO-112 `rebind-same` · E2015 · checker
 
 - book: book 03-values-and-bindings, «Bindings are immutable.»
 - proof: `regression/canonical_forms/binding/dev_rebind` (gives E2001 until its step aligns it)
@@ -2054,7 +2069,7 @@ error[E2015]: `x` is already bound: a value is defined once
    = write: mut x := 1  then  x <- 2
 ```
 
-### NO-112 `rebind-nested` · E2015 · checker
+### NO-113 `rebind-nested` · E2015 · checker
 
 - book: book 22-keywords, «Bindings and mutation», `:=` (it still says that shadowing in an inner block is allowed: to rewrite)
 - draft: `regression/refusals/drafts/binding/dev_rebind_nested`
@@ -2070,7 +2085,7 @@ error[E2015]: `x` is already bound in this fun
    = write: mut x := 1  and  when c { x <- 2 }
 ```
 
-### NO-113 `rebind-arm` · E2015 · checker
+### NO-114 `rebind-arm` · E2015 · checker
 
 - book: book 03-values-and-bindings, «Bindings are immutable.»
 - draft: `regression/refusals/drafts/pattern/dev_rebind_arm`
@@ -2086,7 +2101,7 @@ error[E2015]: `h` is already bound: the arm binds it again
    = write: Cons as (k, t) => k
 ```
 
-### NO-114 `rebind-lambda` · E2015 · checker
+### NO-115 `rebind-lambda` · E2015 · checker
 
 - book: book 05-functions-and-effects, «Lambdas and pipes.» (it still teaches `|>`: to rewrite)
 - draft: `regression/refusals/drafts/binding/dev_rebind_lambda`
@@ -2102,7 +2117,7 @@ error[E2015]: `x` is already bound: the lambda takes it as a parameter
    = write: f := fun(y: Number) => y
 ```
 
-### NO-115 `rebind-house-fun` · E2015 · checker
+### NO-116 `rebind-house-fun` · E2015 · checker
 
 - book: book 03-values-and-bindings, «Bindings are immutable.»
 - draft: `regression/refusals/drafts/binding/dev_rebind_house_fun`
@@ -2120,7 +2135,7 @@ error[E2015]: `one` is a fun of this place: a binding does not take its name
 
 ## F. The project and the manifest (E4001 / E4002 / E4003 / E4004)
 
-### NO-116 `fun-home` · E4003 · project
+### NO-117 `fun-home` · E4003 · project
 
 - book: book 06-worlds-and-places, «A place is its structure»; PROPOSAL: no page of the book says it (the home of a fun)
 - draft: `regression/refusals/drafts/topos/dev_fun_home`
@@ -2136,7 +2151,7 @@ error[E4003]: `b2bit` returns a Bit: it lives in place Bit
    = write: place Bit { … fun b2bit(b: Bool): Bit { … } }
 ```
 
-### NO-117 `places-per-file` · E4001 · project
+### NO-118 `places-per-file` · E4001 · project
 
 - book: book 16-projects-and-packages, «A project is a directory»
 - draft: `regression/refusals/drafts/place/dev_two_places`
@@ -2151,7 +2166,7 @@ error[E4001]: a file holds one place: `Coin` belongs in Coin.yon
    = write: Coin.yon: place Coin { value Number }
 ```
 
-### NO-118 `functor-in-entry` · E4001 · project
+### NO-119 `functor-in-entry` · E4001 · project
 
 - book: book 07-arrows, «One level up: between worlds»
 - draft: `regression/refusals/drafts/functor/dev_functor_in_entry`
@@ -2166,7 +2181,7 @@ error[E4001]: a functor belongs in the Topos.yon of its package
    = write: w/Topos.yon: topos { } and after it functor Identity from W to V { … }
 ```
 
-### NO-119 `main-number` · E4002 · project
+### NO-120 `main-number` · E4002 · project
 
 - book: book 02-hello-world (a page without sections); PROPOSAL: no page of the book says it (ExitCode)
 - draft: `regression/refusals/drafts/entrypoint/dev_main_number`
@@ -2181,7 +2196,7 @@ error[E4002]: `main` returns Number; it must return an ExitCode
    = write: fun main: ExitCode { return 0 }
 ```
 
-### NO-120 `backend-memory` · E4004 · manifest
+### NO-121 `backend-memory` · E4004 · manifest
 
 - book: book 17-how-spaces-talk, «Choosing a runtime backend»
 - draft: `regression/refusals/drafts/entrypoint/dev_backend_memory`
@@ -2196,7 +2211,7 @@ error[E4004]: `memory` is not a backend
    = write: backend = "separate"
 ```
 
-### NO-121 `objects` · E4004 · manifest
+### NO-122 `objects` · E4004 · manifest
 
 - book: book 16-projects-and-packages, «The manifest»
 - draft: `regression/refusals/drafts/entrypoint/dev_objects`
@@ -2211,7 +2226,7 @@ error[E4004]: `objects` is not a key of a world
    = write: (the line goes)
 ```
 
-### NO-122 `kind-proof` · E4004 · manifest
+### NO-123 `kind-proof` · E4004 · manifest
 
 - book: book 18-the-project, «Proofs in a project»
 - proof to write: the proof is in Python (regression/test_meta_yon.py); the folder copies its manifest
@@ -2222,7 +2237,7 @@ error[E4004]: `kind = "proof"` is not a key of a package
    = write: proof fun … (the line goes)
 ```
 
-### NO-169 `b` · E4002 · project
+### NO-170 `b` · E4002 · project
 
 - book: PROPOSAL: no page of the book says it (entrypoint)
 - proof: `regression/canonical_forms/entrypoint/dev_b`
@@ -2238,7 +2253,7 @@ error[E4002]: ENTRYPOINT ERROR
 
 ## G. Soundness and the other refusals of the checker
 
-### NO-123 `positivity` · E2020 · checker
+### NO-124 `positivity` · E2020 · checker
 
 - book: book 06-worlds-and-places, «A place is its structure»; PROPOSAL: no page of the book says it (strict positivity)
 - draft: `regression/refusals/drafts/place/dev_not_positive`
@@ -2253,7 +2268,7 @@ error[E2020]: Bad appears left of an arrow in its own field
    = write: (a field where Bad appears only right of every arrow)
 ```
 
-### NO-124 `index-purity` · E2021 · checker
+### NO-125 `index-purity` · E2021 · checker
 
 - book: book 14-values-cells-lifetime, «Lifetime»; PROPOSAL: no page of the book says it (the purity of an index)
 - draft: `regression/refusals/drafts/hott/dev_cell_in_index`
@@ -2268,7 +2283,7 @@ error[E2021]: the index of a type reads the variable `c`
    = write: v := c  then  p := stay v
 ```
 
-### NO-125 `reduce-fuel` · E2022 · checker
+### NO-126 `reduce-fuel` · E2022 · checker
 
 - book: PROPOSAL: no page of the book says it (the bound of a reduction)
 - proof to write: with the step that unfolds only the certified funs
@@ -2280,7 +2295,7 @@ error[E2022]: the computation does not finish in 1000 steps
    = write: (unfold only funs proven to terminate)
 ```
 
-### NO-126 `reserved-prefix` · E2025 · checker
+### NO-127 `reserved-prefix` · E2025 · checker
 
 - book: PROPOSAL: no page of the book says it (the reserved prefix)
 - proof: `regression/canonical_forms/function/dev_reserved_prefix`
@@ -2295,7 +2310,7 @@ error[E2025]: the name `__band` is reserved: it begins with `__`, as the names t
    = write: fun band_two(a: Number, b: Number): Number
 ```
 
-### NO-127 `stream-twice` · E2014 · checker
+### NO-128 `stream-twice` · E2014 · checker
 
 - book: book 17-how-spaces-talk, «The channel»
 - proof to write: with the refusal of the second read of a Stream: a program that reads a wire twice
@@ -2307,7 +2322,7 @@ error[E2014]: the stream `s` is read a second time
    = write: (read it once, keep what is needed in a List)
 ```
 
-### NO-128 `multishot-proof` · E2010 · checker
+### NO-129 `multishot-proof` · E2010 · checker
 
 - book: book 18-the-project, «Proofs in a project»
 - proof to write: the inline reduction inside a proof fun is read off frontend/parser.mly
@@ -2318,7 +2333,7 @@ error[E2010]: `multishot` is refused in a proof fun
    = write: (a reduction without multishot)
 ```
 
-### NO-129 `discarded-call` · E2023 · checker
+### NO-130 `discarded-call` · E2023 · checker
 
 - book: book 05-functions-and-effects, «Effects: `visits`»
 - proof: `regression/canonical_forms/function/dev_discarded_call`, `regression/canonical_forms/new/call_statement`
@@ -2333,7 +2348,7 @@ error[E2023]: the value of `one(…)` is computed and thrown away
    = write: (use the value, or remove the call)
 ```
 
-### NO-130 `discarded-mediatrix` · E2023 · checker
+### NO-131 `discarded-mediatrix` · E2023 · checker
 
 - book: PROPOSAL: no page of the book says it (the mediator ⟨ ⟩)
 - proof: `regression/canonical_forms/new/dev_discarded_mediatrix`
@@ -2348,7 +2363,7 @@ error[E2023]: the value Pt ⟨ … ⟩ is written and thrown away
    = write: v := Vote ⟨ value 7 ⟩
 ```
 
-### NO-131 `law-outside` · E2017 · checker
+### NO-132 `law-outside` · E2017 · checker
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
 - draft: `regression/refusals/drafts/algebra/dev_law_outside`
@@ -2364,7 +2379,7 @@ error[E2017]: a law lives only in an algebra: Entry is not an algebra
    = write: (the law goes in the algebra; a proven statement is a proof fun)
 ```
 
-### NO-132 `law-cell` · E2017 · checker
+### NO-133 `law-cell` · E2017 · checker
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»; PROPOSAL: no page of the book says it (the cells of a higher inductive place)
 - draft: `regression/refusals/drafts/variant/dev_law_cell`
@@ -2380,7 +2395,7 @@ error[E2017]: a law in a place with arms is not a cell: write `cell`
    = write: cell loop from base to base
 ```
 
-### NO-133 `law-model` · E2017 · checker
+### NO-134 `law-model` · E2017 · checker
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
 - draft: `regression/refusals/drafts/algebra/dev_law_model`
@@ -2396,7 +2411,7 @@ error[E2017]: a model declares no law: its algebra does
    = write: (the line goes)
 ```
 
-### NO-134 `algebra-carried` · E2018 · checker
+### NO-135 `algebra-carried` · E2018 · checker
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
 - draft: `regression/refusals/drafts/algebra/dev_algebra_carried`
@@ -2412,7 +2427,7 @@ error[E2018]: an algebra has no layout
    = write: place Pair {
 ```
 
-### NO-135 `carried-number` · E2019 · checker
+### NO-136 `carried-number` · E2019 · checker
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/fusion/dev_carried_number`
@@ -2427,7 +2442,7 @@ error[E2019]: `number` is not a layout
    = write: carried by f64
 ```
 
-### NO-136 `field-fun-clash` · E2005 · checker
+### NO-137 `field-fun-clash` · E2005 · checker
 
 - book: book 06-worlds-and-places, «A place is its structure»
 - draft: `regression/refusals/drafts/place/dev_field_fun_clash`
@@ -2442,7 +2457,7 @@ error[E2005]: `value` is a field of Vote and a fun of Vote
    = write: (rename the fun)
 ```
 
-### NO-137 `sub-same-field` · E2001 · checker
+### NO-138 `sub-same-field` · E2001 · checker
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/subcontains/dev_same_field`
@@ -2457,7 +2472,7 @@ error[E2001]: `message` is a field of Error: Mine already has it
    = write: place Mine { this < Error }
 ```
 
-### NO-138 `int64-additive` · E2001 · checker
+### NO-139 `int64-additive` · E2001 · checker
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
 - proof to write: with the numbers without primitives; the words are those of bound_parameter/dev_no_model
@@ -2468,7 +2483,7 @@ error[E2001]: Int64 does not use Additive
    = write: (Word64 is the model)
 ```
 
-### NO-139 `cell-escapes` · E2001 · checker
+### NO-140 `cell-escapes` · E2001 · checker
 
 - book: book 14-values-cells-lifetime, «Lifetime»
 - draft: `regression/refusals/drafts/cell/dev_cell_escapes`
@@ -2483,7 +2498,7 @@ error[E2001]: the lambda reads the variable `acc`, which dies with its block
    = write: (capture a value: v := acc, then read v)
 ```
 
-### NO-140 `cross-space-escape` · E2012 · checker
+### NO-141 `cross-space-escape` · E2012 · checker
 
 - book: book 17-how-spaces-talk, «The channel»
 - proof to write: with the errors of the Spaces: a manifest of two Spaces
@@ -2494,7 +2509,7 @@ error[E2012]: `deposit_net(5)` may be a WireError: it is read with escape
    = write: y := escape deposit_net(5)
 ```
 
-### NO-141 `name-case` · E4001 · project
+### NO-142 `name-case` · E4001 · project
 
 - book: book 16-projects-and-packages, «A project is a directory»
 - proof to write: a filesystem that does not tell upper from lower case cannot hold the two files: the proof runs on Linux only
@@ -2505,7 +2520,7 @@ error[E4001]: Vote.yon and voto.yon differ only by case
    = write: (one name)
 ```
 
-### NO-157 `path-junction` · E2001 · checker
+### NO-158 `path-junction` · E2001 · checker
 
 - book: book 09-hott-types, «Paths as journeys»
 - draft: `regression/refusals/drafts/hott/dev_path_junction`
@@ -2520,7 +2535,7 @@ error[E2001]: the paths do not meet: the first ends at `tt`, the second starts a
    = write: a second path that starts at `tt`, or a first path that ends at `ff`
 ```
 
-### NO-163 `unbound` · E2001 · checker
+### NO-164 `unbound` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (assignment)
 - proof: `regression/canonical_forms/assignment/dev_unbound`
@@ -2534,7 +2549,7 @@ error[E2001]: unknown identifier
    = why: writing a name that was never bound; <- updates an existing cell, it does not declare
 ```
 
-### NO-165 `ambiguous` · E2001 · checker
+### NO-166 `ambiguous` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (bound_parameter)
 - proof: `regression/canonical_forms/bound_parameter/dev_ambiguous`
@@ -2548,7 +2563,7 @@ error[E2001]: is ambiguous: Int64 has 2 structures
    = why: is ambiguous: Int64 has 2 structures
 ```
 
-### NO-166 `no-model` · E2001 · checker
+### NO-167 `no-model` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (bound_parameter)
 - proof: `regression/canonical_forms/bound_parameter/dev_no_model`
@@ -2562,7 +2577,7 @@ error[E2001]: Number does not use Monoid
    = why: number does not use Monoid
 ```
 
-### NO-167 `old-injection` · E2001 · checker
+### NO-168 `old-injection` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (coproduct)
 - proof: `regression/canonical_forms/coproduct/dev_old_injection`
@@ -2577,7 +2592,7 @@ error[E2001]: written x ↪ Full
    = write: x ↪ Full
 ```
 
-### NO-170 `apply-to-arm` · E2001 · checker
+### NO-171 `apply-to-arm` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (expression)
 - proof: `regression/canonical_forms/expression/dev_apply_to_arm`
@@ -2592,7 +2607,7 @@ error[E2001]: Full is an arm: an injection is written x ↪ Full
    = write: x ↪ Full
 ```
 
-### NO-171 `arity` · E2001 · checker
+### NO-172 `arity` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (expression)
 - proof: `regression/canonical_forms/expression/dev_arity`
@@ -2606,7 +2621,7 @@ error[E2001]: expected 1 arguments, got 2
    = why: wrong number of arguments at a call site
 ```
 
-### NO-173 `inject-to-fun` · E2001 · checker
+### NO-174 `inject-to-fun` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (expression)
 - proof: `regression/canonical_forms/expression/dev_inject_to_fun`
@@ -2621,7 +2636,7 @@ error[E2001]: twice is a fun: it is applied with x ↦ twice
    = write: x ↦ twice
 ```
 
-### NO-174 `unknown` · E2001 · checker
+### NO-175 `unknown` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (expression)
 - proof: `regression/canonical_forms/expression/dev_unknown`
@@ -2635,7 +2650,7 @@ error[E2001]: unknown identifier
    = why: a reference to a name that is not bound
 ```
 
-### NO-175 `dup-param` · E2001 · checker
+### NO-176 `dup-param` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (function)
 - proof: `regression/canonical_forms/function/dev_dup_param`
@@ -2649,7 +2664,7 @@ error[E2001]: duplicate parameter
    = why: two parameters with the same name would silently shadow
 ```
 
-### NO-176 `empty-body` · E2001 · checker
+### NO-177 `empty-body` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (function)
 - proof: `regression/canonical_forms/function/dev_empty_body`
@@ -2663,7 +2678,7 @@ error[E2001]: empty body but a return type
    = why: a declared return type with no body has no value to return
 ```
 
-### NO-177 `false-id` · E2001 · checker
+### NO-178 `false-id` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (hott)
 - proof: `regression/canonical_forms/hott/dev_false_id`
@@ -2677,7 +2692,7 @@ error[E2001]: type mismatch
    = why: a false identity proof (1 = 2) rejected: the runtime never decides path equality
 ```
 
-### NO-178 `path-nonpath` · E2001 · checker
+### NO-179 `path-nonpath` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (hott)
 - proof: `regression/canonical_forms/hott/dev_path_nonpath`
@@ -2691,7 +2706,7 @@ error[E2001]: path application
    = why: path application @ of a non-path value
 ```
 
-### NO-182 `assign` · E2001 · checker
+### NO-183 `assign` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (produce)
 - proof: `regression/canonical_forms/produce/dev_assign`
@@ -2705,7 +2720,7 @@ error[E2001]: is not supported inside
    = why: <- (a cell write) into a cell declared outside a produce body is refused: a produce is a value
 ```
 
-### NO-183 `tail-mismatch` · E2001 · checker
+### NO-184 `tail-mismatch` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (return)
 - proof: `regression/canonical_forms/return/dev_tail_mismatch`
@@ -2719,7 +2734,7 @@ error[E2001]: declares return type Number
    = why: the implicit-return tail has the wrong type
 ```
 
-### NO-184 `type-mismatch-return` · E2001 · checker
+### NO-185 `type-mismatch-return` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (return)
 - proof: `regression/canonical_forms/return/dev_type_mismatch`
@@ -2733,7 +2748,7 @@ error[E2001]: expected Number, got Text
    = why: returning text where number is declared
 ```
 
-### NO-185 `missing-branch` · E2001 · checker
+### NO-186 `missing-branch` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (variant)
 - proof: `regression/canonical_forms/variant/dev_missing_branch`
@@ -2747,7 +2762,7 @@ error[E2001]: missing branch
    = why: a match missing a constructor branch
 ```
 
-### NO-186 `payload-type-variant` · E2001 · checker
+### NO-187 `payload-type-variant` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (variant)
 - proof: `regression/canonical_forms/variant/dev_payload_type`
@@ -2761,7 +2776,7 @@ error[E2001]: expected Number, got Text
    = why: a variant payload of the wrong type: B ⟨ _1 "not a number" ⟩ where B carries number
 ```
 
-### NO-187 `wrong-arity` · E2001 · checker
+### NO-188 `wrong-arity` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (variant)
 - proof: `regression/canonical_forms/variant/dev_wrong_arity`
@@ -2775,7 +2790,7 @@ error[E2001]: branch inj expects 1 binder(s), got 2
    = why: a match branch with the wrong payload arity
 ```
 
-### NO-193 `value-and-error-overlap` · E2001 · checker
+### NO-194 `value-and-error-overlap` · E2001 · checker
 
 - book: book 05-functions-and-effects, «Failure is a coproduct: `on error`»
 - proof: `regression/canonical_forms/error/dev_value_and_error_overlap`
@@ -2792,7 +2807,7 @@ error[E2001]: its value Error and its error DomainError overlap (DomainError is 
 
 ## H. Qualification between places and between Spaces (E2019 Writing_refused)
 
-### NO-142 `bare-other-place` · E2019 · checker
+### NO-143 `bare-other-place` · E2019 · checker
 
 - book: book 06-worlds-and-places, «A place is its structure»; PROPOSAL: no page of the book says it (the qualification between places)
 - draft: `regression/refusals/drafts/function/dev_bare_other_place`
@@ -2807,7 +2822,7 @@ error[E2019]: `bit2b` is a fun of place Bool: it is named `Bool.bit2b`
    = write: Bool.bit2b(b)
 ```
 
-### NO-143 `colon-same-space` · E2019 · project
+### NO-144 `colon-same-space` · E2019 · project
 
 - book: book 11-spaces-and-packages, «Cross-package imports»; PROPOSAL: no page of the book says it (the qualification between places)
 - draft: `regression/refusals/drafts/function/dev_colon_same_space`
@@ -2822,7 +2837,7 @@ error[E2019]: `Bit` is in this Space: its fun is named `Bit.b2bit`
    = write: Bit.b2bit(tt)
 ```
 
-### NO-152 `colon-prefix` · E2019 · project
+### NO-153 `colon-prefix` · E2019 · project
 
 - book: book 11-spaces-and-packages, «Cross-package imports»; PROPOSAL: no page of the book says it (the qualification between places)
 - draft: `regression/refusals/drafts/binding/dev_colon_prefix`
@@ -2837,7 +2852,7 @@ error[E2019]: `d_op` lives in place DP of Space D, a concrete Space: it is calle
    = write: w := wire to space D, then escape w.d_op(5)
 ```
 
-### NO-155 `import-concrete` · E2019 · project
+### NO-156 `import-concrete` · E2019 · project
 
 - book: book 11-spaces-and-packages, «Cross-package imports»; PROPOSAL: no page of the book says it (concrete and abstract Spaces)
 - draft: `regression/refusals/drafts/binding/dev_import_concrete`
@@ -2852,7 +2867,7 @@ error[E2019]: `Bank` is a concrete Space: it is reached through a wire, not impo
    = write: w := wire to space Bank, then escape w.deposit_net(5)
 ```
 
-### NO-156 `abstract-state` · E2024 · checker
+### NO-157 `abstract-state` · E2024 · checker
 
 - book: book 17-how-spaces-talk, «The channel»; PROPOSAL: no page of the book says it (concrete and abstract Spaces)
 - draft: `regression/refusals/drafts/spawn/dev_abstract_wire`
@@ -2876,7 +2891,7 @@ Read from `frontend/error_codes.ml`.
 |---|---|---|---|
 | E1001 | `Parse_syntax` | syntax error | 3 |
 | E1002 | `Lex_bad_token` | lexical error | 2 |
-| E1003 | `Form_gone` | a form of the language that is gone: the message writes the new one | 87 |
+| E1003 | `Form_gone` | a form of the language that is gone: the message writes the new one | 88 |
 | E1004 | `Head_refused` | a modifier or a clause that the declaration does not take (`is given` on a proof fun, a constraint fun, a law, a carrier; `internal constraint`; `proof constraint`) | 7 |
 | E2001 | `Type_check` | type error | 26 |
 | E2005 | `Arm_name_clash` | an arm and an arrow of the same home share a name | 1 |

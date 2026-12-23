@@ -5,6 +5,6 @@ place Entry {
 // resa SCRIVIBILE in superficie: `[ i = I0 => walk j => body ]` vincola un bordo.
 fun main: Number {
   p := walk i => hcomp Number [ i = I0 => walk j => 5 ] 5
-  return p @ I0     // -> 5   (la faccia i=0 forza il composito a 5)
+  return p.start     // -> 5   (la faccia i=0 forza il composito a 5)
 }
 }

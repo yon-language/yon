@@ -190,6 +190,24 @@ let rules : rule list = [
       | S.EPathBack (p, _) -> "back " ^ operand p
       | S.EPathThrough (p, f, _) -> operand p ^ " through " ^ operand f
       | e -> tx.source e) };
+  (* the ends of a path are its fields, and a point inside it is `p at i` *)
+  { name = "path-points";
+    select = (function S.EPathApp _ -> true | _ -> false);
+    transform = (function
+      | S.EPathApp (p, S.DI0, l) -> S.EField (p, "start", l)
+      | S.EPathApp (p, S.DI1, l) -> S.EField (p, "end", l)
+      | e -> e);
+    print = (fun tx e ->
+      let operand (a : S.expr) =
+        let t = tx.source a in
+        match a with
+        | S.EVar _ | S.EParen _ | S.EField _ -> t
+        | S.ECall (f, _, _) when String.starts_with ~prefix:(f ^ "(") t -> t
+        | _ -> "(" ^ t ^ ")" in
+      match e with
+      | S.EField (p, f, _) -> operand p ^ "." ^ f
+      | S.EPathApp (p, S.DIVar i, _) -> operand p ^ " at " ^ i
+      | e -> tx.source e) };
   (* a rule that says it keeps the tree and swaps the operands: it exists to prove that the oracle
      refuses a rewrite that is another program *)
   { name = "test-swap-operands";

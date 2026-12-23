@@ -1327,9 +1327,10 @@ arm:
 (* No stream_modifier / stream_mod_list: BUFFER/DROP would be inert. *)
 
 (* x.f1.f2: the fields after the head, as one path *)
+(* each field with where it ends: the reading of a field has its own span *)
 field_path:
-  | f = IDENT                                      { [f] }
-  | f = IDENT DOT rest = field_path                { f :: rest }
+  | f = IDENT                                      { [(f, $endpos(f))] }
+  | f = IDENT DOT rest = field_path                { (f, $endpos(f)) :: rest }
 
 ident_list:
   | x = IDENT                                      { [x] }
@@ -1769,7 +1770,7 @@ path_point:
   | e = at_expr ATSIGN I1
     { EPathApp (e, DI1, mk_loc $startpos $endpos) }
   | e = at_expr ATSIGN id = IDENT
-    { EPathApp (e, DIVar id, mk_loc $startpos $endpos) }
+    { ignore e; ignore id; form_gone "a point inside a path is written p at i: `at` binds as an application does, under `through` and above the arithmetic" }
 
 %inline tighter_than_at:
   | PIPEGT | MAPSTO | INJ | LRARROW | PIPE | PIPEQ | CARET | CARETQ | AMP | AMPQ
@@ -1847,7 +1848,18 @@ mul_expr:
 
 unary_expr:
   | e = prefixed { e }
-  | e = through_expr { e }
+  | e = point_expr { e }
+  (* a prefixed operand closes the chain: in `a through -b through c` the `-` takes `b through c` *)
+  | p = closed_through THROUGH f = prefixed
+    { EPathThrough (p, f, mk_loc $startpos $endpos) }
+  | closed_through THROUGH e = open_in_operator { e }
+
+(* p at i, the point of the path p at the dimension i: the evaluation of an arrow of the interval,
+   so what builds paths (`back`, `through`) binds tighter and what works on points looser. *)
+point_expr:
+  | p = point_expr AT i = IDENT
+    { EPathApp (p, DIVar i, mk_loc $startpos $endpos) }
+  | e = closed_through { e }
 
 (* The prefixes: their operand extends over `through`, the one operator that binds tighter. *)
 prefixed:
@@ -1872,14 +1884,7 @@ prefixed:
       EBinop (OpSub, ELit (LitNumber 0.0, mk_loc $startpos $endpos($1)), e,
               mk_loc $startpos $endpos) }
 
-(* p through f, the action of f on the path p: the tightest operator, to the left. A prefixed operand closes it: in
-   `a through -b through c` the `-` takes `b through c`. *)
-through_expr:
-  | e = closed_through { e }
-  | p = closed_through THROUGH f = prefixed
-    { EPathThrough (p, f, mk_loc $startpos $endpos) }
-  | closed_through THROUGH e = open_in_operator { e }
-
+(* p through f, the action of f on the path p: the tightest operator, to the left. *)
 closed_through:
   | p = closed_through THROUGH f = chained_expr
     { EPathThrough (p, f, mk_loc $startpos $endpos) }
@@ -1903,6 +1908,9 @@ receiver:
   | e = other_atom              { e }
   | recv = receiver DOT meth = IDENT LPAREN args = expr_list RPAREN
     { ECall (meth, recv :: args, mk_loc $startpos $endpos) }
+  (* a field read off any expression: (f(x)).src *)
+  | recv = receiver DOT f = IDENT
+    { EField (recv, f, mk_loc $startpos $endpos) }
   | recv = receiver DOT FOLD LPAREN args = expr_list RPAREN
     { ECall ("fold", recv :: args, mk_loc $startpos $endpos) }
 
@@ -1915,8 +1923,8 @@ name_atom:
     {
       (* Build a left-associative chain: x.f1.f2.f3 -> EField(EField(EField(x, f1), f2), f3) *)
       List.fold_left
-        (fun acc f -> EField (acc, f, mk_loc $startpos $endpos))
-        (EVar (x, dummy_loc))
+        (fun acc (f, stop) -> EField (acc, f, mk_loc $startpos stop))
+        (EVar (x, mk_loc $startpos $endpos(x)))
         fs
     }
   | x = IDENT

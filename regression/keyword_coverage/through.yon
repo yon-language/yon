@@ -2,5 +2,5 @@
 place Entry {
   fun dbl(n: Number): Number { return n + n }
   fun main: Number { p := stay 5 through dbl
-    return p @ I0 }
+    return p.start }
 }

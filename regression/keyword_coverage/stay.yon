@@ -2,5 +2,5 @@
 place Entry {
   fun main: Number { p := stay 5
     q := stay (5 + 0)
-    return (p @ I0) + (q @ I1) - 5 }
+    return p.start + q.end - 5 }
 }

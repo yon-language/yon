@@ -1088,6 +1088,9 @@ and desugar_expr (e0 : S.expr) : C.term =
            C.HITElim
              (List.map (fun (n, vars, e) -> (n, vars, desugar_expr e)) branches,
               desugar_expr x))
+  | S.EField (p, ("start" | "end" as f), loc)
+    when Hashtbl.mem S.path_end_sites (S.span_of loc) ->
+      desugar_expr (S.EPathApp (p, (if f = "start" then S.DI0 else S.DI1), loc))
   (* the ends of a composite of paths are those of its parts *)
   | S.EPathApp (S.EParen (p, _), d, l) when (d = S.DI0 || d = S.DI1) ->
       desugar_expr (S.EPathApp (p, d, l))

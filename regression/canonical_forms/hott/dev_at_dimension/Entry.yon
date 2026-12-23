@@ -1,0 +1,7 @@
+place Entry {
+  fun main: Number {
+    p := walk i => 3
+    q := walk j => p @ j
+    return q.start
+  }
+}

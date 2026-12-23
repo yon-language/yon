@@ -1,4 +1,4 @@
 place Entry {
   fun j: 4 = 4 { return concat(stay 4, back stay 4) }
-  fun main: Number { q := j  return (q @ I0) * 10 + (q @ I1) }
+  fun main: Number { q := j  return q.start * 10 + q.end }
 }

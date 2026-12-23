@@ -1,0 +1,6 @@
+/* p at i: the point of the path p at the dimension i of the walk. */
+place Entry {
+  fun main: Number { p := stay 5
+    q := walk i => p at i
+    return q.start }
+}

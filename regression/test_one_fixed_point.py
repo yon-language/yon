@@ -95,7 +95,7 @@ def _concats(n):
     e = "stay 4"
     for _ in range(n):
         e = f"concat({e}, stay 4)"
-    return "place Entry {\n  fun j: 4 = 4 { return " + e + " }\n  fun main: Number { q := j  return q @ I0 }\n}\n"
+    return "place Entry {\n  fun j: 4 = 4 { return " + e + " }\n  fun main: Number { q := j  return q.start }\n}\n"
 
 
 def test_a_computation_of_the_emitter_past_the_bound_keeps_its_term(tmp_path):

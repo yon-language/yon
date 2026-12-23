@@ -159,12 +159,12 @@ def test_the_suspension_of_boolean_is_the_circle_by_univalence(tmp_path):
     src = _entry(TO_CIRCLE +
                  "fun from_circle(s: S1): Suspension<Boolean> {\n"
                  "  return match s { base => north,\n"
-                 "    loop => walk i => concat(true ↦ merid, back (false ↦ merid)) @ i }\n}\n"
+                 "    loop => walk i => concat(true ↦ merid, back (false ↦ merid)) at i }\n}\n"
                  "fun eta(x: Suspension<Boolean>): from_circle(to_circle(x)) = x {\n"
                  "  return match x { north => clear, south => false ↦ merid,\n"
                  "    merid as b => walk i => walk j => clear }\n}\n"
                  "fun eps(x: S1): to_circle(from_circle(x)) = x {\n"
-                 "  return match x { base => clear, loop => walk i => walk j => loop @ i }\n}\n"
+                 "  return match x { base => clear, loop => walk i => walk j => loop at i }\n}\n"
                  "fun path: Suspension<Boolean> = S1 {\n"
                  "  return to_circle <=> from_circle by eta, eps\n}\n")
     assert _exit(tmp_path, src) == 42

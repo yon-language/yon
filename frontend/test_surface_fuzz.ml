@@ -114,7 +114,7 @@ let rec gen_expr d =
     | 5 -> Printf.sprintf "(%s)" (gen_expr (d-1))
     | 6 -> Printf.sprintf "if %s then %s else %s" (gen_expr (d-1)) (gen_expr (d-1)) (gen_expr (d-1))
     | 7 -> gen_cubical (d-1)                              (* a path value (may type-error, not crash) *)
-    | _ -> Printf.sprintf "(%s @ I0)" (gen_cubical (d-1)) (* a path applied -> a point (number) *)
+    | _ -> Printf.sprintf "(%s).start" (gen_cubical (d-1)) (* a path applied -> a point (number) *)
 
 (* Cubical / metonymic expression forms — the journey vocabulary, path algebra,
    univalence, and the HIT recursor. Some type-check, some don't; the fuzzer only
@@ -124,10 +124,10 @@ and gen_cubical d =
   else match Random.int 8 with
     | 0 -> Printf.sprintf "stay %s" (num ())
     | 1 -> Printf.sprintf "back (%s)" (gen_cubical (d-1))
-    | 2 -> Printf.sprintf "(%s ++ %s)" (gen_cubical (d-1)) (gen_cubical (d-1))
+    | 2 -> Printf.sprintf "concat(%s, %s)" (gen_cubical (d-1)) (gen_cubical (d-1))
     | 3 -> Printf.sprintf "(%s through %s)" (gen_cubical (d-1)) cubfn_pool.(Random.int 3)
     | 4 -> Printf.sprintf "stay %s" (num ())
-    | 5 -> Printf.sprintf "(%s @ I0)" (gen_cubical (d-1))
+    | 5 -> Printf.sprintf "(%s).start" (gen_cubical (d-1))
     | 6 -> Printf.sprintf "transport((%s <=> %s), %s)"
              cubfn_pool.(Random.int 3) cubfn_pool.(Random.int 3) (num ())
     | _ -> Printf.sprintf "match S1.base { base => %s, loop => walk i => %s }"
@@ -166,8 +166,8 @@ let seeds = [|
   "fun main: Number {\n  g := HashSet.add(HashSet.empty(0), 1445)\n  return HashSet.size(g)\n}";
   (* metonymic / cubical / generics seeds — near the new-syntax manifold *)
   "fun succ(n: Number): Number { return n + 1 }\nfun pred(n: Number): Number { return n - 1 }\nfun main: Number {\n  b := succ <=> pred\n  return 10 \xe2\x86\xa6 b\n}";
-  "fun main: Number {\n  p := back (stay 5)\n  return p @ I0\n}";
-  "fun dbl(n: Number): Number { return n + n }\nfun main: Number {\n  mut s := stay 7 ++ (stay 5 through dbl)\n  return s @ I0\n}";
+  "fun main: Number {\n  p := back (stay 5)\n  return p.start\n}";
+  "fun dbl(n: Number): Number { return n + n }\nfun main: Number {\n  mut s := concat(stay 7, stay 5 through dbl)\n  return s.start\n}";
   "fun main: Number {\n  return match S1.base { base => 42, loop => walk i => 42 }\n}";
   "fun identity<T>(x: T): T { return x }\nfun main: Number { return identity(7) }";
   "fun unwrap(b: Box<number>): Number { return b.value }\nfun main: Number { return 0 }";

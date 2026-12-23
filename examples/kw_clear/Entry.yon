@@ -10,14 +10,14 @@ place Entry {
     j := concat(stay 4, stay 4)     // concatenazione: ancora 4 ~> 4
     w := coherence(3)            // la prova e' un valore come gli altri
     // lettura agli estremi: I0 = partenza, I1 = arrivo
-    return (p @ I0) + (r @ I1) + (s @ I0) + (j @ I1)   // 7 + 5 + 10 + 4 = 26
+    return p.start + r.end + s.start + j.end   // 7 + 5 + 10 + 4 = 26
   }
 }
 // COSA: la riflessivita' di superficie, `stay a` e `clear`.
 //
 // 1) `stay a`: il cammino banale su un valore — il viaggio che non va
 //    da nessuna parte (kernel: refl(a)). E' un VALORE: si binda, si passa, si
-//    legge a un estremo con @ I0 / @ I1 e ritorna il valore di partenza.
+//    legge a un estremo con .start / .end e ritorna il valore di partenza.
 //    Si compone con tutta la famiglia viaggio: back (inversione), ++ (concat),
 //    through (trasporto lungo una funzione).
 //

@@ -3,6 +3,6 @@ place Entry {
     mut c := 5
     p := stay c
     c <- 6
-    return p @ I0
+    return p.start
   }
 }

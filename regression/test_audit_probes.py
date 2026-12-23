@@ -101,7 +101,7 @@ _LAUNDER = {
 def test_a_path_does_not_prove_every_identity(tmp_path, voice):
     launder, call = _LAUNDER[voice]
     entry = (f"place Entry {{\n  {launder}\n"
-             f"  fun main: Number {{ q := {call}  return (q @ I0) * 10 + (q @ I1) }}\n}}\n")
+             f"  fun main: Number {{ q := {call}  return q.start * 10 + q.end }}\n}}\n")
     rc, out = _compile(_project(tmp_path, entry), tmp_path / "out")
     if _clean_rejection(rc, out, 'E2001', 'expected Id_Number', 'got Path'):
         return
@@ -1428,16 +1428,16 @@ def _ends_at_kernel(tmp_path, claim, what):
 
 
 def test_a_meridian_ends_at_the_south_pole(tmp_path):
-    _ends_at_kernel(tmp_path, "(m ↦ merid) @ I1 = Suspension.south", "merid(0) @ I1")
+    _ends_at_kernel(tmp_path, "(m ↦ merid).end = Suspension.south", "the end of merid(0)")
 
 
 def test_a_meridian_starts_at_the_north_pole(tmp_path):
-    _ends_at_kernel(tmp_path, "(m ↦ merid) @ I0 = Suspension.north", "merid(0) @ I0")
+    _ends_at_kernel(tmp_path, "(m ↦ merid).start = Suspension.north", "the start of merid(0)")
 
 
 def test_a_meridian_does_not_end_at_the_north_pole(tmp_path):
     rc, out = _build_kernel(tmp_path, _SUSP_kernel.format(
-        claim="(m ↦ merid) @ I1 = Suspension.north"))
+        claim="(m ↦ merid).end = Suspension.north"))
     assert rc != 0 and "E2001" in out, out
 
 
@@ -1445,7 +1445,7 @@ def test_a_meridian_does_not_end_at_the_north_pole(tmp_path):
                    reason="a composition on an active face is the side at its far end: the kernel "
                           "does not reduce hcomp over a cell yet")
 def test_a_composition_on_an_active_face_is_the_side_at_its_end(tmp_path):
-    claim = ("(walk i => hcomp Suspension [ i = I0 => walk j => (m ↦ merid) @ j ] Suspension.north) @ I0"
+    claim = ("(walk i => hcomp Suspension [ i = I0 => walk j => (m ↦ merid) at j ] Suspension.north).start"
              " = Suspension.south")
     _ends_at_kernel(tmp_path, claim, "hcomp at i = I0")
 
@@ -1804,7 +1804,7 @@ def test_a_square_is_decided_on_the_values_of_its_carrier(tmp_path, square):
 def test_an_uncertified_square_is_refused_unless_given(tmp_path):
     """A square outside the modelled fragment is not certified: refused, and
     accepted when the transformation is declared an axiom."""
-    fa, ga = "stay b @ I0", "b"
+    fa, ga = "(stay b).start", "b"
     d1, d2 = tmp_path / "plain", tmp_path / "given"
     d1.mkdir(); d2.mkdir()
     r1 = subprocess.run([str(ROOT / "toolchain" / "yonc"), str(_square_project(d1, "Number", fa, ga)),

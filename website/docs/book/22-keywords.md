@@ -930,19 +930,23 @@ The old spelling of `walk`, refused: the abstraction of a path is written `walk 
 
 #### `walk`
 
-Path abstraction: `walk i => e` builds a path by binding a dimension variable `i`; applied at an
-endpoint it recovers the face. The companion of `stay` for non-constant paths (`path_app`,
+Path abstraction: `walk i => e` builds a path by binding a dimension variable `i`; read at an
+end, `p.start` or `p.end`, it recovers the face, and `p at i` is its point at the dimension `i` of an enclosing `walk`. The companion of `stay` for non-constant paths (`path_app`,
 `path_typed`).
+
+#### `at`
+
+The point of a path at a dimension: under `walk i`, `p at i` is where the path `p` is at `i`. It binds as an application does, tighter than the arithmetic and looser than `back` and `through`. The ends are read as fields, `p.start` and `p.end`.
 
 #### `I0`
 
-Interval endpoint 0: the start of the abstract interval a path runs over. Read a closed path at its
-start with `p @ I0`, and substituting `i := I0` in a `walk i => e` recovers the path's left face.
+Interval endpoint 0: the start of the abstract interval a path runs over. A closed path is read at its
+start with `p.start`, and substituting `i := I0` in a `walk i => e` recovers the path's left face.
 Paired with `I1`.
 
 #### `I1`
 
-Interval endpoint 1: the far end of the interval. `p @ I1` reads a path at its end, and `i := I1` in a
+Interval endpoint 1: the far end of the interval. `p.end` reads a path at its end, and `i := I1` in a
 `walk i => e` recovers the right face. Paired with `I0`.
 
 #### `PathP`

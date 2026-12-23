@@ -209,6 +209,10 @@ let int64_literal_sites : (string * int * int * int * int, unit) Hashtbl.t =
 (* the digits of every integral literal, as written, by the position where
    it starts: a literal is a double only where it is a Number; at Int64 it
    is the exact integer these digits name, past 2^53 too *)
+(* The reading `p.start` or `p.end` of a path p: the field is an end of the interval, which the
+   checker reads off the type of p. *)
+let path_end_sites : (string * int * int * int * int, unit) Hashtbl.t = Hashtbl.create 32
+
 let exact_int_literals : (string * int * int, string) Hashtbl.t = Hashtbl.create 64
 (* points of FUSED coproducts -> their literal value ("tt" -> true, "ff" ->
    false, "star" -> unit): a fused place's arms never build spines — the

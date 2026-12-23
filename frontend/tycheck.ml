@@ -3490,6 +3490,11 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                   | _ :: rest -> find_field rest
                 in
                 find_field pd.pd_members)
+       | TyId (carrier, _, _) when fld = "start" || fld = "end" ->
+           Hashtbl.replace Surface_ast.path_end_sites (Surface_ast.span_of loc) ();
+           ok carrier
+       | TyId _ -> err loc (Printf.sprintf
+           "a path has two fields, its ends `start` and `end`, and no field %s" fld)
        | other -> err loc
            (Printf.sprintf "field access requires a place; got %s"
               (Tyenv.ty_to_string other)))

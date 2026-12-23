@@ -198,9 +198,10 @@ classical twin:
 | 14 | unary `-` | |
 | 15 | `!` `¬` | |
 | 16 | `~` `~?` | |
+| 17 | `at` | left |
 
 So `a && b == c` groups as `a && (b == c)`, `x & y + 1` as `x & (y + 1)`,
-`x + 1 ↦ f` as `(x + 1) ↦ f`, and `true ↪ merid @ i` as `(true ↪ merid) @ i`.
+`x + 1 ↦ f` as `(x + 1) ↦ f`, and `1 + p at i` as `1 + (p at i)`.
 
 **The three readings of `=>`.** The arrow `=>` is read by what stands before it,
 never by its operands, so the reading is never ambiguous:
@@ -314,7 +315,7 @@ A `place` then takes its world by inference from the project's toml, not from an
 | `place Group { this < Monoid ... }` | ✓ | **A signature above**: a place `this <` an algebra is an algebra, and the models of the heir are a subobject of the models of `Monoid`. The heir reads its operations and its laws. A law of a signature that follows from the laws stated before it is proved there, once, and no model is asked for it; one that does not follow is an axiom, certified on each model |
 | `fun f<T uses Monoid>(xs: List<T>): T` | ✓ | **A parameter that uses a signature**: its instance is a model, an algebra below the signature or a place that `uses algebra` one, and `T.op` and `T.unit` are the model's arrows. `T.commutative` answers whether the model's algebra states that law. A place that is no model is refused (E2001) |
 | `law associative ∀a : A ∀b : A ∀c : A, (a + b) + c = a + (b + c)` | ✓ | A law stated over the carrier: each quantifier carries its type, here the carrier; the comma closes the quantifiers, and the statement reaches the end of the line, with parentheses only to group |
-| `place Cerchio { this > punto  law giro punto = punto }` | ✓ | **A cell**: a law in the body of a place with `this >` is constitutive. The arms are the 0-cells, each law a cell, of the order its ends say; source and target have one type. A cell is an arrow with a name in the house: `x ↦ meridiano` is a path, `x ↦ meridiano @ i` a point on it |
+| `place Cerchio { this > punto  law giro punto = punto }` | ✓ | **A cell**: a law in the body of a place with `this >` is constitutive. The arms are the 0-cells, each law a cell, of the order its ends say; source and target have one type. A cell is an arrow with a name in the house: `x ↦ meridiano` is a path, `(x ↦ meridiano) at i` a point on it |
 | `match s { punto => 42, giro => walk i => 42 }` | ✓ | The eliminator wants a branch for each cell: a path between what it gives at the two ends, decided by the kernel's conversion. `meridiano as a => walk i => ..`, `quot as (a, b, r) => ..` bind the quantifiers and the premise |
 | `law nothing unit + unit = unit` | ✓ | A law with no quantifier: the statement follows its name, to the end of the line |
 | `law retract ∀x : V, value_of(word_of(x)) = x is given` | ✓ | **An axiom**: a law of a place that is not an algebra, about faces the certification cannot read (given ones); it is declared, never certified, and its variables range over every type. A law of an algebra is certified on each model and cannot be given |

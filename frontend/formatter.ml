@@ -134,7 +134,10 @@ and fmt_expr (e : expr) : string =
         (loc.file, loc.start_line, loc.start_col)
   | ELit (l, _) -> lit_str l
   | EVar (x, _) -> x
-  | EField (o, f, _) -> fmt_expr o ^ "." ^ f
+  | EField (o, f, _) ->
+      (match o with
+       | EVar _ | EField _ | EParen _ | ECall _ | EApp _ -> fmt_expr o ^ "." ^ f
+       | _ -> "(" ^ fmt_expr o ^ ")." ^ f)
   | ECall (name, args, l)
     when Hashtbl.mem Surface_ast.arrow_sites (l.file, l.start_line, l.start_col, name) ->
       (* an arrow: application, or injection into an arm *)
@@ -256,9 +259,8 @@ and fmt_expr (e : expr) : string =
       Printf.sprintf "%s(%s)" (fmt_expr head) (String.concat ", " (List.map fmt_expr args))
   | EIn (e, ctx, _) -> fmt_expr e ^ " in " ^ ctx
   | EPathAbs (i, e, _) -> Printf.sprintf "walk %s => %s" i (fmt_expr e)
-  | EPathApp (e, d, _) ->
-      Printf.sprintf "%s @ %s" (fmt_expr e)
-        (match d with DI0 -> "I0" | DI1 -> "I1" | DIVar v -> v)
+  | EPathApp (e, DIVar i, _) -> fmt_expr e ^ " at " ^ i
+  | EPathApp (e, d, _) -> fmt_expr e ^ " @ " ^ (if d = DI0 then "I0" else "I1")
   | EHITConstr (name, args, _) ->
       (match args with
        | [] -> name

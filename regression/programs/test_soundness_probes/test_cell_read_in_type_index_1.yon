@@ -5,6 +5,6 @@ place Entry {
     c <- 6
     q := stay c
     j := concat(p, q)
-    return (j @ I0) * 10 + (j @ I1)
+    return j.start * 10 + j.end
   }
 }

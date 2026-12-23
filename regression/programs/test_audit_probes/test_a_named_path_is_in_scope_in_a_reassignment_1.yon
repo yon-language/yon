@@ -2,6 +2,6 @@ place Entry {}
 fun main: Number {
   p := stay 7
   mut acc := 0
-  acc <- p @ I0
+  acc <- p.start
   return acc
 }

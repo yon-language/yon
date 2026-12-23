@@ -61,8 +61,8 @@ journeys.
 - `p through f` carries the path `p` *through* the function `f`. If
   `p` runs from `a` to `b`, then `p through f` runs from `f a` to `f b`.
 
-These compute. Read a closed path at an endpoint with `@ I0` (its start) or
-`@ I1` (its end), and the algebra collapses to an ordinary value:
+These compute. Read a closed path at an endpoint with `p.start` or
+`p.end`, and the algebra collapses to an ordinary value:
 
 <!-- yon-gate: exit 22 -->
 ```yon
@@ -71,7 +71,7 @@ fun main: Number {
   reversed := back stay 5         //                           = stay 5
   joined   := concat(stay 7, stay 7)    //                     = stay 7
   shadow   := stay 5 through dbl  //                           = stay 10
-  return (reversed @ I0) + (joined @ I0) + (shadow @ I0)   // 5 + 7 + 10 = 22
+  return reversed.start + joined.start + shadow.start   // 5 + 7 + 10 = 22
 }
 ```
 

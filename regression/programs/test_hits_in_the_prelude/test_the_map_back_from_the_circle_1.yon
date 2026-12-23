@@ -1,4 +1,4 @@
 fun from_circle(s: S1): Suspension<Boolean> {
   return match s { base => north,
-    loop => walk i => concat(true ↦ merid, back (false ↦ merid)) @ i }
+    loop => walk i => concat(true ↦ merid, back (false ↦ merid)) at i }
 }
