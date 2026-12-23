@@ -1039,7 +1039,7 @@ let closed_ret (fs : func_sig) : string =
    closure constructor (which stamps a node's tag with the target's index) and the
    __yon_closure_call dispatcher (which routes on that index). Both must read the
    SAME order, so it lives here, once. A target is a lifted lambda
-   (an __arg_lam_inline_N) or a plain user function, arity <= 4, all-f64. *)
+   (an __arg_lam_inline_N), a fun named as a value, or a plain user function, arity <= 4, all-f64. *)
 let closure_target_list (funcs : (string * func_sig) list)
     : (string * func_sig) list =
   let has_pfx p name =
@@ -1068,13 +1068,24 @@ let closure_target_list (funcs : (string * func_sig) list)
     && ok_ty fs.fn_ret_mlir in
   List.filter (fun (name, fs) ->
     name <> "main"
-    && List.length fs.fn_params <= 4
     && not (has_pfx "yon_rt_" name)
     && not (has_pfx "Stream__" name)
     && (if is_lifted_lambda name || Hashtbl.mem Surface_ast.model_arrows name
            || Hashtbl.mem Surface_ast.fun_values name
         then f64_or_section fs
-        else not (has_pfx "__" name) && all_f64 fs)) funcs
+        else not (has_pfx "__" name) && all_f64 fs && List.length fs.fn_params <= 4)) funcs
+
+(* How many of the parameters of [name] are its captures: they travel in the closure. *)
+let captures_of (name : string) (fs : func_sig) : int =
+  match List.assoc_opt name !Desugar.synth_cap_count with
+  | Some m -> min m (List.length fs.fn_params)
+  | None -> 0
+
+(* The arguments the dispatcher passes on: as many as the widest target takes. *)
+let closure_width (funcs : (string * func_sig) list) : int =
+  List.fold_left (fun w (name, fs) ->
+      max w (List.length fs.fn_params - captures_of name fs))
+    4 (closure_target_list funcs)
 
 (* The dense index a closure carries as its tag for [name], or None if [name] is
    not a legal closure target. Same order as closure_target_list, by construction. *)
@@ -2354,7 +2365,7 @@ let rec emit_term (e : emitter)
                         __yon_closure_call. This is the uniform value form. *)
                      emit_closure_node e funcs x []
                  | None ->
-                     (* Not a legal closure target (e.g. arity > 4 or a non-f64
+                     (* Not a legal closure target (a carrier the dispatcher does not read, a non-f64
                         signature): keep the raw function pointer for the paths
                         that still consume one. *)
                      let v = fresh_ssa e in
@@ -5176,7 +5187,7 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
            (* fname is a local CLOSURE handle (an f64): applying it dispatches
               through __yon_closure_call, which reads the tag and the captured
               environment off the node and routes. The caller just passes the
-              handle and the call arguments, padded to the fixed a1..a4 arity. *)
+              handle and the call arguments, padded to the width of the dispatcher. *)
            (* Each argument crosses the all-f64 dispatch boundary: a section (a
               place-typed lambda argument) is an f64 at runtime, so coerce
               it to f64 here; the dispatcher coerces back to the target's real
@@ -5192,19 +5203,20 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
            let arg_ssas = List.map (fun a ->
              let (ssa, ty) = emit_term e env funcs a in
              coerce_to_param e ssa ty "f64") args in
-           let take4 lst =
-             let rec go k = function
-               | [] -> [] | _ when k = 0 -> [] | x :: xs -> x :: go (k - 1) xs
-             in go 4 lst in
-           let base = take4 arg_ssas in
+           let width = closure_width funcs in
+           if List.length arg_ssas > width then
+             failwith (Printf.sprintf
+               "[emit_mlir closure] %s is applied to %d arguments, and no fun of the program takes them."
+               fname (List.length arg_ssas));
            let dummy () =
              let z = fresh_ssa e in
              emit_line e (Printf.sprintf "%s = arith.constant 0.0 : f64" z); z in
-           let padded = base @ List.init (4 - List.length base) (fun _ -> dummy ()) in
+           let padded = arg_ssas @ List.init (width - List.length arg_ssas) (fun _ -> dummy ()) in
            let v = fresh_ssa e in
            emit_line e (Printf.sprintf
-             "%s = func.call @__yon_closure_call(%s, %s) : (f64, f64, f64, f64, f64) -> f64"
-             v v_clo (String.concat ", " padded));
+             "%s = func.call @__yon_closure_call(%s, %s) : (f64, %s) -> f64"
+             v v_clo (String.concat ", " padded)
+             (String.concat ", " (List.map (fun _ -> "f64") padded)));
            (* The dispatch yields f64. If the closure is a section-typed
               lambda (whose binding type is its
               target place), the application yields that same section, so
@@ -6317,7 +6329,7 @@ let emit_main (e : emitter) (funcs : (string * func_sig) list)
   pop_indent e;
   emit_line e "}";
 
-  (* ── __yon_closure_call(func_idx, a1..a4) -> result ───────────────────
+  (* ── __yon_closure_call(clo, a1..an) -> result ───────────────────
    * The closure dispatcher: a DENSE-indexed jump table over every function a
    * closure value can target (a lifted lambda __arg_lam_inline_*, or a plain
    * user function). A closure node carries its target's dense index as its tag;
@@ -6327,14 +6339,14 @@ let emit_main (e : emitter) (funcs : (string * func_sig) list)
    * indexes, it never scans. Always emitted, whether or not a closure call
    * reaches it. *)
   let closure_targets = closure_target_list funcs in
-  let cap_count name =
-    match List.assoc_opt name !Desugar.synth_cap_count with Some m -> m | None -> 0 in
   (* Takes the closure HANDLE (not a bare index): the dispatcher opens the
      envelope. It reads the tag with `label`, and for the matching target reads
      that target's captured values off the node (child projection, the same spine
      an inductive uses) before appending the call arguments a1.. . So the caller
      just passes (handle, call-args); it never needs to know the capture count. *)
-  emit_line e "func.func @__yon_closure_call(%clo: f64, %a1: f64, %a2: f64, %a3: f64, %a4: f64) -> f64 {";
+  emit_line e (Printf.sprintf "func.func @__yon_closure_call(%%clo: f64, %s) -> f64 {"
+    (String.concat ", "
+       (List.init (closure_width funcs) (fun j -> Printf.sprintf "%%a%d: f64" (j + 1)))));
   push_indent e;
   let v_c0 = fresh_ssa e in
   emit_line e (Printf.sprintf "%s = arith.constant 0.0 : f64" v_c0);
@@ -6355,7 +6367,7 @@ let emit_main (e : emitter) (funcs : (string * func_sig) list)
     emit_line e (Printf.sprintf "%s = scf.if %s -> f64 {" res_v cmp_v);
     push_indent e;
     let p = List.length fs.fn_params in
-    let m = let m0 = cap_count name in if m0 > p then p else m0 in
+    let m = captures_of name fs in
     (* read the m captured values off the node: cap_j is the label of the leaf
        at child((child _ 1)^j, 0) *)
     let walker = ref "%clo" in
@@ -6378,7 +6390,7 @@ let emit_main (e : emitter) (funcs : (string * func_sig) list)
     let passed = List.init lam (fun j -> Printf.sprintf "%%a%d" (j + 1)) in
     (* the target's real param types: a lambda may have section params
        (place-typed source/target). Every arg arrives here as f64 (read off the
-       node, or from the a1..a4 slots), so coerce each to its real type, and coerce
+       node, or from the slots of the arguments), so coerce each to its real type, and coerce
        the section-or-f64 return back to f64. coerce_to_param is a no-op on f64. *)
     let real_tys = List.map (fun (_, pt) -> core_ty_to_mlir_simple pt) fs.fn_params in
     let coerced =
