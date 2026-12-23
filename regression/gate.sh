@@ -115,7 +115,11 @@ if [ "$TIER" = "mlir" ]; then
   SHA=$(cd "$ROOT" && git rev-parse --short "$REF^{commit}") || exit 1
   TMP="$ROOT/notes/tmp"; BT="$TMP/base-$SHA"
   if [ ! -x "$BT/frontend/_build/default/yoner_emit_mlir.exe" ]; then
-    rm -rf "$TMP"/base-* "$TMP"/mlir-*; mkdir -p "$BT"
+    # only what this comparison made: a base and the dump of that base
+    for old in "$TMP"/base-*; do
+      [ -d "$old/frontend" ] && rm -rf "$old" "$TMP/mlir-${old##*/base-}"
+    done
+    mkdir -p "$BT"
     (cd "$ROOT" && git archive "$SHA") | tar -x -C "$BT" || exit 1
     (cd "$BT/frontend" && dune build) || { echo "the frontend of $SHA does not build"; exit 1; }
   fi
