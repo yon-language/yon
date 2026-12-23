@@ -203,6 +203,15 @@ def _broken(tmp_path, file, old, new):
     return out, proj
 
 
+def _broken_statement(tmp_path, fun, old, new):
+    # the statement of a theorem is the line of its declaration: the change is found by the name of
+    # the fun, not by how the rest of the line is written
+    line = next(l for l in (META / "kernel" / "Proofs.yon").read_text().split("\n")
+                if l.lstrip().startswith(f"proof fun {fun}("))
+    assert line.count(old) == 1, line
+    return _broken(tmp_path, "Proofs.yon", line, line.replace(old, new))
+
+
 def test_termination_is_refused_with_a_wrong_gap(tmp_path):
     # the theorem depends on the gap it states: a gap one too large does not hold
     _broken(tmp_path, "Proofs.yon", "ifFalse as (u, v) => size(u) ↪ succ,",
@@ -443,7 +452,7 @@ def test_ite_is_not_no_is_not_ite_is_not_yes(tmp_path):
 def test_src_not_yes_does_not_give_src_not_no(tmp_path):
     # the source of a step is never yes; claiming it is never no is refused in the body,
     # which passes the path to ite_is_not_yes
-    out, proj = _broken(tmp_path, "Proofs.yon", "Step.src) = Term.yes): Empty", "Step.src) = Term.no): Empty")
+    out, proj = _broken_statement(tmp_path, "src_not_yes", "= Term.yes)", "= Term.no)")
     assert "Proofs__ite_is_not_yes" in out, out
     line = _line_of((proj / "kernel" / "Proofs.yon").read_text(), "ite_is_not_yes(yes, u, v, p)")
     assert f"[line {line}," in out, out
@@ -452,7 +461,7 @@ def test_src_not_yes_does_not_give_src_not_no(tmp_path):
 def test_src_not_no_does_not_give_src_not_yes(tmp_path):
     # the source of a step is never no; claiming it is never yes is refused in the body,
     # which passes the path to ite_is_not_no
-    out, proj = _broken(tmp_path, "Proofs.yon", "Step.src) = Term.no): Empty", "Step.src) = Term.yes): Empty")
+    out, proj = _broken_statement(tmp_path, "src_not_no", "= Term.no)", "= Term.yes)")
     assert "Proofs__ite_is_not_no" in out, out
     line = _line_of((proj / "kernel" / "Proofs.yon").read_text(), "ite_is_not_no(yes, u, v, p)")
     assert f"[line {line}," in out, out
