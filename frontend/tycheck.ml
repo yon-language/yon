@@ -5917,6 +5917,14 @@ and check_op_call (env : Tyenv.env) (ctx : Reduce.ctx)
        "operation %s.%s requires effect on %s, but the current function does not declare it"
        op.os_place op.os_op_name op.os_place)
 
+(* The right end of a path is read at the carrier its left end gives, so that its literals are
+   admitted there as those of the left end are: an integer at Int64 is the integer its digits
+   name, on both sides. What the two ends must share is judged where the path is used. *)
+and read_right_end (env : Tyenv.env) (ctx : Reduce.ctx) (carrier : ty) (TyTermExpr y : ty_term) : unit =
+  match infer env ctx y with
+  | Ok t -> ignore (admit_int_literal env ctx y t carrier)
+  | Error _ -> ()
+
 (* The carrier of a path in the type of a field, read off its left endpoint once
    the fields it names are read: as the signature of a fun reads it, under the
    binders of the type. *)
@@ -5924,6 +5932,7 @@ and resolve_field_paths (env : Tyenv.env) (ctx : Reduce.ctx) (t : ty) : ty tc_re
   match t with
   | TyId (TyMetaVar s, (TyTermExpr x as tx), ty_r) when s = -424242 ->
       let* c = infer env ctx x in
+      read_right_end env ctx c ty_r;
       ok (TyId (c, tx, ty_r))
   | TyPi (x, a, b) ->
       let* a' = resolve_field_paths env ctx a in
@@ -9743,6 +9752,7 @@ let elaborate_id_sugar (p : program) : program =
               when Tyenv.lookup_place env n <> None || Surface_ast.prim_of_face n <> None ->
                 TyUniverse 0
             | Error _, _ -> TyMetaVar s in
+          read_right_end env ctx carrier ty_r;
           TyId (carrier, tx, ty_r)
       | TyPi (x, a, b) ->
           let a' = resolve_ty env a in

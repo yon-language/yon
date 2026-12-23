@@ -42,7 +42,7 @@ type sym_result =
  * enough for the common case where parameters have standardized names. *)
 let rec expr_equal (a : S.expr) (b : S.expr) : bool =
   match a, b with
-  | S.ELit (la, _), S.ELit (lb, _) -> literal_equal la lb
+  | S.ELit (la, sa), S.ELit (lb, sb) -> literal_equal la lb && same_digits (la, sa) (lb, sb)
   | S.EVar (na, _), S.EVar (nb, _) -> na = nb
   | S.EField (ea, fa, _), S.EField (eb, fb, _) ->
       fa = fb && expr_equal ea eb
@@ -73,6 +73,21 @@ and literal_equal (a : S.literal) (b : S.literal) : bool =
   | S.LitNumber x, S.LitNumber y -> Float.equal x y
   | S.LitString x, S.LitString y -> x = y
   | _ -> a = b
+
+(* Two integer literals are one text when their digits are: a double holds 53 bits, so past 2^53 two
+   integers round to one double, and at Int64 they are two values. A literal the compiler made (a
+   folded sum keeps the place of its left operand) has no digits of its own: its value is all it is. *)
+and same_digits ((la, sa) : S.literal * S.location) ((lb, sb) : S.literal * S.location) : bool =
+  let digits l (s : S.location) = match l with
+    | S.LitNumber v ->
+        (match Hashtbl.find_opt S.exact_int_literals (s.S.file, s.S.start_line, s.S.start_col) with
+         | Some d when float_of_string_opt d = Some v ->
+             Some (match Int64.of_string_opt d with Some n -> Int64.to_string n | None -> d)
+         | _ -> None)
+    | _ -> None in
+  match digits la sa, digits lb sb with
+  | Some da, Some db -> da = db
+  | _ -> true
 
 (* A form the substitution does not model. Passing it through unchanged would
    leave the parameter unsubstituted on both sides of a square, which could

@@ -278,6 +278,31 @@ def test_the_ring_refuses_two_constants_with_one_double(tmp_path, left, right):
     assert _clean_rejection(rc, out, "E2001", "type mismatch: expected Id_Word64"), out
 
 
+@pytest.mark.parametrize("carrier,left,right,proof", [
+    ("Int64", f"a + {_NEXT}", f"a + {_NEXT}", f"a + {_NEXT}"),
+    ("Int64", f"a + {_NEXT}", f"a + {_NEXT}", None),
+    # the constant is an integer at the right end as it is at the left one
+    ("Word64", f"a + {_W % _NEXT}", f"{_W % _NEXT} + a", f"a + {_W % _NEXT}"),
+])
+def test_a_statement_past_2_53_is_proved(tmp_path, carrier, left, right, proof):
+    rc, out = _statement(tmp_path, carrier, left, right, f"stay ({proof})" if proof else "clear")
+    assert rc == 0, out
+
+
+@pytest.mark.parametrize("carrier,left,right,proof", [
+    ("Int64", f"a + {_NEXT}", f"a + {_BIG}", f"a + {_NEXT}"),
+    ("Int64", f"a + {_BIG}", f"a + {_NEXT}", f"a + {_BIG}"),
+    ("Int64", f"a + {_BIG}", f"a + {_NEXT}", None),
+    ("Int64", f"Int64.abs({_BIG})", f"Int64.abs({_NEXT})", f"Int64.abs({_BIG})"),
+    ("Word64", _W % _BIG, _W % _NEXT, _W % _BIG),
+    ("Word64", f"a * {_W % _NEXT}", f"a * {_W % _BIG}", f"a * {_W % _NEXT}"),
+])
+def test_two_integers_with_one_double_are_two_ends(tmp_path, carrier, left, right, proof):
+    """Past 2^53 two integers round to one double: a statement compares their digits."""
+    rc, out = _statement(tmp_path, carrier, left, right, f"stay ({proof})" if proof else "clear")
+    assert _clean_rejection(rc, out, "E2001", f"type mismatch: expected Id_{carrier}"), out
+
+
 @pytest.mark.xfail(strict=True, reason="a literal past Int64.MAX is refused because it "
                    "does not fit an Int64, and the refusal names it (today it falls back "
                    "to a Number and the refusal is a type mismatch)")

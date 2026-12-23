@@ -128,6 +128,10 @@ MUTANTS = [
       "if String.length name > 6 && String.sub name 0 6 = \"__i64_\" "
       "then Option.map Int64.of_float (float_of_string_opt (String.sub name 6 (String.length name - 6))) "
       "else None", "a constant of the ring read through a double"),
+    O("same_digits", "frontend/naturality_symcheck.ml", "Naturality_symcheck.same_digits",
+      r"^and same_digits ", "true", "two literals are one when their doubles are"),
+    O("read_right_end", "frontend/tycheck.ml", "Tycheck.read_right_end",
+      r"^and read_right_end ", "()", "the literals of the right end stay doubles"),
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),
