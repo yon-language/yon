@@ -82,7 +82,7 @@ word	prop	declaration
 word	pull	word
 word	push	word
 word	reduction	declaration
-word	refl	hott
+word	stay	hott
 word	return	control
 word	scope	control
 word	Sigma	type

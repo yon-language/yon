@@ -315,6 +315,7 @@
 %token PLUSPLUS          /* refused: a concatenation is concat(p, q) */
 %token LRARROW           /* f <=> g = equivalence */
 %token MATCH_KW          /* match x { ctor => .. } = hit_elim with synthesized motive */
+%token STAY                          /* `stay a`: the trivial path on a value */
 %token SAME CLEAR        /* `Same(X, Y)` = Id(A,X,Y) (A inferred); `clear` = the surface refl */
 %token INDUCT            /* `induct(d, p)` = ind_path(0, d, p): J with the operational placeholder motive */
 /* heyt_int<N> type keyword. */
@@ -333,14 +334,8 @@
 
 %token EOF
 
-/* ─── Precedence ───────────────────────────────────────────────────── */
-/* The grammar is read by levels, and no precedence decides a choice of it but one, at the end of
-   a construct that may end with an optional part, where a statement (or a member) that has no
-   terminator meets the next one; continuing wins:
-     - `clear e` is reflexivity on e: a bare `clear` closes only when no atom follows.
-   regression/test_grammar_guard.py holds it and the form that removes it. */
-%nonassoc CLAUSE_END
-%nonassoc IDENT QIDENT VIEW REDUCTION PRODUCE MOVE MORPH_KW FUNCTOR FUN DOTARROW
+/* No precedence decides a choice of the grammar: it is read by its levels alone.
+   regression/test_grammar_guard.py holds it. */
 
 /* ─── Start symbol ──────────────────────────────────────────────────── */
 
@@ -1933,7 +1928,7 @@ prefixed_atom(operand):
      result(x) = h2(h1(x)). *)
   | COMPOSE h1 = expr_atom WITH h2 = operand
     { EComposeWith (h1, h2, mk_loc $startpos $endpos) }
-  | CLEAR e = operand
+  | STAY e = operand
     { ERefl (e, mk_loc $startpos $endpos) }
   (* back p = inv(p) *)
   | BACK e = operand
@@ -1995,18 +1990,12 @@ other_atom:
     { ELit (LitHeytAbsent, mk_loc $startpos $endpos) }
   | UNKNOWN
     { ELit (LitHeytUnknown, mk_loc $startpos $endpos) }
-  | REFL LPAREN e = expr RPAREN
-    { ERefl (e, mk_loc $startpos $endpos) }
-  (* `clear` — THE surface spelling of reflexivity (refl stays the KERNEL
-     form). Two shapes, one keyword:
-       clear e   = refl(e)                       (was: stay e / refl(e))
-       clear     = refl(inferred endpoint)       (was: plainly)
-     The bare form's endpoint is filled by Tycheck.elaborate_id_sugar from
-     the enclosing function's return-type Id; here it is a sentinel var.
-     After CLEAR, a token that can start an atom continues it (greedy, as
-     every prefix metonym): the bare form closes only when no atom follows
-     (CLAUSE_END, see the precedence block). *)
-  | CLEAR %prec CLAUSE_END
+  | REFL
+    { form_gone "`refl` is not a word of Yon: the trivial path on a value is stay a, and a proof that closes by computation is clear" }
+  (* `clear`: the proof that closes by computation. Its endpoint is filled by
+     Tycheck.elaborate_id_sugar from the path the enclosing fun returns; here it is a
+     sentinel var. *)
+  | CLEAR
     { ERefl (EVar ("__plainly__", mk_loc $startpos $endpos), mk_loc $startpos $endpos) }
   | PAIR LPAREN a = expr COMMA b = expr RPAREN
     { EPair (a, b, mk_loc $startpos $endpos) }

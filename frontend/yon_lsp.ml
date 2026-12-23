@@ -35,8 +35,10 @@ let parse_source (source : string)
       Error { d_line = line; d_col = col;
               d_end_line = line; d_end_col = col + 1;
               d_severity = 1;
-              d_msg = "Syntax error";
-              d_code = Some (Error_codes.id Error_codes.Parse_syntax) }
+              d_msg = Option.value (Lexer.form_gone_at_error ()) ~default:"Syntax error";
+              d_code = Some (Error_codes.id
+                (if Lexer.form_gone_at_error () = None then Error_codes.Parse_syntax
+                 else Error_codes.Form_gone)) }
   | Error_codes.Refused (code, msg) ->
       let p = lexbuf.Lexing.lex_curr_p in
       let line = p.Lexing.pos_lnum - 1 in

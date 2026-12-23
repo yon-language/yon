@@ -1,7 +1,7 @@
 place Entry {
   fun main: Number {
     mut c := 5
-    p := clear c
+    p := stay c
     c <- 6
     return p @ I0
   }

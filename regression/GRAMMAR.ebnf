@@ -568,7 +568,7 @@ other_atom ::= prefixed_atom_1
              | PRESENT
              | ABSENT
              | UNKNOWN
-             | REFL LPAREN expr RPAREN
+             | REFL
              | CLEAR
              | PAIR LPAREN expr COMMA expr RPAREN
              | LPAREN expr COMMA expr (COMMA expr)* RPAREN
@@ -648,7 +648,7 @@ operand_5 ::= at_expr
             | open_in_operator
 
 prefixed_atom_1 ::= COMPOSE expr_atom WITH other_atom
-                  | CLEAR other_atom
+                  | STAY other_atom
                   | BACK other_atom
                   | CARRY expr_atom ALONG other_atom
 
@@ -674,7 +674,7 @@ operand_12 ::= unary_expr
              | open_in_operator
 
 prefixed_atom_0 ::= COMPOSE expr_atom WITH name_ending
-                  | CLEAR name_ending
+                  | STAY name_ending
                   | BACK name_ending
                   | CARRY expr_atom ALONG name_ending
 

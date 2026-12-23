@@ -92,9 +92,9 @@ def test_a_drop_before_a_group_that_does_not_reach_the_space_is_legal(tmp_path):
 
 
 def _concats(n):
-    e = "refl(4)"
+    e = "stay 4"
     for _ in range(n):
-        e = f"concat({e}, refl(4))"
+        e = f"concat({e}, stay 4)"
     return "place Entry {\n  fun j: 4 = 4 { return " + e + " }\n  fun main: Number { q := j  return q @ I0 }\n}\n"
 
 

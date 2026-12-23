@@ -133,7 +133,7 @@ TOKEN	TYPE_KW
 TOKEN	PI
 TOKEN	SIGMA
 TOKEN	ID	refused=by every production of parser.mly
-TOKEN	REFL
+TOKEN	REFL	refused=by every production of parser.mly
 TOKEN	PAIR
 TOKEN	FST
 TOKEN	SND
@@ -158,6 +158,7 @@ TOKEN	THROUGH
 TOKEN	PLUSPLUS	refused=by every production of parser.mly
 TOKEN	LRARROW
 TOKEN	MATCH_KW
+TOKEN	STAY
 TOKEN	SAME	refused=by every production of parser.mly
 TOKEN	CLEAR
 TOKEN	INDUCT
@@ -190,7 +191,6 @@ TOKEN	RBRACE
 TOKEN	EOF
 
 # Precedence names (parser.mly %left/%right/%nonassoc, not tokens: no case gives them)
-PRECEDENCE	CLAUSE_END
 
 # Keywords (keyword_table: a name the identifier case reads is looked up here)
 KEYWORD	import	IMPORT
@@ -273,6 +273,7 @@ KEYWORD	where	WHERE
 KEYWORD	as	AS
 KEYWORD	Same	SAME	refused=by every production of parser.mly
 KEYWORD	clear	CLEAR
+KEYWORD	stay	STAY
 KEYWORD	induct	INDUCT
 KEYWORD	maps	MAPS	refused=by every production of parser.mly
 KEYWORD	converts	CONVERTS	refused=by every production of parser.mly
@@ -288,7 +289,7 @@ KEYWORD	Type	TYPE_KW
 KEYWORD	Pi	PI
 KEYWORD	Sigma	SIGMA
 KEYWORD	Id	ID	refused=by every production of parser.mly
-KEYWORD	refl	REFL
+KEYWORD	refl	REFL	refused=by every production of parser.mly
 KEYWORD	pair	PAIR
 KEYWORD	fst	FST
 KEYWORD	snd	SND
@@ -423,6 +424,7 @@ STATE	token: previous_previous	EOF
 STATE	token: previous_line	0
 STATE	token: held	[]
 STATE	token: lexed_to	Lexing.dummy_pos
+STATE	token: after_clear	None
 
 # Context: each case that can give more than one token, or reads or writes a state, by the
 # name of its rule and its pattern, with its code; then the wrapper `token`, by function
@@ -449,9 +451,9 @@ CONTEXT	token.finish	on=PI | SIGMA	writes=binder	code=binder := Some 0
 CONTEXT	token.finish	when !binder <> None	on=LPAREN | LT	reads=binder	writes=binder	code=binder := Option.map succ !binder
 CONTEXT	token.finish	when !binder <> None	on=RPAREN | GT	reads=binder	writes=binder	code=binder := Option.map pred !binder
 CONTEXT	token.finish	when !binder = Some 0	on=COMMA	reads=binder	writes=type_follows | binder	code=binder := None; type_follows := true
-CONTEXT	token.finish	on=every token	writes=previous | previous_previous | previous_line	code=previous_previous := !previous; previous := t; previous_line := line
+CONTEXT	token.finish	on=every token	writes=previous | previous_previous | previous_line | after_clear	code=previous_previous := !previous; (match t with | CLEAR -> after_clear := Some line | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN when !previous = CLEAR && line = !previous_line -> () | _ when !previous = CLEAR -> after_clear := None | _ -> ()); previous := t; previous_line := line
 CONTEXT	token	when (match tok, !previous with IDENT _, LAW -> true | _ -> false)	gives=the token read, through finish	reads=previous | the token read	writes=statement
-CONTEXT	token	when !previous_previous = LAW && line = !previous_line && (match tok with | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN | CLEAR -> true | _ -> false)	gives=LAW_STATEMENT	reads=previous_previous | previous_line | the line of the token | the token read	writes=previous | previous_previous	does=gives the token read back, for the next call
+CONTEXT	token	when !previous_previous = LAW && line = !previous_line && (match tok with | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN | STAY -> true | _ -> false)	gives=LAW_STATEMENT	reads=previous_previous | previous_line | the line of the token | the token read	writes=previous | previous_previous	does=gives the token read back, for the next call
 CONTEXT	token	when tok = GT && !previous = THIS	reads=previous | the token read	writes=in_clause
 CONTEXT	token	when not !in_clause	gives=the token read, through finish	reads=in_clause	writes=in_clause
 CONTEXT	token, inside the clause `this >`	when COLON_U	gives=the token read, through finish
@@ -461,7 +463,7 @@ CONTEXT	token, inside the clause `this >`	when IDENT _ | BOOL_LIT _ | LT | GT | 
 CONTEXT	token, inside the clause `this >`	when _	gives=ARMS_END	writes=in_clause | previous	does=gives the token read back, for the next call
 CONTEXT	function lex_one	code=if !lexed_to != Lexing.dummy_pos then lexbuf.Lexing.lex_curr_p <- !lexed_to; let t = raw_token lexbuf in lexed_to := lexbuf.Lexing.lex_curr_p; { t; start_p = lexbuf.Lexing.lex_start_p; curr_p = lexbuf.Lexing.lex_curr_p }
 CONTEXT	function path_ahead	code=let at i = match List.nth_opt !held i with | Some p -> p | None -> let p = lex_one lexbuf in held := !held @ [p]; p in let rec scan i depth opening met = let p = at i in if p.start_p.Lexing.pos_lnum > line then false else match p.t with | PI | SIGMA when i = 0 -> false | EQ when depth = 0 -> true | EQ when opening && depth = 1 -> scan (i + 1) depth opening true | LPAREN -> scan (i + 1) (depth + 1) (i = 0 || opening) met | RPAREN when opening && depth = 1 && met -> (at (i + 1)).t = AMPAMPQ | RPAREN -> depth > 0 && scan (i + 1) (depth - 1) (opening && depth > 1) met | EOF -> false | LBRACE | RBRACE | COMMA | COLONEQ | WHERE | FORALL | EXISTS when depth = 0 -> false | _ -> scan (i + 1) depth opening met in scan 0 0 false false
-CONTEXT	function token	code=(match !owner with | Some l when l == lexbuf -> () | _ -> owner := Some lexbuf; in_clause := false; type_follows := false; binder := None; type_body := false; previous := EOF; previous_previous := EOF; held := []; lexed_to := Lexing.dummy_pos); let virtual_token v = previous_previous := !previous; previous := v; v in if !type_follows && (type_follows := false; path_ahead lexbuf !previous_line) then virtual_token PATH_TYPE else begin let p = match !held with | p :: rest -> held := rest; p | [] -> lex_one lexbuf in lexbuf.Lexing.lex_start_p <- p.start_p; lexbuf.Lexing.lex_curr_p <- p.curr_p; let tok = p.t in let line = p.start_p.Lexing.pos_lnum in let put_back () = held := p :: !held in let finish t = (match t with | COLON | WHERE -> type_follows := true | LBRACE when !previous = TYPE_KW && !previous_previous = COLON -> type_body := true | RETURN when !type_body -> type_body := false; type_follows := true | RBRACE -> type_body := false | PI | SIGMA -> binder := Some 0 | LPAREN | LT when !binder <> None -> binder := Option.map succ !binder | RPAREN | GT when !binder <> None -> binder := Option.map pred !binder | COMMA when !binder = Some 0 -> binder := None; type_follows := true | _ -> ()); previous_previous := !previous; previous := t; previous_line := line; t in if (match tok, !previous with IDENT _, LAW -> true | _ -> false) then begin statement := Line 0; finish tok end else if !previous_previous = LAW && line = !previous_line && (match tok with | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN | CLEAR -> true | _ -> false) then begin put_back (); previous_previous := EOF; previous := LAW_STATEMENT; LAW_STATEMENT end else if not !in_clause then begin if tok = GT && !previous = THIS then in_clause := true; finish tok end else match tok with | COLON_U -> finish tok | _ when !previous = COLON_U || (!previous = GT && !previous_previous = THIS && line > !previous_line) -> finish tok | _ when line > !previous_line -> in_clause := false; put_back (); previous := ARMS_END; ARMS_END | IDENT _ | BOOL_LIT _ | LT | GT | COMMA | LPAREN | RPAREN | ARROW | IN | COLON | EQ -> finish tok | _ -> in_clause := false; put_back (); previous := ARMS_END; ARMS_END end
+CONTEXT	function token	code=(match !owner with | Some l when l == lexbuf -> () | _ -> owner := Some lexbuf; in_clause := false; type_follows := false; binder := None; type_body := false; previous := EOF; previous_previous := EOF; after_clear := None; held := []; lexed_to := Lexing.dummy_pos); let virtual_token v = previous_previous := !previous; previous := v; v in if !type_follows && (type_follows := false; path_ahead lexbuf !previous_line) then virtual_token PATH_TYPE else begin let p = match !held with | p :: rest -> held := rest; p | [] -> lex_one lexbuf in lexbuf.Lexing.lex_start_p <- p.start_p; lexbuf.Lexing.lex_curr_p <- p.curr_p; let tok = p.t in let line = p.start_p.Lexing.pos_lnum in let put_back () = held := p :: !held in let finish t = (match t with | COLON | WHERE -> type_follows := true | LBRACE when !previous = TYPE_KW && !previous_previous = COLON -> type_body := true | RETURN when !type_body -> type_body := false; type_follows := true | RBRACE -> type_body := false | PI | SIGMA -> binder := Some 0 | LPAREN | LT when !binder <> None -> binder := Option.map succ !binder | RPAREN | GT when !binder <> None -> binder := Option.map pred !binder | COMMA when !binder = Some 0 -> binder := None; type_follows := true | _ -> ()); previous_previous := !previous; (match t with | CLEAR -> after_clear := Some line | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN when !previous = CLEAR && line = !previous_line -> () | _ when !previous = CLEAR -> after_clear := None | _ -> ()); previous := t; previous_line := line; t in if (match tok, !previous with IDENT _, LAW -> true | _ -> false) then begin statement := Line 0; finish tok end else if !previous_previous = LAW && line = !previous_line && (match tok with | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN | STAY -> true | _ -> false) then begin put_back (); previous_previous := EOF; previous := LAW_STATEMENT; LAW_STATEMENT end else if not !in_clause then begin if tok = GT && !previous = THIS then in_clause := true; finish tok end else match tok with | COLON_U -> finish tok | _ when !previous = COLON_U || (!previous = GT && !previous_previous = THIS && line > !previous_line) -> finish tok | _ when line > !previous_line -> in_clause := false; put_back (); previous := ARMS_END; ARMS_END | IDENT _ | BOOL_LIT _ | LT | GT | COMMA | LPAREN | RPAREN | ARROW | IN | COLON | EQ -> finish tok | _ -> in_clause := false; put_back (); previous := ARMS_END; ARMS_END end
 
 # Refused by the lexer (a case that raises Lexer_error)
 REFUSED	raw_token "&&?"	&&? -> ∧

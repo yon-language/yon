@@ -1,6 +1,6 @@
 place Entry {}
 fun main: Number {
-  p := clear 7
+  p := stay 7
   mut acc := p @ I0
   return acc
 }

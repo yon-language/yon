@@ -1,4 +1,4 @@
 place Entry {
-  fun off(x: Number): x + 1 = x { return clear x }
+  fun off(x: Number): x + 1 = x { return stay x }
   fun main: Number { return 0 }
 }

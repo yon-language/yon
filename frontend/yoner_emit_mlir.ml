@@ -285,8 +285,10 @@ let main () =
       with
       | Parser.Error ->
           let p = lexbuf.lex_curr_p in
-          Printf.eprintf "%s\n" (Error_codes.to_cli (Error_codes.make Error_codes.Parse_syntax
-            (Printf.sprintf "%s:%d:%d" p.pos_fname p.pos_lnum (p.pos_cnum - p.pos_bol))));
+          let at = Printf.sprintf "%s:%d:%d" p.pos_fname p.pos_lnum (p.pos_cnum - p.pos_bol) in
+          Printf.eprintf "%s\n" (Error_codes.to_cli (match Lexer.form_gone_at_error () with
+            | Some msg -> Error_codes.make Error_codes.Form_gone (at ^ ": " ^ msg)
+            | None -> Error_codes.make Error_codes.Parse_syntax at));
           exit 2
       | Error_codes.Refused (code, msg) ->
           Printf.eprintf "%s\n" (Error_codes.to_cli (Error_codes.make code

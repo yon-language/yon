@@ -176,12 +176,11 @@
       (* the names an arm binds, `Cons as (k, t) =>` *)
       "as", AS;
 
-      (* Id-proposition sugar (desugar to Id / refl; no new kernel semantics):
-         `Same(X, Y)` in type position is Id(A, X, Y) with A inferred from the
-         endpoints; bare `clear` in a body is reflexivity of the endpoint. Keyword-first
-         by grammar necessity (see parser.mly design note). *)
+      (* The trivial path: `stay a` is the one on a value, and `clear` closes a proof whose two
+         sides compute to the same value. `Same` is the old type of a path, refused. *)
       "Same", SAME;
       "clear", CLEAR;
+      "stay", STAY;
       (* NOTE: no `first`/`second` keywords — they collide with pervasive
          identifiers (the Generics chapter's `fun first<A,B>`, many examples).
          The Sigma projections stay `fst`/`snd` at the surface. *)
@@ -529,13 +528,24 @@ and string_lit buf = parse
         | _ -> scan (i + 1) depth opening met in
     scan 0 0 false false
 
+  (* The line of a `clear` that is followed there by a value: `clear` alone is a proof, so where
+     the text does not parse after it, the argument is why. *)
+  let after_clear : int option ref = ref None
+
+  (* What a form that is gone says of a text that does not parse. *)
+  let form_gone_at_error () : string option =
+    match !after_clear with
+    | Some l when !previous <> CLEAR && (l = !previous_line || l + 1 = !previous_line) ->
+        Some "`clear` takes no argument: the trivial path on a value is stay a, and clear alone closes a proof by computation"
+    | _ -> None
+
   let token (lexbuf : Lexing.lexbuf) : Parser.token =
     (match !owner with
      | Some l when l == lexbuf -> ()
      | _ ->
          owner := Some lexbuf;
          in_clause := false; type_follows := false; binder := None; type_body := false;
-         previous := EOF; previous_previous := EOF;
+         previous := EOF; previous_previous := EOF; after_clear := None;
          held := []; lexed_to := Lexing.dummy_pos);
     let virtual_token v =
       previous_previous := !previous;
@@ -568,6 +578,12 @@ and string_lit buf = parse
          | COMMA when !binder = Some 0 -> binder := None; type_follows := true
          | _ -> ());
         previous_previous := !previous;
+        (match t with
+         | CLEAR -> after_clear := Some line
+         | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN
+           when !previous = CLEAR && line = !previous_line -> ()
+         | _ when !previous = CLEAR -> after_clear := None
+         | _ -> ());
         previous := t; previous_line := line; t in
       if (match tok, !previous with IDENT _, LAW -> true | _ -> false) then begin
         statement := Line 0;
@@ -576,7 +592,7 @@ and string_lit buf = parse
       if !previous_previous = LAW
          && line = !previous_line
          && (match tok with
-             | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN | CLEAR -> true
+             | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN | STAY -> true
              | _ -> false) then begin
         put_back ();
         previous_previous := EOF;

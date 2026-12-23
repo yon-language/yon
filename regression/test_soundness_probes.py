@@ -1157,7 +1157,7 @@ def test_mutual_sync_rpc_flagged(tmp_path):
 # --- purity of dependent-type indices ------------------------------------------
 
 def test_cell_read_in_type_index(tmp_path):
-    """A type index is pure: `clear c` reads the variable c, which a write changes in between, so
+    """A type index is pure: `stay c` reads the variable c, which a write changes in between, so
     it is no index; refused where it is made, by the code of the registry (E2021)."""
     entry = program("test_soundness_probes/test_cell_read_in_type_index_1.yon")
     rc, out = _compile(_project(tmp_path, entry), tmp_path / "out")

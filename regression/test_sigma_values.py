@@ -202,7 +202,7 @@ def test_two_arguments_of_one_type_parameter_are_both_pairs(tmp_path):
 def test_a_sigma_over_a_conjunction_of_paths_runs(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_sigma_over_a_conjunction_of_paths_runs_1.yon"),
-                 "return value(42, pair(42, pair(refl(42), refl(42))))") == 42
+                 "return value(42, pair(42, pair(stay 42, stay 42)))") == 42
 
 
 SUB = "{ a : Number where Πx : Number, Πy : Number, x = y }"

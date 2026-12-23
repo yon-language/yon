@@ -120,13 +120,13 @@ let rec gen_expr d =
    univalence, and the HIT recursor. Some type-check, some don't; the fuzzer only
    demands they never CRASH the frontend. *)
 and gen_cubical d =
-  if d <= 0 then Printf.sprintf "clear %s" (num ())
+  if d <= 0 then Printf.sprintf "stay %s" (num ())
   else match Random.int 8 with
-    | 0 -> Printf.sprintf "clear %s" (num ())
+    | 0 -> Printf.sprintf "stay %s" (num ())
     | 1 -> Printf.sprintf "back (%s)" (gen_cubical (d-1))
     | 2 -> Printf.sprintf "(%s ++ %s)" (gen_cubical (d-1)) (gen_cubical (d-1))
     | 3 -> Printf.sprintf "(%s through %s)" (gen_cubical (d-1)) cubfn_pool.(Random.int 3)
-    | 4 -> Printf.sprintf "refl(%s)" (num ())
+    | 4 -> Printf.sprintf "stay %s" (num ())
     | 5 -> Printf.sprintf "(%s @ I0)" (gen_cubical (d-1))
     | 6 -> Printf.sprintf "transport((%s <=> %s), %s)"
              cubfn_pool.(Random.int 3) cubfn_pool.(Random.int 3) (num ())
@@ -166,8 +166,8 @@ let seeds = [|
   "fun main: Number {\n  g := HashSet.add(HashSet.empty(0), 1445)\n  return HashSet.size(g)\n}";
   (* metonymic / cubical / generics seeds — near the new-syntax manifold *)
   "fun succ(n: Number): Number { return n + 1 }\nfun pred(n: Number): Number { return n - 1 }\nfun main: Number {\n  b := succ <=> pred\n  return 10 \xe2\x86\xa6 b\n}";
-  "fun main: Number {\n  p := back (clear 5)\n  return p @ I0\n}";
-  "fun dbl(n: Number): Number { return n + n }\nfun main: Number {\n  mut s := clear 7 ++ (clear 5 through dbl)\n  return s @ I0\n}";
+  "fun main: Number {\n  p := back (stay 5)\n  return p @ I0\n}";
+  "fun dbl(n: Number): Number { return n + n }\nfun main: Number {\n  mut s := stay 7 ++ (stay 5 through dbl)\n  return s @ I0\n}";
   "fun main: Number {\n  return match S1.base { base => 42, loop => walk i => 42 }\n}";
   "fun identity<T>(x: T): T { return x }\nfun main: Number { return identity(7) }";
   "fun unwrap(b: Box<number>): Number { return b.value }\nfun main: Number { return 0 }";

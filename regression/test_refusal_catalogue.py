@@ -45,7 +45,7 @@ def test_a_refusal_proof_without_entry_is_a_problem(cat):
 
 
 def test_an_entry_without_proof_is_a_problem(cat):
-    e = next(e for e in cat.ENTRIES if "draft" in e)
+    e = next(e for e in cat.ENTRIES if "draft" in e and not e["proofs"] and not e.get("waits"))
     del e["draft"]
     problems = cat.check_proofs(cat.error_codes())
     assert any(e["id"] in p and "no proof" in p for p in problems), problems

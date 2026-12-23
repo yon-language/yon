@@ -149,8 +149,8 @@ functions, a function has one type.
 | *capture by value* | ✓ | A `reduction` lambda, like a `fun` lambda, may mention enclosing locals; they are captured by value. A **cell** (a local declared `mut`) cannot leave its call: returning, storing or sending an arrow that mentions one is a compile-time error (chapter 7) |
 | `f(args) in S` | ✓ | Call in a Space context (`apply_move ... in S`, morph dispatch) |
 | `P ⟨ field value ⟩` | ✓ | The mediatrice: the value of the place its fields give, **no `=`** between field and value; it makes nothing, two values with the same fields are the same value. (`new` and `verify` are retired, and a law-verified place is indicated like any other) |
-| [`clear(t)`](/book/keywords#clear), `pair(a,b)`, `fst(p)`, `snd(p)` | ✓ | HoTT introduction forms. `clear` is the reflexivity proof: the path that needs no argument, because the two ends are definitionally the same |
-| [`induct(d, p)`](/book/keywords#induct) | ✓ | Path induction: computes `d(a)` when `p` is [`clear`](/book/keywords#clear) in evidence at the call site; a J stuck on a non-reflexive path is rejected at compile time (the runtime never decides path equality) |
+| [`stay a`](/book/keywords#stay), [`clear`](/book/keywords#clear), `pair(a,b)`, `fst(p)`, `snd(p)` | ✓ | HoTT introduction forms. `stay a` is the trivial path on `a`; `clear` is the proof that closes by computation, because the two ends are definitionally the same |
+| [`induct(d, p)`](/book/keywords#induct) | ✓ | Path induction: computes `d(a)` when `p` is [`stay a`](/book/keywords#stay) in evidence at the call site; a J stuck on a non-reflexive path is rejected at compile time (the runtime never decides path equality) |
 | [`walk i => e`](/book/keywords#walk) | ✓ | Path abstraction over a dimension `i`; the face system for the compositions is written `i = I0 => walk j => e` / `i = I1 => walk j => e` |
 | `f <=> g`, `f <=> g by eta, eps` | ✓ | **An equivalence** between the types of `f`, a two-way bridge: `f` forth, `g` back. Without `by` its two laws, `g(f(a)) = a` and `f(g(b)) = b`, close by computation; with `by` they are two funs of proof, `eta` and `eps`, checked against those statements. `undo(e)` is the equivalence read the other way |
 | `x ↦ e` (e an equivalence) | ✓ | **The transport**: the application of the equivalence to `x`. The type of `x` says the way: from the source of `e` forth, from its target back; on an equivalence `A ≃ A` it runs forth, and back is `x ↦ u` with `u := undo(e)` |
@@ -585,6 +585,7 @@ Every keyword, alphabetically, each linked to its entry in
 [`snd`](/book/keywords#snd) ·
 [`space`](/book/keywords#space) ·
 [`spawn`](/book/keywords#spawn) ·
+[`stay`](/book/keywords#stay) ·
 [`stream`](/book/keywords#stream) ·
 [`then`](/book/keywords#then) ·
 [`this`](/book/keywords#this) ·

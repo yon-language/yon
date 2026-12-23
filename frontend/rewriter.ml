@@ -153,6 +153,25 @@ let rules : rule list = [
           if String.contains g '\n' || String.contains g '/' then tx.source a ^ g ^ tx.source b
           else tx.source a ^ " " ^ binop_symbol op ^ " " ^ tx.source b
       | e -> tx.source e) };
+  (* the trivial path on a value, in its one spelling *)
+  { name = "stay";
+    select = (function
+      | S.ERefl (S.EVar ("__plainly__", _), _) -> false
+      (* a path the parser made up, for the laws of `f <=> g`, has no text of its own *)
+      | S.ERefl (a, l) -> loc_of_expr a <> l
+      | _ -> false);
+    transform = (fun e -> e);
+    print = (fun tx -> function
+      | S.ERefl (a, _) ->
+          let t = tx.source a in
+          let called = match a with
+            | S.ECall (f, _, _) -> String.length t > String.length f && String.sub t 0 (String.length f) = f
+            | _ -> false in
+          (match a with
+           | S.EVar _ | S.ELit _ | S.EParen _ | S.EField _ -> "stay " ^ t
+           | _ when called || t.[0] = '(' -> "stay " ^ t
+           | _ -> "stay (" ^ t ^ ")")
+      | e -> tx.source e) };
   (* a rule that says it keeps the tree and swaps the operands: it exists to prove that the oracle
      refuses a rewrite that is another program *)
   { name = "test-swap-operands";

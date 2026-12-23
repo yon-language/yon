@@ -223,10 +223,10 @@ and fmt_expr (e : expr) : string =
       Printf.sprintf "new %s in %s { %s }" place space assigns
   | ERefl (EVar ("__plainly__", _), _) -> "clear"  (* bare clear: inferred endpoint *)
   | ERefl (e, _) ->
-      (* `clear` binds an ATOM: parenthesize anything that is not one. *)
+      (* `stay` binds an ATOM: parenthesize anything that is not one. *)
       (match e with
-       | EVar _ | ELit _ | EParen _ -> "clear " ^ fmt_expr e
-       | _ -> "clear (" ^ fmt_expr e ^ ")")
+       | EVar _ | ELit _ | EParen _ -> "stay " ^ fmt_expr e
+       | _ -> "stay (" ^ fmt_expr e ^ ")")
   | EPair (a, b, _) -> Printf.sprintf "pair(%s, %s)" (fmt_expr a) (fmt_expr b)
   | EFst (e, _) -> "fst(" ^ fmt_expr e ^ ")"
   | ESnd (e, _) -> "snd(" ^ fmt_expr e ^ ")"

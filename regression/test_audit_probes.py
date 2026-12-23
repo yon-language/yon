@@ -80,20 +80,20 @@ def _verdict(ok: bool, msg: str):
 # --- identity types ------------------------------------------------------------
 
 def test_reflexivity_does_not_inhabit_a_false_identity(tmp_path):
-    """refl(0) has type 0 = 0; the checker refuses it at 0 = 1."""
+    """stay 0 has type 0 = 0; the checker refuses it at 0 = 1."""
     entry = (program("test_audit_probes/test_reflexivity_does_not_inhabit_a_false_identity_1.yon"))
     rc, out = _compile(_project(tmp_path, entry), tmp_path / "out")
     assert _clean_rejection(rc, out, 'E2001', 'type mismatch: expected Id_Number'), out
 
 
 # A path is an identity between two given endpoints; a path whose endpoints the
-# checker does not know cannot stand for every identity. Passing refl(0) through
+# checker does not know cannot stand for every identity. Passing stay 0 through
 # a `Path` parameter must not let it come back typed 0 = 1.
 _LAUNDER = {
     "kernel": (program("test_audit_probes/module_1.yon"),
-               "launder(refl(0))"),
+               "launder(stay 0)"),
     "surface": (program("test_audit_probes/module_2.yon"),
-                "launder(clear 0)"),
+                "launder(stay 0)"),
 }
 
 
@@ -1173,7 +1173,7 @@ def test_a_stream_may_carry_4294967294(tmp_path):
 def test_a_named_path_is_in_scope_in_a_reassignment(tmp_path):
     src = (program("test_audit_probes/test_a_named_path_is_in_scope_in_a_reassignment_1.yon"))
     v = _value_desugar(tmp_path, src)
-    _verdict(v == 7, f"clear 7 read at I0 is 7, got {v}")
+    _verdict(v == 7, f"stay 7 read at I0 is 7, got {v}")
 
 
 def test_a_named_sum_value_is_in_scope_in_a_reassignment(tmp_path):
@@ -1237,8 +1237,8 @@ _BOOL_BIT_kernel = (
     "place Entry {\n"
     "fun b2bit(b: Bool): Bit { return match b { tt => one, ff => zero } }\n"
     "fun bit2b(x: Bit): Bool { return match x { one => tt, zero => ff } }\n"
-    "fun eta(a: Bool): bit2b(b2bit(a)) = a { return match a { tt => clear tt, ff => clear ff } }\n"
-    "fun eps(b: Bit): b2bit(bit2b(b)) = b { return match b { one => clear one, zero => clear zero } }\n")
+    "fun eta(a: Bool): bit2b(b2bit(a)) = a { return match a { tt => stay tt, ff => stay ff } }\n"
+    "fun eps(b: Bit): b2bit(bit2b(b)) = b { return match b { one => stay one, zero => stay zero } }\n")
 
 
 def test_transport_along_a_named_univalence_path_lands_in_the_target(tmp_path):
@@ -1317,7 +1317,7 @@ def test_large_coefficients_do_not_wrap(tmp_path):
     lhs = "(a + 2147483648) * (b + 2147483648)"
     rhs = f"a * b + 2147483648 * a + 2147483648 * b - {big} - {big}"
     entry = ("place Entry {\n"
-             f"  fun wide(a: Number, b: Number): {lhs} = {rhs} {{ return clear ({lhs}) }}\n"
+             f"  fun wide(a: Number, b: Number): {lhs} = {rhs} {{ return stay ({lhs}) }}\n"
              f"  fun lhs(a: Number, b: Number): Number {{ return {lhs} }}\n"
              f"  fun rhs(a: Number, b: Number): Number {{ return {rhs} }}\n"
              "  fun main: Number { return if lhs(0, 0) == rhs(0, 0) then 0 else 1 }\n}\n")
@@ -1804,7 +1804,7 @@ def test_a_square_is_decided_on_the_values_of_its_carrier(tmp_path, square):
 def test_an_uncertified_square_is_refused_unless_given(tmp_path):
     """A square outside the modelled fragment is not certified: refused, and
     accepted when the transformation is declared an axiom."""
-    fa, ga = "clear b @ I0", "b"
+    fa, ga = "stay b @ I0", "b"
     d1, d2 = tmp_path / "plain", tmp_path / "given"
     d1.mkdir(); d2.mkdir()
     r1 = subprocess.run([str(ROOT / "toolchain" / "yonc"), str(_square_project(d1, "Number", fa, ga)),

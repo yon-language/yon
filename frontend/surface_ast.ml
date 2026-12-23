@@ -647,7 +647,7 @@ let rec ty_term_to_name (e : expr) : string =
        | Some prim -> prim
        | None -> s)
   | EParen (e, _) -> ty_term_to_name e
-  | ERefl (t, _) -> "refl(" ^ ty_term_to_name t ^ ")"
+  | ERefl (t, _) -> "stay " ^ ty_term_to_name t
   | ECall (f, args, _) ->
       f ^ "(" ^ String.concat "," (List.map ty_term_to_name args) ^ ")"
   | EField (o, f, _) -> ty_term_to_name o ^ "." ^ f

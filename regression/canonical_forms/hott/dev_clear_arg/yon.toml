@@ -2,4 +2,4 @@
 name = "dev_clear_arg"
 
 [runtime]
-backend = "separate"
+backend = "memory"

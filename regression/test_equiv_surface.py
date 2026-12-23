@@ -103,7 +103,7 @@ def test_a_value_of_neither_end_is_not_carried(tmp_path):
 @pytest.mark.parametrize("body,code,words", [
     ("  y := transport(ua(succ <=> pred), 41)\n  return 42", "E1001",
      "ua(e) is not written: by univalence an equivalence is the path between its types"),
-    ("  bridge := equiv(succ, pred, fun(a) => clear a, fun(b) => clear b)\n  return 42", "E1001",
+    ("  bridge := equiv(succ, pred, fun(a) => stay a, fun(b) => stay b)\n  return 42", "E1001",
      "equiv(f, g, eta, eps) is not written: an equivalence is f <=> g by eta, eps"),
     # a form that is gone: the refusal carries its code
     ("  bridge := succ <=> pred\n  y := carry 41 along bridge\n  return 42", "E1003",

@@ -4,5 +4,5 @@ place Entry {
 // `induct(d, p)` is path induction: on the trivial path at a it computes d(a).
 proof fun beta_fst(a: Number, b: Number): fst(pair(a, b)) = a { return clear }
 fun diag(x: Number): Number { return x + 35 }
-fun main: Number { return induct(diag, clear 7) }   // -> 42
+fun main: Number { return induct(diag, stay 7) }   // -> 42
 }

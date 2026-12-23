@@ -2,6 +2,6 @@ place Classi { this > inj Number  law quot ∀a : Number ∀b : Number, a = b �
 place Entry {
   fun seven: Classi { return 7 ↪ inj }
   fun main: Number {
-    return match seven { inj as (x, y) => x, quot as (a, b, r) => clear 0 }
+    return match seven { inj as (x, y) => x, quot as (a, b, r) => stay 0 }
   }
 }

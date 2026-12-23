@@ -3,7 +3,7 @@ place Entry {
     return a * 6
   }
   fun main: Number {
-    got := induct(diag, refl(7))
+    got := induct(diag, stay 7)
     return got - 42
   }
 }

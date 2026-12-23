@@ -1,5 +1,5 @@
 place Entry {
-  fun main: ExitCode {
+  fun main: Number {
     p := stay 5
     q := stay 5
     j := p ++ q

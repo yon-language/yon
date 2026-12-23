@@ -171,6 +171,7 @@ let tok_name = function
   | Parser.MATCH_KW -> "MATCH_KW"
   | Parser.SAME -> "SAME"
   | Parser.CLEAR -> "CLEAR"
+  | Parser.STAY -> "STAY"
   | Parser.INDUCT -> "INDUCT"
   | Parser.DOTARROW -> "DOTARROW"
   | Parser.LMED -> "LMED"

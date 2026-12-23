@@ -19,23 +19,21 @@ fun main: Number {
   p := pair(40, 2)
   x := fst(p)
   y := snd(p)
-  w := clear x             // a path witness x = x
+  w := stay x              // a path witness x = x
   return x + y                   // 42
 }
 ```
 
-`clear t` introduces a path (the surface spelling of reflexivity; `refl(t)`
-remains the KERNEL form, spoken by Yon0 and the cubical layer); the proof that
-two sides are the same *by computation* is bare `clear` — reflexivity of the
-endpoint inferred from the goal, gated exactly as the kernel `refl` written by
-hand. Pairs are the Σ introduction with `fst`/`snd`
+`stay t` introduces a path, the trivial one, from `t` to itself. The proof that
+two sides are the same *by computation* is `clear`: the endpoint is inferred from
+the goal, and the compiler checks that both sides reduce to it. Pairs are the Σ introduction with `fst`/`snd`
 projections. The runnable path fragment is wider than that one witness, though:
 the *journey vocabulary* in the next section (`back`, `concat`, `through`, `<=>`,
 `↦`, and the `match` eliminator) compiles and computes. Path
 induction is `induct(d, p)`, and `match` is the eliminator of a place with cells.
 
 A proof reads the same way. `coherence` claims `f(a)` and `a` are the same, and
-bare `clear` supplies the trivial reason — the compiler checks that the two sides
+`clear` supplies the trivial reason — the compiler checks that the two sides
 really do reduce to one value before it accepts it:
 
 <!-- yon-gate: exit 0 -->
@@ -49,14 +47,14 @@ fun main: Number { return 0 }
 
 ## Paths as journeys
 
-`clear t` is the simplest path, and it hides a metaphor worth making explicit. A
+`stay t` is the simplest path, and it hides a metaphor worth making explicit. A
 path is a *journey*: a way of getting from one value to another, or from one type
 to another, that the type system can hold as a value. Yon names the cubical
 primitives after travel, so the algebra of paths reads as the algebra of
 journeys.
 
-- `clear a` is the journey that goes nowhere, the trivial path, the proof that
-  `a` is clearly itself (kernel: `refl(a)`).
+- `stay a` is the journey that goes nowhere, the trivial path, the proof that
+  `a` is itself.
 - `back p` is `p` walked in reverse, `inv(p)`. Reverse a reverse and you are
   home: `back (back p)` is `p`.
 - `concat(p, q)` is `p` *then* `q`, one journey followed by another.
@@ -70,9 +68,9 @@ These compute. Read a closed path at an endpoint with `@ I0` (its start) or
 ```yon
 fun dbl(n: Number): Number { return n + n }
 fun main: Number {
-  reversed := back clear 5        // inv(clear 5)              = clear 5
-  joined   := concat(clear 7, clear 7)  //                     = clear 7
-  shadow   := clear 5 through dbl // ap(dbl, clear 5)          = clear 10
+  reversed := back stay 5         // inv(stay 5)               = stay 5
+  joined   := concat(stay 7, stay 7)    //                     = stay 7
+  shadow   := stay 5 through dbl  // ap(dbl, stay 5)           = stay 10
   return (reversed @ I0) + (joined @ I0) + (shadow @ I0)   // 5 + 7 + 10 = 22
 }
 ```

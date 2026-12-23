@@ -64,7 +64,7 @@ TWINS = {
     "E2025": ("name_of_the_runtime", {"Entry.yon": [("yon_rt_section", "section")]}),
     "E2020": ("place_not_positive", {"Bad.yon": [("f Bad -> Number", "f Number -> Bad")]}),
     "E3011": ("operations_with_one_selector", {"Entry.yon": [("fun op_danb(", "fun op_other(")]}),
-    "E2021": ("index_reads_a_variable", {"Entry.yon": [("    p := clear c\n", "    v := c\n    p := clear v\n")]}),
+    "E2021": ("index_reads_a_variable", {"Entry.yon": [("    p := stay c\n", "    v := c\n    p := stay v\n")]}),
 }
 
 PAIRS = {

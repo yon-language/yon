@@ -141,9 +141,9 @@ def test_a_parameter_of_sigma_type_is_on_the_arguments(tmp_path):
 def test_a_pair_written_at_the_call_is_checked_against_the_sigma(tmp_path):
     # the fibre at the first component of the pair
     wants = program("test_sigma_call_return/test_a_pair_written_at_the_call_is_checked_against_the_sigma_1.yon")
-    _accepted(tmp_path, wants + "  fun use(e: Number): Number { return wants(e, pair(e, pair(refl(e), refl(e)))) }\n")
+    _accepted(tmp_path, wants + "  fun use(e: Number): Number { return wants(e, pair(e, pair(stay e, stay e))) }\n")
     _refused(tmp_path, wants + "  fun use(e: Number, f: Number): Number "
-                               "{ return wants(e, pair(f, pair(refl(f), refl(f)))) }\n",
+                               "{ return wants(e, pair(f, pair(stay f, stay f))) }\n",
              "fun use", "parameter s", reason="wants")
 
 
@@ -211,7 +211,7 @@ def test_the_pair_built_with_a_first_component_named_as_a_binder(tmp_path):
                        "{ return pair(b, pair(c, pair(q, q))) }\n",
              "fun loses")
     _accepted(tmp_path, f"  fun keeps(b: Number): {sigma} "
-                        "{ return pair(b, pair(b, pair(refl(b), refl(b)))) }\n")
+                        "{ return pair(b, pair(b, pair(stay b, stay b))) }\n")
 
 
 def test_a_parameter_named_as_the_binder_is_hidden_by_it(tmp_path):
@@ -233,8 +233,8 @@ def test_the_binder_under_a_projection_in_the_fibre(tmp_path):
 def test_a_parameter_under_a_projection_in_the_result(tmp_path):
     # the argument is the pair (7, 0), not a pair of the caller that bears the name of the parameter
     k = program("test_sigma_call_return/test_a_parameter_under_a_projection_in_the_result_1.yon")
-    _accepted(tmp_path, k + "  fun use: 7 = 7 { return k(pair(7, 0), refl(pair(7, 0))) }\n")
-    _refused(tmp_path, k + f"  fun bad(s: {PAIR}): fst(s) = 7 {{ return k(pair(7, 0), refl(pair(7, 0))) }}\n",
+    _accepted(tmp_path, k + "  fun use: 7 = 7 { return k(pair(7, 0), stay pair(7, 0)) }\n")
+    _refused(tmp_path, k + f"  fun bad(s: {PAIR}): fst(s) = 7 {{ return k(pair(7, 0), stay pair(7, 0)) }}\n",
              "fun bad")
 
 

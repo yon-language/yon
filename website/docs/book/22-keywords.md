@@ -863,15 +863,19 @@ fun main: Number {
 
 #### `refl`
 
-KERNEL FORM (the surface spelling is `clear`). The reflexivity path: the proof that a value equals itself. A path value lowers to its *erased witness*, operationally the endpoint value, so `refl(7)` binds and passes like any value. What it never does is decide path equality at runtime: that judgement belongs to the reducer alone. Yon0 and the cubical layer speak `refl` directly; human surface code says `clear 7`.
+Refused (E1003): the trivial path on a value is `stay a`, and a proof that closes by computation is `clear`.
 
 #### `Same`
 
 The old spelling, refused: the proposition that `X` and `Y` are the same value is written `X = Y`, with the carrier inferred from the endpoints. It reads as a law of the domain — `total(merge(a, b)) = total(a) + total(b)` — without spelling out the carrier. The raw `X = Y`, carrier written, stays available in the lower stratum for when the endpoints do not determine it.
 
+#### `stay`
+
+`stay a` is the trivial path on `a`, the journey that goes nowhere: read off at either end, it is just `a`. A path value lowers to its *erased witness*, operationally the endpoint value, so `stay 7` binds and passes like any value. What it never does is decide path equality at runtime: that judgement belongs to the reducer alone. Part of the *journey* vocabulary for paths (`stay`/`back`/`through`, `concat`, `<=>`, `↦`), plain names for the cubical primitives.
+
 #### `clear`
 
-THE surface spelling of reflexivity, one keyword with two shapes. `clear a` is the trivial path, the proof that `a` is clearly itself (kernel: `refl(a)`) — the journey that goes nowhere; read off at either end, it is just `a`. Bare `clear` is the proof that the two sides of a `Same` (or `Id`) return type are the same *by computation* — reflexivity of the endpoint, inferred from the goal; it is checked, not asserted: if the two sides do not reduce to one value the compiler rejects it, the same gate as the kernel `refl` written by hand, and it is valid only in return position, where the goal fixes which endpoint to reflect. Part of the *journey* vocabulary for paths (`clear`/`back`/`through`, `concat`, `<=>`, `↦`), plain names for the cubical primitives.
+The proof that the two sides of the path a fun returns are the same *by computation*: reflexivity of the endpoint, inferred from the goal. It is checked, not asserted: if the two sides do not reduce to one value the compiler rejects it. It takes no argument (E1003), and it is valid only where the goal fixes which endpoint to reflect.
 
 #### `back`
 
@@ -907,8 +911,8 @@ The universe of types (`Type_1`, `Type_2`, ... for the levels). A universe-typed
 {`fun diag(a: Number): Number { return a * 6 }
 fun universe_taker(t: Type): Number { return 7 }
 fun main: Number {
-  r := clear 7                          // a path value, let-bound
-  moved := induct(diag, clear 7)   // J computes diag(7) = 42
+  r := stay 7                           // a path value, let-bound
+  moved := induct(diag, stay 7)   // J computes diag(7) = 42
   return moved
 }`}
 </CodeWindow>
@@ -927,7 +931,7 @@ The old spelling of `walk`, refused: the abstraction of a path is written `walk 
 #### `walk`
 
 Path abstraction: `walk i => e` builds a path by binding a dimension variable `i`; applied at an
-endpoint it recovers the face. The companion of `refl` for non-constant paths (`path_app`,
+endpoint it recovers the face. The companion of `stay` for non-constant paths (`path_app`,
 `path_typed`).
 
 #### `I0`
@@ -968,7 +972,7 @@ A form of the kernel, refused on the surface: a nullary arm is its name, an inje
 
 A form of the kernel, refused on the surface: the eliminator is `match`, with a branch for each arm and
 each cell. The branch of a cell is a path between what the match gives at its two ends, which the
-kernel's conversion checks. The reducer never identifies `loop` with `refl`, so the circle stays a circle.
+kernel's conversion checks. The reducer never identifies `loop` with a trivial path, so the circle stays a circle.
 
 #### `match`
 

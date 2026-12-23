@@ -10,7 +10,7 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
-193 entries: 97 with their proof, 93 with a draft or a
+193 entries: 101 with their proof, 89 with a draft or a
 proof to write, 3 that wait for the form that takes their place.
 
 ## A. Forms that are gone (grammar, E1003)
@@ -78,7 +78,7 @@ error[E1003]: `|>` is not an operator of Yon
 ### NO-005 `mapsto-ascii` · E1003 · grammar
 
 - book: book 21-tooling, «yon-lsp, the language server»
-- draft: `regression/refusals/drafts/hott/dev_ascii_mapsto`
+- proof: `regression/canonical_forms/hott/dev_ascii_mapsto`
 
 ```
 error[E1003]: `|->` is not a token of Yon
@@ -215,7 +215,7 @@ error[E1003]: `Sigma` is not a word of Yon
 ### NO-014 `clear-arg` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
-- draft: `regression/refusals/drafts/hott/dev_clear_arg`
+- proof: `regression/canonical_forms/hott/dev_clear_arg`
 
 ```
 error[E1003]: `clear` takes no argument
@@ -230,7 +230,7 @@ error[E1003]: `clear` takes no argument
 ### NO-015 `refl` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
-- draft: `regression/refusals/drafts/hott/dev_refl`
+- proof: `regression/canonical_forms/hott/dev_refl`
 
 ```
 error[E1003]: `refl` is not a word of Yon
@@ -387,7 +387,7 @@ error[E1003]: `@` is not an operator of Yon
 ### NO-026 `plusplus` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
-- draft: `regression/refusals/drafts/hott/dev_path_plusplus`
+- proof: `regression/canonical_forms/hott/dev_path_plusplus`
 
 ```
 error[E1003]: `++` is not an operator of Yon
@@ -2672,7 +2672,7 @@ error[E2001]: empty body but a return type
 error[E2001]: type mismatch
   --> Entry.yon:3:35
    |
- 3 |   proof fun bogus: 1 = 2 { return refl(1) }
+ 3 |   proof fun bogus: 1 = 2 { return stay 1 }
    |                                   ^^^^
    = why: a false identity proof (1 = 2) rejected: the runtime never decides path equality
 ```
@@ -2770,7 +2770,7 @@ error[E2001]: expected Number, got Text
 error[E2001]: branch inj expects 1 binder(s), got 2
   --> Entry.yon:5:12
    |
- 5 |     return match seven { inj as (x, y) => x, quot as (a, b, r) => clear 0 }
+ 5 |     return match seven { inj as (x, y) => x, quot as (a, b, r) => stay 0 }
    |            ^^^^^
    = why: a match branch with the wrong payload arity
 ```

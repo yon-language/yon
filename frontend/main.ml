@@ -706,46 +706,40 @@ let test_cubical_comp_path () =
       Printf.printf "  comp at Path didn't produce a path: FAIL\n";
       false
 
-(* Test 41: cubical primitive refl type-checks. *)
+(* Test 41: the trivial path on a value type-checks. *)
 let test_tycheck_refl () =
   let src = {|
     fun id_path(x: Number): Path {
-      return refl(x)
+      return stay x
     }
   |} in
-  Printf.printf "\n=== Test 41: type-check refl primitive ===\n";
+  Printf.printf "\n=== Test 41: type-check the trivial path ===\n";
   match tc_program src with
   | Error msg -> Printf.printf "FAIL parse — %s\n" msg; false
   | Ok cr ->
       if cr.cr_errors = [] then
-        (Printf.printf "refl(x) type-checks. Status: PASS\n"; true)
+        (Printf.printf "stay x type-checks. Status: PASS\n"; true)
       else
         (List.iter (fun e ->
            Printf.printf "  unexpected: %s\n" (Tycheck.error_to_string e))
            cr.cr_errors;
          false)
 
-(* Test 42: refl with wrong arity is rejected at parse time.
- *
- * Previously refl was a generic builtin call (ECall name) so wrong
- * arity surfaced as a type error. With HoTT promotion of refl to a
- * keyword-led primitive (REFL LPAREN expr RPAREN), the grammar
- * enforces arity at parse time. This is strictly stronger: errors are
- * caught earlier. *)
+(* Test 42: the trivial path is on a value, and the grammar asks for it. *)
 let test_tycheck_refl_wrong_arity () =
   let src = {|
     fun bad: Path {
-      return refl()
+      return stay
     }
   |} in
-  Printf.printf "\n=== Test 42: refl with no args rejected (parse-time enforcement) ===\n";
+  Printf.printf "\n=== Test 42: stay with no value rejected (parse-time enforcement) ===\n";
   match parse_string src with
   | Error _ ->
-      Printf.printf "  Parser correctly rejects refl() with no args\n";
+      Printf.printf "  Parser correctly rejects stay with no value\n";
       Printf.printf "Status: PASS — wrong arity caught at parse time\n";
       true
   | Ok _ ->
-      Printf.printf "FAIL — parser should have rejected refl()\n";
+      Printf.printf "FAIL — parser should have rejected stay with no value\n";
       false
 
 (* Test 43: ua is a primitive of the kernel, not written: by univalence an
@@ -1904,7 +1898,7 @@ let test_hit_reduce_comp () =
 let test_coherence_refl_canonical () =
   let src = {|
     fun main: Omega {
-      return refl(present)
+      return stay present
     }
   |} in
   Printf.printf "\n=== Test 101: refl(present) is canonical witness Refl(__heyt_present) ===\n";

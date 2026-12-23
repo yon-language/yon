@@ -2,4 +2,4 @@
 name = "dev_refl"
 
 [runtime]
-backend = "separate"
+backend = "memory"

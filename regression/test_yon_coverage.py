@@ -48,6 +48,7 @@ KERNEL_INTERNAL = {
 
 # Keywords kept only to refuse the old form: a fixture must be refused, with the new form.
 REFUSED = {
+    "refl": ("hott/dev_refl", "`refl` is not a word of Yon"),
     "view": ("view/dev_view", "`view` is not a declaration of Yon"),
     "unifies": ("merge/dev_merge", "`unifies` is not a form of a move"),
     "quote": ("hott/dev_quote_carrier", "`quote` is a form of the kernel"),

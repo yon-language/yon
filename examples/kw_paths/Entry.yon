@@ -2,7 +2,7 @@ place Entry {
 // Micro-example: a trivial path, `induct` and `Type` (work map items 3-5).
 // Design per the Syn(Yon) formalization (sec. 13/16): the arbiter of
 // path equality is the REDUCER. A path value lowers to its erased
-// witness (clear x is operationally x); induct(d, p) computes
+// witness (stay x is operationally x); induct(d, p) computes
 // d(a) when the path is the trivial one, in evidence at the call site;
 // an induction stuck on another path (a HIT loop) is rejected at compile
 // time with a loud error: the runtime never decides path equality,
@@ -11,8 +11,8 @@ place Entry {
 fun diag(a: Number): Number { return a * 6 }
 fun universe_taker(t: Type): Number { return 7 }
 fun main: Number {
-  r := clear 7                          // a path value, let-bound
-  moved := induct(diag, clear 7)   // J computes diag(7) = 42
+  r := stay 7                          // a path value, let-bound
+  moved := induct(diag, stay 7)   // J computes diag(7) = 42
   return moved
 }
 }
