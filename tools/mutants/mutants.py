@@ -143,6 +143,8 @@ MUTANTS = [
       r"^let internal_to_another ", "None", "an internal fun that every place reaches"),
     O("bound_here", "frontend/surface_ast.ml", "Surface_ast.bound_here",
       r"^let bound_here ", "false", "a bound name read as the fun with the same name"),
+    O("under_one_binder", "frontend/dispatcher.ml", "Dispatcher.under_one_binder",
+      r"^let under_one_binder ", "(c1, c1)", "the fibres of two dependent pairs never compared"),
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),

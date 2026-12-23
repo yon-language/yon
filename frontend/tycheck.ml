@@ -1013,10 +1013,7 @@ let names_in_expr (e : expr) : string list =
       | _ -> None) e);
   !names
 
-let renamed_binders = ref 0
-let renamed_binder (n : string) : string =
-  incr renamed_binders;
-  Printf.sprintf "__bound_%s_%d" n !renamed_binders
+let renamed_binder = Dispatcher.fresh_binder
 
 (* Substitute the surface variable [xv] by the expression [repl] inside a type,
    reaching the term endpoints a dependent type carries (`TyTermExpr`). This is
@@ -4757,7 +4754,7 @@ and flows_into (env : Tyenv.env) (ctx : Reduce.ctx) ~(sub : ty) ~(super : ty) : 
             of the other, would capture a variable of the caller that bears that name *)
       (let fresh = EVar (renamed_binder x, dummy_loc) in
        flows_into env ctx ~sub:(subst_evar_in_ty y fresh b) ~super:(subst_evar_in_ty x fresh d))
-  | _ -> Dispatcher.subtype env ctx ~sub ~super
+  | sub, super -> Dispatcher.subtype env ctx ~sub:(solved_ty sub) ~super:(solved_ty super)
 
 (* The coproduct S + E that `on error E` builds, E an error place: its success
    type, the names of its two arms, and its key. *)
@@ -5983,6 +5980,10 @@ and resolve_field_paths (env : Tyenv.env) (ctx : Reduce.ctx) (t : ty) : ty tc_re
       let* a' = resolve_field_paths env ctx a in
       let* b' = resolve_field_paths env ctx b in
       ok (TyArrow (a', b'))
+  | TyApp (n, args) ->
+      let* args = List.fold_right (fun a acc ->
+          let* acc = acc in let* a = resolve_field_paths env ctx a in ok (a :: acc)) args (ok []) in
+      ok (TyApp (n, args))
   | t -> ok t
 
 and check_field_assignments (env : Tyenv.env) (ctx : Reduce.ctx)
@@ -9805,6 +9806,9 @@ let elaborate_id_sugar (p : program) : program =
           let a' = resolve_ty env a in
           TySigma (x, a', resolve_ty (Tyenv.add_var env x a') b)
       | TyArrow (a, b) -> TyArrow (resolve_ty env a, resolve_ty env b)
+      | TyApp (n, args) -> TyApp (n, List.map (resolve_ty env) args)
+      | TyMap (k, v) -> TyMap (resolve_ty env k, resolve_ty env v)
+      | TyChannel a -> TyChannel (resolve_ty env a)
       | t -> t in
     let resolve_fun (fd : fun_decl) : fun_decl =
       let lenv, fn_params = List.fold_left

@@ -464,6 +464,17 @@ let code_of_term (env : Tyenv.env) (e : expr) : string option =
    and an open unknown is equal only to itself. *)
 let solving_lambda_unknowns = ref false
 
+(* a binder no program writes *)
+let binders_made = ref 0
+let fresh_binder (n : string) : string =
+  incr binders_made;
+  Printf.sprintf "__bound_%s_%d" n !binders_made
+
+let under_one_binder (v1 : string) (c1 : ty) (v2 : string) (c2 : ty) : ty * ty =
+  if String.equal v1 v2 then (c1, c2) else
+  let v = fresh_binder v1 in
+  (rename_ty v1 v c1, rename_ty v2 v c2)
+
 let rec type_equal
     (env : Tyenv.env)
     (ctx : Reduce.ctx)
@@ -596,11 +607,20 @@ let rec type_equal
       type_equal env ctx a1 a2'
       && ty_term_equal ~carrier:a1 env ctx x1 x2
       && ty_term_equal ~carrier:a1 env ctx y1 y2
-  | TyPi (v1, d1, c1), TyPi (v2, d2, c2) ->
-      (* Dependent function types, compared up to the bound variable name. *)
+  | TyPi (v1, d1, c1), TyPi (v2, d2, c2)
+  | TySigma (v1, d1, c1), TySigma (v2, d2, c2) ->
+      (* Dependent functions and dependent pairs, compared up to the name of the bound variable:
+         the fibres under one new binder, since the binder of one renamed to that of the other
+         would capture a variable of the outside with that name. A path in a fibre keeps its ends. *)
       type_equal env ctx d1 d2
-      && (let c2' = if String.equal v1 v2 then c2 else rename_ty v2 v1 c2 in
-          type_equal env ctx c1 c2')
+      && (let (c1, c2) = under_one_binder v1 c1 v2 c2 in type_equal env ctx c1 c2)
+  | (TySum vs1 | TySumIn (vs1, _)), (TySum vs2 | TySumIn (vs2, _)) ->
+      (* the same arms, with payloads of the same types *)
+      List.length vs1 = List.length vs2
+      && List.for_all2 (fun (a : variant) (b : variant) ->
+             a.v_name = b.v_name
+             && List.length a.v_args = List.length b.v_args
+             && List.for_all2 (type_equal env ctx) a.v_args b.v_args) vs1 vs2
   | _ ->
   let f1 = classify_ty t1 in
   let f2 = classify_ty t2 in
