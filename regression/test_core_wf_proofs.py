@@ -17,17 +17,10 @@ The test does not pin the totals of the certified types. It reads the names:
      name: eta and eps of examples/cx_univalence_distinct, and a proof about a
      path between paths (quadrato).
 
-  3. a proof skipped by the kernel is skipped for a reason of the admitted list
-     (SKIP_REASONS below): a construct outside the fragment of core_check (a
-     pair, an arm with arguments, an `if`), or the run-time encoding of a sum (a
-     point of a sum that reaches the Core as its encoding: the statement the
-     checker cannot read, `true`/`false`, a nullary arm read off its place). A
-     skip for any other reason fails. The list is meant to reach empty, when the
-     kernel judges proofs instead of witnessing them.
-
-The kernel re-check of a proof BODY is not asked here: most proof bodies fall
-outside the fragment of core_check and are skipped, and their check is the work
-of the cubical kernel.
+  3. every statement is certified: none of the corpus is outside the kernel;
+  4. the bodies: a proof by cases or by induction is checked by the kernel, with
+     the elimination of the place it recurses on. Those it does not check are named
+     here with their reason, and nothing else is.
 
 Frontend-only (YONC_FRONTEND): the certification is decided in the frontend.
 """
@@ -56,18 +49,15 @@ def _built():
         pytest.skip(f"frontend emitter not built: {FRONTEND} (run `dune build` in frontend/)")
 
 
-# The admitted reasons for a skipped proof, each with the arms of the unit it may
-# name: "args" (an arm with arguments), "nullary" (an arm without), or none.
-SKIP_REASONS = [
-    # outside the fragment of core_check
-    ("pair", re.compile(r"Pair only checks against a Sigma \(no inference mode\)"), None),
-    ("arm with arguments", re.compile(r"unbound (?:__arm_new_)?(\w+)"), "args"),
-    ("if", re.compile(r"unbound __if_expr"), None),
-    # the run-time encoding of a sum (frontend/desugar.ml, lower_sum_constr)
-    ("sum encoding", re.compile(r"the checker cannot read the statement: .+"), None),
-    ("sum encoding", re.compile(r"unbound __bool_(?:true|false)"), None),
-    ("sum encoding", re.compile(r"unbound __field_(\w+)"), "nullary"),
-]
+# The proofs of the corpus whose body the kernel does not check, with its reason: a call of
+# a generic fun names no instance in its term, and a transport along a path that is a
+# parameter has no term.
+BODIES_NOT_CHECKED = {
+    "Proofs__absurd": "its body has no term of the kernel",
+    "Proofs__peak_of_yes": "unbound Proofs__exfalso",
+    "Proofs__peak_of_no": "unbound Proofs__exfalso",
+    "Proofs__peak_of_in_c": "unbound Proofs__exfalso",
+}
 
 
 def _kernel_names(stderr: str):
@@ -85,30 +75,18 @@ def _kernel_names(stderr: str):
     return certified, skipped
 
 
-def _arms(unit: Path):
-    """The arms declared in a unit, split by whether they carry arguments."""
-    files = [unit] if unit.is_file() else list(unit.rglob("*.yon"))
-    args, nullary = set(), set()
-    for f in files:
-        for clause in re.findall(r"this\s*>\s*([^\n}]*)", f.read_text(errors="replace")):
-            for arm in clause.split(":U"):
-                words = arm.split()
-                if words and re.fullmatch(r"[a-z]\w*", words[0]):
-                    (args if len(words) > 1 else nullary).add(words[0])
-    return args, nullary
-
-
-def _admitted(why: str, arms) -> bool:
-    args, nullary = arms
-    for _, rx, needs in SKIP_REASONS:
-        m = rx.fullmatch(why)
-        if not m:
-            continue
-        if needs is None:
-            return True
-        if (needs == "args" and m.group(1) in args) or (needs == "nullary" and m.group(1) in nullary):
-            return True
-    return False
+def _bodies(stderr: str):
+    """The proofs whose body the kernel checked, and those it did not with the reason."""
+    checked, skipped = set(), {}
+    for line in stderr.splitlines():
+        if "[core-wf] proof bodies checked: " in line:
+            checked |= {n.strip() for n in line.split(": ", 1)[1].split(",")}
+        elif "[core-wf] proof bodies skipped: " in line:
+            for name, why in re.findall(
+                    r"([A-Za-z_][A-Za-z0-9_]*) \(((?:[^()]|\([^()]*\))*)\)",
+                    line.split(": ", 1)[1]):
+                skipped[name] = why
+    return checked, skipped
 
 
 def _compile(target: Path):
@@ -184,10 +162,12 @@ def test_every_proof_fun_reaches_the_kernel(unit):
                      if n not in seen and not any(s.endswith("__" + n) for s in seen))
     assert not missing, (
         f"proof funs of {rel} that the kernel did not see: {missing}\n{err[-1200:]}")
-    arms = _arms(unit)
-    unknown = sorted(f"{n} ({why})" for n, why in skipped.items() if not _admitted(why, arms))
-    assert not unknown, (
-        f"proofs of {rel} skipped for a reason outside the admitted list: {unknown}")
+    assert not skipped, f"statements of {rel} the kernel does not certify: {skipped}"
+    checked, unchecked = _bodies(err)
+    if rel == "meta":
+        assert unchecked == BODIES_NOT_CHECKED
+        assert {"Proofs__comm", "Proofs__src_not_yes", "Proofs__decreases",
+                "Proofs__valley_meets"} <= checked
 
 
 def test_eta_and_eps_are_certified():

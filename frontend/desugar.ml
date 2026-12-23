@@ -93,6 +93,24 @@ let site_coproduct (l : S.location) : string option =
   Hashtbl.find_opt Surface_ast.arm_coproduct_sites
     (l.S.file, l.S.start_line, l.S.start_col)
 
+(* What the kernel reads is not the code: there an arm is the constructor it is, a
+   match its eliminator, and the result of a generic fun is no word to be read back.
+   Only the code encodes them, so [as_terms] lowers without the encodings: the
+   registry of the arms is put away, and the injections the code has already consumed
+   are given again. *)
+let reading_terms = ref false
+let injections : (string * int * int * int * int, string * string) Hashtbl.t = Hashtbl.create 16
+let as_terms (f : unit -> 'a) : 'a =
+  let swap table with_ =
+    let kept = Hashtbl.copy table in
+    Hashtbl.reset table; Hashtbl.iter (Hashtbl.replace table) with_;
+    fun () -> Hashtbl.reset table; Hashtbl.iter (Hashtbl.replace table) kept in
+  let arms_back = swap sum_ctor_registry (Hashtbl.create 1) in
+  let injections_back = swap Surface_ast.return_inject_sites injections in
+  reading_terms := true;
+  Fun.protect f ~finally:(fun () ->
+      reading_terms := false; arms_back (); injections_back ())
+
 let arm_registered (arm : string) : bool =
   Hashtbl.fold (fun (_, a) _ acc -> acc || a = arm) sum_ctor_registry false
 
@@ -922,9 +940,11 @@ and desugar_expr (e0 : S.expr) : C.term =
           (Surface_ast.span_of l);
         (match find_arm ~coproduct arm with
          | Some (tag, arg_tys) -> Some (arm, tag, arg_tys, l)
+         | None when !reading_terms -> Some (arm, 0, [], l)
          | None -> None)
     | _ -> None in
   match inject_site with
+  | Some (arm, _, _, _) when !reading_terms -> C.HITConstr (arm, [desugar_expr e0])
   | Some (arm, tag, _, l) -> lower_sum_constr arm tag [e0] l
   | None ->
   let e = strip_parens e0 in
@@ -1168,6 +1188,18 @@ and desugar_expr (e0 : S.expr) : C.term =
               = List.length (S.payload_of_arm (List.length arg_tys) args loc) ->
            lower_sum_constr ctor tag (S.payload_of_arm (List.length arg_tys) args loc) loc
        | _ -> C.HITConstr (ctor, List.map desugar_expr args))
+  (* `C.arm` where the checker keeps no site, in the ends of a path *)
+  | S.EField (S.EVar (c, _), arm, _)
+    when !reading_terms
+         && (match !current_env with
+             | Some env ->
+                 Tyenv.lookup_var env c = None
+                 && (match List.assoc_opt c env.Tyenv.named_sums with
+                     | Some vs -> List.exists (fun (v : S.variant) ->
+                         v.S.v_name = arm && v.S.v_args = []) vs
+                     | None -> false)
+             | None -> false) ->
+      desugar_expr (S.EHITConstr (arm, [], S.dummy_loc))
   (* before the registry of arms exists, a point of a place with cells is the kernel's *)
   | S.EField (S.EVar (c, _), arm, _)
     when not (arm_registered arm)
@@ -1283,7 +1315,8 @@ and desugar_expr (e0 : S.expr) : C.term =
   | S.ECall ("psh_id", [], _) ->
       C.Var "__id"
   | S.ECall (name, _, loc)
-    when not (Hashtbl.mem given_names name)
+    when not !reading_terms
+         && not (Hashtbl.mem given_names name)
          && not (Hashtbl.mem phantom_reading (site5 loc))
          && Hashtbl.mem Surface_ast.phantom_return_sites (site5 loc) ->
       (* the result comes back as its word: read it as the carrier of the
@@ -1554,6 +1587,13 @@ and desugar_expr (e0 : S.expr) : C.term =
        * Lowering: __if_expr(cond, then, else) -> scf.if with yield. *)
       curry_apply (C.Var "__if_expr")
         [desugar_expr c; desugar_expr a; desugar_expr b]
+  (* a lambda the kernel reads is the lambda it is: only the code lifts it out *)
+  | S.ELam (params, body, _)
+    when !reading_terms
+         && List.for_all (fun (_, t) -> match S.solved_ty t with
+             | S.TyMetaVar _ | S.TyPrim "unknown" -> false | _ -> true) params ->
+      curry_lam (List.map (fun (x, t) -> (x, desugar_ty (S.solved_ty t))) params)
+        (desugar_expr body)
   | S.ELam (params, body, _loc) ->
       (* An inline lambda in an arbitrary position (i.e. NOT in a let body).
        * Canonical example:
@@ -2542,11 +2582,15 @@ type desugar_result = {
      at the end, its paths with their endpoints. A proof has no run time, so
      nothing that emits reads this field; the kernel re-check reads it. *)
   proofs : (string * C.term option * C.ty option) list;
-  (* The places with arms, each with its points as the kernel reads them when its
-     arms carry nothing (an arm at tag k is the number -(k + 1)): a value of such a
-     place is one of its points, the case analysis the kernel does on a binder. A
-     place whose arms carry a payload is listed with no points. *)
-  finite_points : (string * C.term list) list;
+  (* The places with arms, each with its arms and the types of what each carries:
+     the initial algebra the kernel eliminates. *)
+  arms : (string * (string * C.ty list) list) list;
+  (* The pure funs as the checker reads them, an arm its constructor and a match its
+     eliminator: the terms the kernel computes with, where the code has encodings. *)
+  meanings : (string * C.term) list;
+  (* the funs with type parameters: a call of one names no instance in its term, so
+     the kernel has no one type to give it *)
+  generics : string list;
 }
 
 let empty_result : desugar_result = {
@@ -2564,7 +2608,9 @@ let empty_result : desugar_result = {
   toposes = [];
   nat_transforms = [];
   proofs = [];
-  finite_points = [];
+  arms = [];
+  meanings = [];
+  generics = [];
 }
 
 let desugar_place_decl (pd : S.place_decl) : C.place_decl =
@@ -3809,6 +3855,8 @@ let desugar_program ?(env : Tyenv.env option = None)
   let p = Method_sugar.qualify_overloads p in  (* overloaded method decls -> Place__name (same as tycheck) *)
   current_env := env;
   impure_funs p;
+  Hashtbl.reset injections;
+  Hashtbl.iter (Hashtbl.replace injections) Surface_ast.return_inject_sites;
   build_sum_registry p;  (* ctor -> (tag, arg types) for the MerkleTree lowering *)
   (* Pre-rewriting that propagates a place's Space to the `P ⟨ ... ⟩`
    * sections inside functions. *)
@@ -4654,7 +4702,7 @@ let desugar_program ?(env : Tyenv.env option = None)
   in
   (* The proofs are lowered last, when the code that runs is already lowered, so
      what is emitted is the same with or without them. *)
-  let proofs = List.map (fun fd ->
+  let proofs = as_terms (fun () -> List.map (fun fd ->
     let fd = match rewrite_top_decl [] (S.TopFun fd) with
       | S.TopFun fd' -> fd'
       | _ -> fd in
@@ -4673,24 +4721,31 @@ let desugar_program ?(env : Tyenv.env option = None)
       List.fold_right (fun (p : S.param) acc ->
           C.TyPi (p.S.param_name, statement_ty fd.S.fn_params p.S.param_ty, acc))
         fd.S.fn_params (statement_ty fd.S.fn_params ret)) fd.S.fn_return in
-    (fd.S.fn_name, term, statement)) proof_decls in
-  (* a fused place (Boolean, Unit) is a machine value, not a number per arm *)
-  let finite_points = List.filter_map (function
-    | S.TopPlace pd when pd.S.pd_arms <> []
+    (fd.S.fn_name, term, statement)) proof_decls) in
+  (* the places with arms as the kernel reads them. A place given by type parameters
+     has a presentation at each instance, and an arm that is itself a place carries a
+     section: neither is written here, and the kernel says so where it meets one. A
+     fused place is a machine value, and its arms are those of what it is fused with *)
+  let arms = List.filter_map (function
+    | S.TopPlace pd when pd.S.pd_arms <> [] && pd.S.pd_type_params = []
                       && not (List.exists (fun (v : S.variant) ->
-                                Hashtbl.mem Surface_ast.fused_points v.S.v_name) pd.S.pd_arms) ->
+                                Hashtbl.mem Surface_ast.fused_points v.S.v_name
+                                || Hashtbl.mem armless_place_names v.S.v_name) pd.S.pd_arms) ->
         (match desugar_ty (S.TyUser pd.S.pd_name) with
          | C.TyPlace tag ->
-             let carries (v : S.variant) =
-               v.S.v_args <> [] || Hashtbl.mem armless_place_names v.S.v_name in
-             let points = List.filter_map (fun (v : S.variant) ->
-               match find_arm ~coproduct:pd.S.pd_name v.S.v_name with
-               | Some (k, []) when not (carries v) ->
-                   Some (Builtins.encode_number (-. float_of_int (k + 1)))
-               | _ -> None) pd.S.pd_arms in
-             if List.exists carries pd.S.pd_arms then Some (tag, [])
-             else if List.length points = List.length pd.S.pd_arms then Some (tag, points)
-             else None
+             Some (tag, List.map (fun (v : S.variant) ->
+                 (v.S.v_name, List.map desugar_ty v.S.v_args)) pd.S.pd_arms)
          | _ -> None)
     | _ -> None) p in
-  { res with proofs; finite_points }
+  (* the same reading the checker takes, now that every name is resolved *)
+  let meanings = match env with
+    | None -> []
+    | Some e -> as_terms (fun () -> List.filter_map (function
+        | S.TopFun fd when List.mem_assoc fd.S.fn_name e.Tyenv.delta ->
+            Option.map (fun b -> (fd.S.fn_name, b))
+              (try delta_rule_of_fun e fd with Path_not_known _ | Failure _ -> None)
+        | _ -> None) p) in
+  let generics = List.filter_map (function
+    | S.TopFun fd when fd.S.fn_type_params <> [] -> Some fd.S.fn_name
+    | _ -> None) (p @ List.map (fun fd -> S.TopFun fd) proof_decls) in
+  { res with proofs; arms; meanings; generics }

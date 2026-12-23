@@ -33,19 +33,64 @@ exception Unsupported of string
    empty-delta context ([empty_cctx]) recovers the previous behaviour exactly,
    so the hand-built oracle terms (which reference no user definitions) are
    unchanged. *)
-(* [points]: the places with arms, each with its points as the reducer encodes
-   them when its arms carry nothing, so that the kernel reads a value of one as one
-   of its points; a place whose arms carry a payload has no points. *)
+(* [arms]: the places with arms, each with its arms and the types of what each
+   carries: the presentation of the place as an initial algebra, which is all its
+   eliminator needs. *)
+(* [recursive]: the deltas whose fun calls itself, by itself or through others. They
+   compute only at a point (see reduce_full), so they are not among the rules of
+   [rctx], which unfold wherever they stand. *)
 type cctx = { deltas : (string * term) list; rctx : Reduce.ctx;
-              points : (string * term list) list }
+              recursive : (string * term) list;
+              arms : (string * (string * ty list) list) list }
 
-let empty_cctx : cctx = { deltas = []; rctx = Reduce.empty_ctx; points = [] }
+let empty_cctx : cctx = { deltas = []; rctx = Reduce.empty_ctx; recursive = []; arms = [] }
 
 (* Build a conversion context from certified delta-rules (name -> curried-lambda
    Core body). Callers derive these from the SN-safe subset of the program's
    definitions (see core_wf.ml). *)
-let cctx_of_deltas ?(points = []) (deltas : (string * term) list) : cctx =
-  { deltas; rctx = { Reduce.empty_ctx with Reduce.deltas }; points }
+module Names = Set.Make (String)
+
+(* The names among [names] that [t] reads. *)
+let mentions (names : string list) (t : term) : string list =
+  let free = free_vars t in
+  List.filter (fun n -> Names.mem n free) names
+
+let cctx_of_deltas ?(arms = []) (deltas : (string * term) list) : cctx =
+  let names = List.map fst deltas in
+  let calls = Hashtbl.create 64 in
+  List.iter (fun (n, b) -> Hashtbl.replace calls n (mentions names b)) deltas;
+  let comes_back n =
+    let seen = Hashtbl.create 16 in
+    let rec visit m =
+      m = n || (not (Hashtbl.mem seen m)
+                && (Hashtbl.replace seen m (); List.exists visit (Hashtbl.find calls m))) in
+    List.exists visit (Hashtbl.find calls n) in
+  let recursive, plain = List.partition (fun (n, _) -> comes_back n) deltas in
+  { deltas; rctx = { Reduce.empty_ctx with Reduce.deltas = plain }; recursive; arms }
+
+(* A Boolean is the place with two arms that carry nothing: its points are the
+   constants of the reducer, and `if` is its eliminator. *)
+let boolean = "boolean"
+let boolean_arms = [ ("__bool_true", []); ("__bool_false", []) ]
+let arms_of (cc : cctx) (place : string) : (string * ty list) list option =
+  if place = boolean then Some boolean_arms else List.assoc_opt place cc.arms
+
+(* The point of the arm [c] at [args]. *)
+let point (c : string) (args : term list) : term =
+  if List.mem_assoc c boolean_arms then Var c else HITConstr (c, args)
+
+(* The arm and the payload of a term that is a point. *)
+let as_point : term -> (string * term list) option = function
+  | HITConstr (c, args) -> Some (c, args)
+  | Var c when List.mem_assoc c boolean_arms -> Some (c, [])
+  | _ -> None
+
+(* The eliminator of a place with arms, whichever way it is written. *)
+let as_elim : term -> ((string * string list * term) list * term) option = function
+  | HITElim (branches, scrut) -> Some (branches, scrut)
+  | App (App (App (Var "__if_expr", c), a), b) ->
+      Some ([ ("__bool_true", [], a); ("__bool_false", [], b) ], c)
+  | _ -> None
 
 (* Unified conversion reducer. The checker's definitional equality uses the SAME
  * engine as the evaluator, so conversion includes delta-unfolding of
@@ -55,8 +100,59 @@ let cctx_of_deltas ?(points = []) (deltas : (string * term) list) : cctx =
  * delta-free fragment — Yoneda/J/eta witnesses — is unchanged. Its answer
  * decides, so past its bound it raises Bound.Unfinished: the gates below take
  * that as "not decided" (a skip with its reason), never as a normal form. *)
-let reduce_full (cc : cctx) (t : term) : term =
+let reduce_head (cc : cctx) (t : term) : term =
   Builtins.reduce_with_builtins ~strict:true cc.rctx t
+
+(* The normal form: the head reduced, then every part. A recursive fun is the arrow
+   out of an initial algebra, and computes at a point, where the arm says which
+   component it is; at a value that is no point yet its call is the normal form. So
+   the same call has one normal form wherever it stands, under an arm or in a branch,
+   and unfolding ends with the recursion. *)
+let reduce_full (cc : cctx) (t : term) : term =
+  let fuel = ref 100_000 in
+  let rec nf t =
+    decr fuel;
+    if !fuel <= 0 then raise (Bound.Unfinished (Pretty.pp_term t));
+    let t = reduce_head cc t in
+    let t' = parts t in
+    if t' <> t then nf t' else
+    let rec spine args = function App (f, a) -> spine (a :: args) f | h -> (h, args) in
+    match spine [] t with
+    | Var f, args when List.mem_assoc f cc.recursive ->
+        let rec apply b args = match b, args with
+          | Lam (x, _, b), a :: rest -> apply (Subst.subst x a b) rest
+          | Lam _, [] -> None
+          | b, args -> Some (List.fold_left (fun f a -> App (f, a)) b args) in
+        (* its own cases, down to the component the points choose: a call still
+           waiting for one of them is the normal form, whatever that component does *)
+        let rec component body =
+          match as_elim body with
+          | None -> Some body
+          | Some (branches, scrut) ->
+              Option.bind (as_point (nf scrut)) (fun (c, payload) ->
+                  match List.find_opt (fun (c', _, _) -> c' = c) branches with
+                  | Some (_, vars, b) when List.length vars = List.length payload ->
+                      component (Reduce.subst_hit_payloads b vars payload)
+                  | _ -> None) in
+        (match Option.bind (apply (List.assoc f cc.recursive) args) component with
+         | None -> t
+         | Some body -> nf body)
+    | _ -> t
+  and parts = function
+    | App (f, a) -> App (parts_of_head f, nf a)
+    | Lam (x, a, b) -> Lam (x, a, nf b)
+    | Pair (a, b) -> Pair (nf a, nf b)
+    | Fst a -> Fst (nf a) | Snd a -> Snd (nf a) | Refl a -> Refl (nf a)
+    | HITConstr (c, args) -> HITConstr (c, List.map nf args)
+    | HITElim (branches, scrut) ->
+        HITElim (List.map (fun (c, vs, b) -> (c, vs, nf b)) branches, nf scrut)
+    | t -> t
+  (* a call is read whole: its head is not a term of its own *)
+  and parts_of_head = function
+    | App (f, a) -> App (parts_of_head f, nf a)
+    | Var _ as v -> v
+    | t -> nf t in
+  nf t
 
 let rec norm_ty (cc : cctx) (t : ty) : ty =
   match t with
@@ -100,6 +196,28 @@ let rec ty_conv (cc : cctx) (env : (string * string) list) (a : ty) (b : ty) : b
   | TyEl c1, TyEl c2 -> term_equal_env env c1 c2
   | TyChannel a1, TyChannel a2 -> ty_conv cc env a1 a2
   | _ -> false
+
+(* Names no program writes, for what a branch binds. *)
+let arm_counter = ref 0
+let fresh_payload (tys : ty list) : (string * ty) list =
+  List.map (fun t -> incr arm_counter; (Printf.sprintf "$arm%d" !arm_counter, t)) tys
+
+(* [s] in [t] replaced by the variable [z], where [t] mentions it as it stands. *)
+let rec abstract_ty (s : term) (z : string) (t : ty) : ty =
+  let rec tm (u : term) : term =
+    if term_equal_env [] u s then Var z
+    else match u with
+      | App (f, a) -> App (tm f, tm a)
+      | Pair (a, b) -> Pair (tm a, tm b)
+      | Fst a -> Fst (tm a) | Snd a -> Snd (tm a) | Refl a -> Refl (tm a)
+      | HITConstr (c, args) -> HITConstr (c, List.map tm args)
+      | HITElim (branches, scrut) -> HITElim (branches, tm scrut)
+      | other -> other in
+  match t with
+  | TyId (a, x, y) -> TyId (abstract_ty s z a, tm x, tm y)
+  | TyEl c -> TyEl (tm c)
+  | TyArrow (a, b) -> TyArrow (abstract_ty s z a, abstract_ty s z b)
+  | other -> other
 
 let rec sort_of (cc : cctx) (g : tctx) (t : ty) : int =
   match t with
@@ -147,6 +265,31 @@ and infer (cc : cctx) (g : tctx) (tm : term) : ty =
      the name canonically denotes a number, so inferring its type is sound. *)
   | Var x when String.length x > 6 && String.sub x 0 6 = "__num_" ->
       TyPlace "number"
+  | Var _ | HITConstr _ when as_point tm <> None ->
+      (* a point names its arm; the arm names its place when one place lists it *)
+      let (c, args) = Option.get (as_point tm) in
+      (match List.filter (fun (_, arms) -> List.mem_assoc c arms)
+               ((boolean, boolean_arms) :: cc.arms) with
+       | [ (p, arms) ] ->
+           if point_of_arm cc g args (List.assoc c arms) then TyPlace p
+           else raise (Check_error "the payload of an arm is not of its type")
+       | [] -> raise (Unsupported ("unbound arm " ^ c))
+       | _ -> raise (Unsupported ("the arm " ^ c ^ " is of several places")))
+  | (HITElim _ | App (App (App (Var "__if_expr", _), _), _)) when as_elim tm <> None ->
+      (* with no type awaited the family is constant: that of the first branch
+         whose type names nothing the branch binds, and every branch is in it *)
+      let (branches, scrut) = Option.get (as_elim tm) in
+      let cases = cases_of cc g branches scrut in
+      let closed (ys, g', body) =
+        match (try Some (infer cc g' body) with Unsupported _ | Check_error _ -> None) with
+        | Some t when List.for_all (fun (y, _) ->
+                          ty_conv cc [] t (Subst.subst_term_in_ty y Unit t)) ys -> Some t
+        | _ -> None in
+      (match List.find_map (fun (_, ys, g', body) -> closed (ys, g', body)) cases with
+       | None -> raise (Unsupported "an elimination whose family is not written")
+       | Some t ->
+           if List.for_all (fun (_, _, g', body) -> check_strict cc g' body t) cases then t
+           else raise (Check_error "the branches of an elimination have different types"))
   | Var x ->
       (* A name the checker was not seeded with (a top-level runtime fn, a prim
          code not in ctx): a coverage gap, not an ill-typing. SKIP, so the gate
@@ -156,6 +299,25 @@ and infer (cc : cctx) (g : tctx) (tm : term) : ty =
       let _ = sort_of cc g dom in
       let cod = infer cc ((x, dom) :: g) body in
       TyPi (x, dom, cod)
+  (* The operations on paths: the inverse, the composite and the action of a map are
+     what J gives at refl, and these are their types. The map is one into a constant
+     family: over a dependent one the ends of its image lie in different types. *)
+  | App (Var b, p) when b = Builtins.path_back && not (List.mem_assoc b g) ->
+      let (a, x, y) = path_type cc g p in TyId (a, y, x)
+  | App (App (Var "concat", p), q) when not (List.mem_assoc "concat" g) ->
+      let (a, x, y) = path_type cc g p and (a', y', z) = path_type cc g q in
+      if ty_conv cc [] a a' && term_equal_env [] y y' then TyId (a, x, z)
+      else raise (Check_error "a composite of two paths that do not meet")
+  | App (App (Var t, f), p) when t = Builtins.path_through && not (List.mem_assoc t g) ->
+      let (a, x, y) = path_type cc g p in
+      let into b =
+        TyId (b, reduce_full cc (App (f, x)), reduce_full cc (App (f, y))) in
+      (match norm_ty cc (infer cc g f) with
+       | TyArrow (dom, cod) when ty_conv cc [] dom a -> into cod
+       | TyPi (v, dom, cod) when ty_conv cc [] dom a ->
+           if ty_conv cc [] cod (Subst.subst_term_in_ty v (Pair (Unit, Unit)) cod) then into cod
+           else raise (Unsupported "the action on a path of a map into a dependent family")
+       | _ -> raise (Check_error "a path through a map from another place"))
   | App (f, a) ->
       (match norm_ty cc (infer cc g f) with
        | TyArrow (dom, cod) ->
@@ -196,42 +358,83 @@ and infer (cc : cctx) (g : tctx) (tm : term) : ty =
             | TyDirUniverse _ -> TyEl far_code
             | _ -> raise (Check_error "J: motive does not land in a universe"))
        | _ -> raise (Check_error "J: path argument is not an Id type"))
-  | Pair _ -> raise (Unsupported "Pair only checks against a Sigma (no inference mode)")
+  (* a pair awaited by no Σ is a point of the product: the constant family *)
+  | Pair (a, b) -> TySigma ("_", infer cc g a, infer cc g b)
   | _ -> raise (Unsupported "infer: term outside the dependent fragment")
 
+and path_type (cc : cctx) (g : tctx) (p : term) : ty * term * term =
+  match norm_ty cc (infer cc g p) with
+  | TyId (a, x, y) -> (a, x, y)
+  | _ -> raise (Check_error "a path operation on a value that is no path")
+
 and check (cc : cctx) (g : tctx) (tm : term) (expected : ty) : bool =
-  match tm with
-  | Pair (a, b) ->
-      (match norm_ty cc expected with
-       | TySigma (x, ta, tb) ->
-           check cc g a ta && check cc g b (Subst.subst_term_in_ty x a tb)
-       | _ -> false)
-  | Lam (x, dom, body) ->
-      (match norm_ty cc expected with
-       | TyArrow (d2, cod) ->
-           ty_conv cc [] dom d2 && check cc ((x, dom) :: g) body cod
-       | TyPi (y, d2, cod) ->
-           let cod' = Subst.subst_term_in_ty y (Var x) cod in
-           ty_conv cc [] dom d2 && check cc ((x, dom) :: g) body cod'
-       | _ -> false)
+  try check_strict cc g tm expected with Check_error _ -> false
+
+(* The payload of an arm is a tuple of points of the types the arm writes. *)
+and point_of_arm (cc : cctx) (g : tctx) (args : term list) (tys : ty list) : bool =
+  List.length args = List.length tys && List.for_all2 (check_strict cc g) args tys
+
+(* The branches of an elimination of [scrut], one for each arm of its place: the
+   arm, what the branch binds, the context it is checked in, its body. The match is
+   the arrow out of the place, so it gives exactly one component for each arm. *)
+and cases_of (cc : cctx) (g : tctx) (branches : (string * string list * term) list)
+    (scrut : term) : (term * (string * ty) list * tctx * term) list =
+  let arms = match norm_ty cc (infer cc g scrut) with
+    | TyPlace p ->
+        (match arms_of cc p with
+         | Some arms -> arms
+         | None -> raise (Unsupported ("the arms of " ^ p ^ " are not in the kernel")))
+    | _ -> raise (Unsupported "an elimination of a value of no place with arms") in
+  if List.exists (fun (c, _, _) -> not (List.mem_assoc c arms)) branches then
+    raise (Unsupported "an elimination with a branch that names no arm of the place");
+  List.map (fun (c, tys) ->
+      match List.filter (fun (c', _, _) -> c' = c) branches with
+      | [ (_, vars, body) ] when List.length vars = List.length tys ->
+          let ys = fresh_payload tys in
+          let body = List.fold_left2 (fun b v (y, _) ->
+              if v = "_" then b else Subst.subst v (Var y) b) body vars ys in
+          (point c (List.map (fun (y, _) -> Var y) ys), ys, List.rev_append ys g, body)
+      | [ _ ] -> raise (Check_error ("the branch of " ^ c ^ " binds another payload"))
+      | _ -> raise (Unsupported ("the elimination has not one branch for " ^ c)))
+    arms
+
+(* The dependent elimination of a place with arms, the one eliminator of the kernel:
+   a place is the initial algebra of its arms, so an arrow out of it into a family B
+   is one point of B(c y) for each arm c and payload y. The family is what is awaited,
+   read at the value that is eliminated. When that value is a name x of the context,
+   the names bound after x whose types mention it move with it: the arrow is into the
+   family of maps out of them, applied to them. The recursion on y is a call of the
+   proof itself, whose descent the size-change check certifies outside. *)
+and eliminates (cc : cctx) (g : tctx) (branches : (string * string list * term) list)
+    (scrut : term) (expected : ty) : bool =
+  let cases = cases_of cc g branches scrut in
+  match scrut with
+  | Var x when List.mem_assoc x g ->
+      List.for_all (fun (c, ys, _, body) ->
+          let rec at = function
+            | (n, t) :: rest when n <> x -> (n, Subst.subst_term_in_ty x c t) :: at rest
+            | here -> here in
+          check_strict cc (List.rev_append ys (at g))
+            (reduce_full cc (Subst.subst x c body))
+            (Subst.subst_term_in_ty x c expected)) cases
   | _ ->
-      (try ty_conv cc [] (infer cc g tm) expected with Check_error _ -> false)
-
-let check_closed ?(cc = empty_cctx) (tm : term) (expected : ty) : bool =
-  try
-    let _ = sort_of cc [] expected in
-    check cc [] tm expected
-  with Check_error _ | Unsupported _ -> false
-
-let infer_closed ?(cc = empty_cctx) (tm : term) : ty option =
-  try Some (infer cc [] tm) with Check_error _ | Unsupported _ -> None
+      let place = infer cc g scrut in
+      let z = fst (List.hd (fresh_payload [ place ])) in
+      let family = abstract_ty (reduce_full cc scrut) z (norm_ty cc expected) in
+      (* the family is one only if it is a type over every value of the place *)
+      let family =
+        match sort_of cc ((z, place) :: g) family with
+        | _ -> family
+        | exception (Check_error _ | Unsupported _) -> expected in
+      List.for_all (fun (c, _, g', body) ->
+          check_strict cc g' (reduce_full cc body)
+            (Subst.subst_term_in_ty z c family)) cases
 
 (* ── Strict checking for the gate ───────────────────────────────────────────
-   [check] is deliberately lossy: its inference fallback swallows [Check_error]
-   to [false], which is right for the oracle's boolean API but WRONG for a gate
-   that must distinguish "genuinely ill-typed" from "a coverage gap I hit while
-   inferring". [check_strict] mirrors [check] EXACTLY but lets [Check_error] and
-   [Unsupported] PROPAGATE out of the inference fallback. The gate then reads the
+   [check] is deliberately lossy: it reads a [Check_error] as [false], which is right
+   for the oracle's boolean API but WRONG for a gate that must distinguish "genuinely
+   ill-typed" from "a coverage gap I hit while inferring". [check_strict] is the one
+   checker, and lets [Check_error] and [Unsupported] PROPAGATE. The gate then reads the
    three signals precisely:
      returns true            — the term inhabits the type;
      returns false           — a CLEAN structural non-inhabitation: every step
@@ -251,10 +454,7 @@ let infer_closed ?(cc = empty_cctx) (tm : term) : ty option =
    Only the CLEAN [false] path — no exception anywhere — is treated as a
    rejection, which is exactly the shape a hand-written ill-typed pure-dependent
    body produces. *)
-let rec check_strict (cc : cctx) (g : tctx) (tm : term) (expected : ty) : bool =
-  (* the points of [t], when it is a place whose arms carry nothing *)
-  let points_of (t : ty) =
-    match norm_ty cc t with TyPlace n -> List.assoc_opt n cc.points | _ -> None in
+and check_strict (cc : cctx) (g : tctx) (tm : term) (expected : ty) : bool =
   let conv a b = term_equal_env [] (reduce_full cc a) (reduce_full cc b) in
   match tm with
   | Pair (a, b) ->
@@ -263,54 +463,54 @@ let rec check_strict (cc : cctx) (g : tctx) (tm : term) (expected : ty) : bool =
            check_strict cc g a ta
            && check_strict cc g b (Subst.subst_term_in_ty x a tb)
        | _ -> false)
-  (* a point of a finite place is a value of that place *)
-  | Var _ when (match points_of expected with Some ps -> List.mem tm ps | None -> false) -> true
+  (* a point of a place with arms: its arm there, at a payload of its types *)
+  | _ when (match as_point tm, norm_ty cc expected with
+            | Some (c, _), TyPlace p ->
+                (match arms_of cc p with Some arms -> List.mem_assoc c arms | None -> false)
+            | _ -> false) ->
+      (match as_point tm, norm_ty cc expected with
+       | Some (c, args), TyPlace p ->
+           point_of_arm cc g args (List.assoc c (Option.get (arms_of cc p)))
+       | _ -> false)
+  | _ when as_elim tm <> None ->
+      let (branches, scrut) = Option.get (as_elim tm) in
+      eliminates cc g branches scrut expected
   (* refl t inhabits Id(A, u, v) when t is an A and both ends are t *)
   | Refl t when (match norm_ty cc expected with TyId _ -> true | _ -> false) ->
       (match norm_ty cc expected with
        | TyId (a, u, v) -> check_strict cc g t a && conv t u && conv t v
        | _ -> false)
   | Lam (x, dom, body) ->
-      let plain () =
-        match norm_ty cc expected with
-        | TyArrow (d2, cod) ->
-            ty_conv cc [] dom d2 && check_strict cc ((x, dom) :: g) body cod
-        | TyPi (y, d2, cod) ->
-            let cod' = Subst.subst_term_in_ty y (Var x) cod in
-            ty_conv cc [] dom d2 && check_strict cc ((x, dom) :: g) body cod'
-        | _ -> false in
-      (* The dependent elimination of a finite place, at its binder: a value of
-         the place is one of its points, so Π x : P, B holds when, for each point
-         c, the body with c for x inhabits B with c for x. This is the match
-         whose result type varies with the scrutinee, each branch checked against
-         the statement with its point put in: the induction of the place. The
-         annotation of the binder is not read: the inhabitant of the Π is the
-         elimination [c ↦ body[c]], and a body the reducer has contracted may bind
-         the run-time scrutinee of the sum, a number, in place of the parameter. *)
-      let by_cases () =
-        match norm_ty cc expected with
-        | TyPi (y, d2, cod) ->
-            Option.map (fun ps ->
-                List.for_all (fun c ->
-                    check_strict cc g (reduce_full cc (Subst.subst x c body))
-                      (Subst.subst_term_in_ty y c cod)) ps)
-              (match points_of d2 with
-               | Some (_ :: _ as ps) -> Some ps
-               | Some [] ->
-                   (* a place whose arms carry a payload: its values are not a list
-                      of points, and the induction over them is not in the kernel *)
-                   raise (Unsupported "the kernel does not eliminate a place whose arms carry a payload")
-               | None -> None)
-        | _ -> None in
-      (match (try Ok (plain ()) with (Check_error _ | Unsupported _) as ex -> Error ex) with
-       | Ok true -> true
-       | r ->
-           (match by_cases () with
-            | Some b -> b
-            | None -> (match r with Ok b -> b | Error ex -> raise ex)))
+      (match norm_ty cc expected with
+       | TyArrow (d2, cod) ->
+           ty_conv cc [] dom d2 && check_strict cc ((x, dom) :: g) body cod
+       | TyPi (y, d2, cod) ->
+           let cod' = Subst.subst_term_in_ty y (Var x) cod in
+           ty_conv cc [] dom d2 && check_strict cc ((x, dom) :: g) body cod'
+       | _ -> false)
   | _ ->
-      (* NO Check_error/Unsupported swallow here: they propagate to the gate. *)
-      ty_conv cc [] (infer cc g tm) expected
+      (match norm_ty cc expected with
+       (* a map is its values: what is no lambda is in Π y : A, B when at every point y
+          its value is in B y. The normal form of λy. f y is f, so this is also how
+          an operation on paths is read when its path has been contracted away *)
+       | (TyArrow (dom, _) | TyPi (_, dom, _)) as map ->
+           let y = fst (List.hd (fresh_payload [ dom ])) in
+           let cod = match map with
+             | TyPi (x, _, b) -> Subst.subst_term_in_ty x (Var y) b
+             | TyArrow (_, b) -> b
+             | other -> other in
+           check_strict cc ((y, dom) :: g) (App (tm, Var y)) cod
+       (* NO Check_error/Unsupported swallow here: they propagate to the gate. *)
+       | expected -> ty_conv cc [] (infer cc g tm) expected)
+
+let check_closed ?(cc = empty_cctx) (tm : term) (expected : ty) : bool =
+  try
+    let _ = sort_of cc [] expected in
+    check cc [] tm expected
+  with Check_error _ | Unsupported _ -> false
+
+let infer_closed ?(cc = empty_cctx) (tm : term) : ty option =
+  try Some (infer cc [] tm) with Check_error _ | Unsupported _ -> None
 
 (* The safe gate primitive: certify that a dependent type is well-formed under the
    kernel, in a context [g] of the free variables' types. Distinguishes the three

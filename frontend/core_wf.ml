@@ -90,12 +90,16 @@ let rec is_pure_body (t : term) : bool =
       List.for_all (fun (_, _, b) -> is_pure_body b) branches && is_pure_body scrut
   | HITConstr (_, args) -> List.for_all is_pure_body args
 
+(* The body of a fun as the kernel reads it: its meaning, an arm its constructor and
+   a match its eliminator, where the checker has one; the code otherwise. *)
+let bodies (dr : Desugar.desugar_result) : (string * term) list =
+  List.map (fun (name, body) ->
+      (name, Option.value (List.assoc_opt name dr.Desugar.meanings) ~default:body))
+    dr.Desugar.functions
+
 let certified_deltas (dr : Desugar.desugar_result) : (string * term) list =
   (* Keep only the PURE bodies as delta-candidates. *)
-  let pure =
-    List.filter (fun (_, body) -> is_pure_body (peel_body body))
-      dr.Desugar.functions
-  in
+  let pure = List.filter (fun (_, body) -> is_pure_body (peel_body body)) (bodies dr) in
   (* Certify termination over the pure candidates (subterm order). *)
   let fundefs =
     List.map
@@ -106,6 +110,30 @@ let certified_deltas (dr : Desugar.desugar_result) : (string * term) list =
   in
   let certified = Sct.certify fundefs in
   List.filter (fun (name, _) -> List.mem name certified) pure
+
+(* The proofs that end: a proof by recursion is an induction only when each call is on
+   a smaller piece, and it rests on what it calls. A proof is one of these when the
+   size-change check certifies it and every fun and proof it reaches. *)
+let ending_proofs (dr : Desugar.desugar_result) : string list =
+  let all = bodies dr
+            @ List.filter_map (fun (n, b, _) -> Option.map (fun b -> (n, b)) b) dr.Desugar.proofs in
+  let certified = Sct.certify (List.map (fun (name, body) ->
+      Sct.{ name; params = List.map fst (peel_params body); body = peel_body body }) all) in
+  let calls = Hashtbl.create 64 in
+  List.iter (fun (n, b) ->
+      Hashtbl.replace calls n (Core_check.mentions (List.map fst all) b)) all;
+  let seen = Hashtbl.create 64 in
+  let rec ends n =
+    match Hashtbl.find_opt seen n with
+    | Some r -> r
+    | None ->
+        (* a cycle is the certificate's to judge, so a name met again adds nothing *)
+        Hashtbl.replace seen n true;
+        let r = List.mem n certified
+                && List.for_all ends (Option.value (Hashtbl.find_opt calls n) ~default:[]) in
+        Hashtbl.replace seen n r; r in
+  List.filter_map (fun (n, _, _) ->
+      Hashtbl.reset seen; if ends n then Some n else None) dr.Desugar.proofs
 
 (* A function's declared type as a Pi-chain over its parameters. Only functions
    whose return type is known (fn_ret_hints) get a signature; one that is missing is
@@ -121,18 +149,20 @@ let global_ctx (dr : Desugar.desugar_result) : Core_check.tctx =
   in
   let sig_of_proof (name, _, decl) = Option.map (fun t -> (name, t)) decl in
   List.map (fun p -> (p, TyType 0)) prim_codes
-  @ List.filter_map sig_of dr.Desugar.functions
-  @ List.filter_map sig_of_proof dr.Desugar.proofs
+  @ List.filter (fun (name, _) -> not (List.mem name dr.Desugar.generics))
+      (List.filter_map sig_of dr.Desugar.functions
+       @ List.filter_map sig_of_proof dr.Desugar.proofs)
 
 let certify_program (dr : Desugar.desugar_result) : (report, string) result =
   let g0 = global_ctx dr in
   (* Delta-aware conversion context: the certified, pure, SN-safe subset of the
      program's own function definitions. Threaded into every certify_ty and every
      body check so definitional equality unfolds those calls. *)
-  let cc = Core_check.cctx_of_deltas ~points:dr.Desugar.finite_points (certified_deltas dr) in
+  let cc = Core_check.cctx_of_deltas ~arms:dr.Desugar.arms (certified_deltas dr) in
   let certn = ref 0 and skipn = ref 0 and errs = ref [] in
   let bchk = ref 0 and bskip = ref 0 and bwarn = ref [] in
-  let pwarn = ref [] and pskip = ref [] in
+  let pwarn = ref [] and pskip = ref [] and pok = ref [] in
+  let ending = ending_proofs dr in
   let certify g ty =
     match Core_check.certify_ty ~cc g ty with
     | `Ok -> incr certn
@@ -254,7 +284,7 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
                    enough to make a body `false` a reliable rejection. *)
                 incr bskip;
                 bwarn := (name, m) :: !bwarn))
-    dr.Desugar.functions;
+    (bodies dr);
   (* A proof body is checked against the theorem it states. A body outside the
      fragment of the kernel is skipped with its reason, and does not count as a
      proof; a body inside it that does not inhabit its statement is refused: a
@@ -262,10 +292,14 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
   List.iter
     (fun (name, body, decl) ->
        match body, decl with
-       | None, _ | _, None -> ()
+       | _, None -> ()
+       | None, _ ->
+           incr bskip; pskip := (name, "its body has no term of the kernel") :: !pskip
        | Some body, Some decl_ty ->
            (match Core_check.certify_term ~cc g0 body decl_ty with
-            | `Ok -> incr bchk
+            | `Ok when not (List.mem name ending) ->
+                incr bskip; pskip := (name, "the kernel does not see it end") :: !pskip
+            | `Ok -> incr bchk; pok := name :: !pok
             | `Skipped why -> incr bskip; pskip := (name, why) :: !pskip
             | `Type_error m -> incr bskip; pwarn := (name, m) :: !pwarn))
     dr.Desugar.proofs;
@@ -289,6 +323,9 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
       Printf.eprintf "[core-wf] proof types skipped (out of fragment): %s\n"
         (String.concat ", " (List.rev_map (fun (n, w) -> n ^ " (" ^ w ^ ")") !proofs_skip));
     let one l = String.map (fun c -> if c = '\n' then ' ' else c) l in
+    if !pok <> [] then
+      Printf.eprintf "[core-wf] proof bodies checked: %s\n"
+        (String.concat ", " (List.rev !pok));
     if !pskip <> [] then
       Printf.eprintf "[core-wf] proof bodies skipped: %s\n"
         (String.concat ", " (List.rev_map (fun (n, w) -> n ^ " (" ^ one w ^ ")") !pskip))

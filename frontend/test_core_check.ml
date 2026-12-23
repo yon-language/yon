@@ -256,34 +256,116 @@ let () =
        (App (Lam ("z", TyPlace "number", Var "z"), Var "__num_7"))
        (TyPlace "number") = `Ok);
 
-  (* ── The dependent elimination of a finite place, at its binder ───────────────
-     A place Bool with two arms that carry nothing has the points -1 and -2. A proof
-     of Π a : Bool, not(not a) = a, with not a delta that swaps the points, is
-     checked case by case: each point put in the body and in the statement, then
-     reduced. A body that is wrong in one case is refused (a clean `Type_error);
-     a place whose arms carry a payload is outside the fragment (`Skipped). *)
-  let bool = TyPlace "Bool" in
-  let tt = Var "__num_-1" and ff = Var "__num_-2" in
-  let if_eq s c a b =
-    App (App (App (Var "__if_expr", App (App (Var "__eq", s), c)), a), b) in
-  let not_ = Lam ("b", bool, if_eq (Var "b") tt ff tt) in
-  let cc_bool = Core_check.cctx_of_deltas ~points:[ ("Bool", [ tt; ff ]); ("Tree", []) ]
-                  [ ("not", not_) ] in
+  (* ── The dependent elimination of a place with arms ──────────────────────────
+     A place is the initial algebra of its arms: an arrow out of it into a family is
+     one point of the family over each arm. Bool has two arms that carry nothing, Nat
+     has zero and succ, Leaf and Fork make a Tree of two payloads. *)
+  let at p t = TyId (p, fst t, snd t) in
+  let refused = function `Type_error _ -> true | `Ok | `Skipped _ -> false in
+  let skipped why = function `Skipped m -> m = why | `Ok | `Type_error _ -> false in
+  let bool = TyPlace "Bool" and nat = TyPlace "Nat" in
+  let tt = HITConstr ("tt", []) and ff = HITConstr ("ff", []) in
+  let zero = HITConstr ("zero", []) and succ n = HITConstr ("succ", [n]) in
+  let arms = [ ("Bool", [ ("tt", []); ("ff", []) ]);
+               ("Nat", [ ("zero", []); ("succ", [nat]) ]);
+               ("One", [ ("same", []) ]); ("Other", [ ("same", []) ]) ] in
+  let on_bool s a b = HITElim ([ ("tt", [], a); ("ff", [], b) ], s) in
+  let on_nat s z (n, k) = HITElim ([ ("zero", [], z); ("succ", [n], k) ], s) in
+  let plus a b = App (App (Var "plus", a), b) in
+  let cc_arms = Core_check.cctx_of_deltas ~arms
+      [ ("not", Lam ("b", bool, on_bool (Var "b") ff tt));
+        ("plus", Lam ("a", nat, Lam ("b", nat,
+           on_nat (Var "a") (Var "b") ("m", succ (plus (Var "m") (Var "b")))))) ] in
+  let g = [ ("not", TyPi ("b", bool, bool)); ("plus", TyPi ("a", nat, TyPi ("b", nat, nat))) ] in
+  let certify ?(g = g) = Core_check.certify_term ~cc:cc_arms g in
   let nn a = App (Var "not", App (Var "not", a)) in
-  let stmt = TyPi ("a", bool, TyId (bool, nn (Var "a"), Var "a")) in
-  let g = [ ("not", TyPi ("b", bool, bool)) ] in
-  let by_cases = Lam ("a", bool, if_eq (Var "a") tt (Refl tt) (Refl ff)) in
+  let stmt = TyPi ("a", bool, at bool (nn (Var "a"), Var "a")) in
   check "a proof by cases on a finite place is certified"
-    (Core_check.certify_term ~cc:cc_bool g by_cases stmt = `Ok);
-  let wrong = Lam ("a", bool, if_eq (Var "a") tt (Refl tt) (Refl tt)) in
+    (certify (Lam ("a", bool, on_bool (Var "a") (Refl tt) (Refl ff))) stmt = `Ok);
   check "a proof wrong in one case is refused"
-    (match Core_check.certify_term ~cc:cc_bool g wrong stmt with
-     | `Type_error _ -> true | `Ok | `Skipped _ -> false);
-  let tree = TyPlace "Tree" in
-  check "a place whose arms carry a payload is outside the fragment"
-    (match Core_check.certify_term ~cc:cc_bool [] (Lam ("t", tree, Refl (Var "t")))
-             (TyPi ("t", tree, TyId (tree, App (Var "f", Var "t"), Var "t"))) with
-     | `Skipped _ -> true | `Ok | `Type_error _ -> false);
+    (refused (certify (Lam ("a", bool, on_bool (Var "a") (Refl tt) (Refl tt))) stmt));
+  check "an elimination without a branch for an arm is no arrow out of the place"
+    (skipped "the elimination has not one branch for ff"
+       (certify (Lam ("a", bool, HITElim ([ ("tt", [], Refl tt) ], Var "a"))) stmt));
+
+  (* induction: n + 0 = n, the recursive call a map on the smaller piece *)
+  let right_zero = TyPi ("n", nat, at nat (plus (Var "n") zero, Var "n")) in
+  let g_ih = ("rz", right_zero) :: g in
+  let up = Lam ("k", nat, succ (Var "k")) in
+  let through f p = App (App (Var "__path_through", f), p) in
+  let proof step = Lam ("n", nat, on_nat (Var "n") (Refl zero) ("m", step)) in
+  check "a proof by induction on a place whose arms carry a payload is certified"
+    (certify ~g:g_ih (proof (through up (App (Var "rz", Var "m")))) right_zero = `Ok);
+  check "an induction step that proves another equation is refused"
+    (refused (certify ~g:g_ih (proof (App (Var "rz", Var "m"))) right_zero));
+  check "a base case that proves another equation is refused"
+    (refused (certify ~g:g_ih
+       (Lam ("n", nat, on_nat (Var "n") (Refl (succ zero))
+          ("m", through up (App (Var "rz", Var "m"))))) right_zero));
+
+  (* the hypotheses on the value move with it: from p : a = tt, in the branch of ff
+     there is a path ff = tt, and in no branch one between other points *)
+  let moved goal = TyPi ("a", bool, TyPi ("p", at bool (Var "a", tt), goal)) in
+  let use = Lam ("a", bool, Lam ("p", at bool (Var "a", tt),
+                on_bool (Var "a") (Refl tt) (Var "p"))) in
+  check "a hypothesis on the value moves into the branches"
+    (certify use (moved (at bool (Var "a", tt))) = `Ok);
+  check "a hypothesis moved into a branch says no more than it did"
+    (refused (certify use (moved (at bool (tt, Var "a")))));
+
+  (* a point is an arm at a payload of its types *)
+  check "an arm at a payload of its types is a point of its place"
+    (certify (succ (succ zero)) nat = `Ok);
+  check "an arm at the point of another place is refused"
+    (refused (certify (succ tt) nat));
+  check "an arm of another place is refused" (certify tt nat <> `Ok);
+  check "an arm of two places is a point of the one awaited"
+    (certify (HITConstr ("same", [])) (TyPlace "One") = `Ok
+     && certify (HITConstr ("same", [])) (TyPlace "Other") = `Ok);
+  check "a place whose arms the kernel does not have is not eliminated"
+    (skipped "the arms of Tree are not in the kernel"
+       (certify (Lam ("t", TyPlace "Tree", HITElim ([ ("leaf", [], Refl zero) ], Var "t")))
+          (TyPi ("t", TyPlace "Tree", at nat (zero, zero)))));
+
+  (* `if` is the eliminator of Boolean *)
+  let boolean = TyPlace "boolean" in
+  let if_ c a b = App (App (App (Var "__if_expr", c), a), b) in
+  let t1 = Var "__bool_true" and t0 = Var "__bool_false" in
+  let same = TyPi ("b", boolean, at boolean (if_ (Var "b") t1 t0, Var "b")) in
+  check "a proof by cases on a Boolean is certified"
+    (certify (Lam ("b", boolean, if_ (Var "b") (Refl t1) (Refl t0))) same = `Ok);
+  check "a proof by cases on a Boolean wrong in one case is refused"
+    (refused (certify (Lam ("b", boolean, if_ (Var "b") (Refl t1) (Refl t1))) same));
+
+  (* ── The operations on paths, each the one its J gives ─────────────────────── *)
+  let gp = [ ("x", nat); ("y", nat); ("z", nat); ("p", at nat (Var "x", Var "y"));
+             ("q", at nat (Var "y", Var "z")) ] in
+  let concat p q = App (App (Var "concat", p), q) and back p = App (Var "__path_back", p) in
+  check "a path reversed goes from its end to its start"
+    (certify ~g:gp (back (Var "p")) (at nat (Var "y", Var "x")) = `Ok
+     && refused (certify ~g:gp (back (Var "p")) (at nat (Var "x", Var "y"))));
+  check "two paths compose where one ends and the other starts"
+    (certify ~g:gp (concat (Var "p") (Var "q")) (at nat (Var "x", Var "z")) = `Ok
+     && certify ~g:gp (concat (Var "q") (Var "p")) (at nat (Var "y", Var "y")) <> `Ok);
+  check "a map carries a path to the path of its values"
+    (certify ~g:gp (through up (Var "p")) (at nat (succ (Var "x"), succ (Var "y"))) = `Ok
+     && refused (certify ~g:gp (through up (Var "p")) (at nat (Var "x", succ (Var "y")))));
+
+  (* ── A proof by recursion is one when it ends ──────────────────────────────────
+     Each of these inhabits its statement if its own statement is assumed. Only the one
+     whose call is on the payload of an arm is an induction; one that calls itself on
+     what it was given, or that rests on such a one, proves nothing. *)
+  let proof name body = (name, Some body, Some right_zero) in
+  let circle f = Lam ("n", nat, App (Var f, Var "n")) in
+  let step f = Lam ("n", nat, on_nat (Var "n") (Refl zero)
+                      ("m", through up (App (Var f, Var "m")))) in
+  check "only a proof whose calls descend is an induction, with all it rests on"
+    (Core_wf.ending_proofs
+       { Desugar.empty_result with
+         Desugar.proofs = [ proof "good" (step "good"); proof "self" (circle "self");
+                            proof "here" (circle "there"); proof "there" (circle "here");
+                            proof "rests" (step "self"); proof "uses" (circle "good") ] }
+     = [ "good"; "uses" ]);
 
   Printf.printf "\n%d passed, %d failed\n" !pass !fail;
   if !fail > 0 then exit 1
