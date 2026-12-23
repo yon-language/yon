@@ -244,6 +244,40 @@ def test_an_integer_literal_past_2_53_is_exact(tmp_path):
     assert _compile_and_run(tmp_path, entry) == 11
 
 
+# --- a proof on integers past 2^53 reads the integers, not their doubles -----------
+
+_BIG, _NEXT = "9007199254740992", "9007199254740993"       # 2^53 and 2^53 + 1: one double
+_W = "Word64.from_int64(%s)"
+
+
+def _statement(tmp_path, carrier, left, right, proof):
+    entry = ("place Entry {\n"
+             f"  proof fun same(a: {carrier}): {left} = {right} {{ return {proof} }}\n"
+             "  fun main: Number { return 0 }\n}\n")
+    return _compile(_project(tmp_path, entry), tmp_path / "out")
+
+
+@pytest.mark.parametrize("left,right", [
+    (f"{_W % _NEXT} + a", f"a + {_W % _NEXT}"),
+    # the ring is Z/2^64: the largest Int64, twice, and two more
+    (f"{_W % 9223372036854775807} + a + {_W % 1} + {_W % 9223372036854775807} + {_W % 1}", "a"),
+])
+def test_the_ring_proves_an_identity_with_its_constants(tmp_path, left, right):
+    rc, out = _statement(tmp_path, "Word64", left, right, f"stay ({right})")
+    assert rc == 0, out
+
+
+@pytest.mark.parametrize("left,right", [
+    (f"a + {_W % _NEXT}", f"{_W % _BIG} + a"),
+    (f"a * {_W % _NEXT}", f"{_W % _BIG} * a"),
+    (f"a + {_W % 9223372036854775807}", f"{_W % 9223372036854775806} + a"),
+])
+def test_the_ring_refuses_two_constants_with_one_double(tmp_path, left, right):
+    """Past 2^53 two integers round to one double: the ring compares the integers."""
+    rc, out = _statement(tmp_path, "Word64", left, right, f"stay ({left})")
+    assert _clean_rejection(rc, out, "E2001", "type mismatch: expected Id_Word64"), out
+
+
 @pytest.mark.xfail(strict=True, reason="a literal past Int64.MAX is refused because it "
                    "does not fit an Int64, and the refusal names it (today it falls back "
                    "to a Number and the refusal is a type mismatch)")

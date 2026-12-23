@@ -123,6 +123,11 @@ MUTANTS = [
       r"^let check \(fun_idx", "Proven"),
     O("ring_equal", "frontend/naturality_symcheck.ml", "Naturality_symcheck.ring_equal",
       r"^let ring_equal ", "Some true"),
+    O("int64_constant", "frontend/naturality_symcheck.ml", "Naturality_symcheck.int64_constant",
+      r"^let int64_constant ",
+      "if String.length name > 6 && String.sub name 0 6 = \"__i64_\" "
+      "then Option.map Int64.of_float (float_of_string_opt (String.sub name 6 (String.length name - 6))) "
+      "else None", "a constant of the ring read through a double"),
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),

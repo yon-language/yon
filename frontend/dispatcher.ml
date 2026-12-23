@@ -263,11 +263,8 @@ let rec arith_of_ast (t : Ast.term) : Surface_ast.expr option =
   | Ast.App (Ast.App (Ast.Var "__i64_sub", a), b) -> binop S.OpSub a b
   | Ast.App (Ast.App (Ast.Var "__i64_mul", a), b) -> binop S.OpMul a b
   | Ast.App (Ast.App (Ast.Var "__i64_div", a), b) -> binop S.OpDiv a b
-  | Ast.Var name when String.length name > 6
-                       && String.sub name 0 6 = "__i64_"
-                       && Int64.of_string_opt (String.sub name 6 (String.length name - 6)) <> None ->
-      Some (S.ELit (S.LitNumber
-              (Int64.to_float (Int64.of_string (String.sub name 6 (String.length name - 6)))), loc))
+  (* a constant of Int64 keeps its name, `__i64_<digits>`: a surface literal is a double, and past
+     2^53 two constants would become one. The ring reads the digits (to_poly). *)
   | Ast.Var name when String.length name > 6
                        && String.sub name 0 6 = "__num_" ->
       (try

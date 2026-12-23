@@ -359,6 +359,13 @@ let poly_atom (key : string) : polynomial =
    injectively. *)
 exception Opaque_unrenderable
 
+(* The value of a constant of Int64 of the kernel, `__i64_<digits>`: the integer itself, never
+   through a double. *)
+let int64_constant (name : string) : Int64.t option =
+  if String.length name > 6 && String.sub name 0 6 = "__i64_"
+  then Int64.of_string_opt (String.sub name 6 (String.length name - 6))
+  else None
+
 (* Try to read an expression as a polynomial over its opaque leaves. Returns
    None when the expression leaves the ring fragment in a way we will not model
    (for example OpMod, or a non-integer/non-constant division), so the caller
@@ -366,12 +373,13 @@ exception Opaque_unrenderable
 let rec to_poly (e : S.expr) : polynomial option =
   match e with
   | S.ELit (S.LitNumber f, _) ->
-      (* an integer literal that is an Int64 is a ring element; anything else
-         (a fraction, a value past the Int64 range) is not *)
-      if Float.is_integer f && f >= -9.223372036854775808e18
-         && f < 9.223372036854775808e18
+      (* a double names one integer below 2^53 only: past it, it is the rounding of several, and
+         which one was meant is lost. A fraction is no element of the ring either. *)
+      if Float.is_integer f && Float.abs f < 9007199254740992.0
       then Some (poly_const (Int64.of_float f))
       else None
+  | S.EVar (name, _) when int64_constant name <> None ->
+      Option.map poly_const (int64_constant name)
   | S.EParen (inner, _) -> to_poly inner
   | S.EBinop (S.OpAdd, l, r, _) ->
       (match to_poly l, to_poly r with
