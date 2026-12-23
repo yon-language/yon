@@ -3365,6 +3365,7 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                    | None -> Tyenv.lookup_sum_constructor env ctor) with
             | [] -> err loc (Printf.sprintf "hit: unknown HIT constructor %s" ctor)
             | [(variants, variant)] ->
+                let args = Surface_ast.payload_of_arm (List.length variant.v_args) args loc in
                 if List.length args <> List.length variant.v_args then
                   err loc (Printf.sprintf "arm %s: expected %d payload(s), got %d"
                     ctor (List.length variant.v_args) (List.length args))
@@ -4942,6 +4943,7 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
            "arm %s does not belong to the expected sum %s"
            ctor (Tyenv.ty_to_string expected))
        | Some variant ->
+           let args = Surface_ast.payload_of_arm (List.length variant.v_args) args loc in
            if List.length args <> List.length variant.v_args then
              err loc (Printf.sprintf "arm %s: expected %d payload(s), got %d"
                ctor (List.length variant.v_args) (List.length args))
@@ -5012,6 +5014,7 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
          none to read, the constructor rule instantiates it. *)
       let c = Option.get (named_coproduct_of_ty env expected) in
       let v = Option.get (coproduct_arm env c ctor) in
+      let args = Surface_ast.payload_of_arm (List.length v.v_args) args loc in
       let ps = Tyenv.named_sum_params env c in
       let targs = match expected with TyApp (_, ts) -> ts | _ -> [] in
       if ps <> [] && List.length ps <> List.length targs then

@@ -1163,8 +1163,10 @@ and desugar_expr (e0 : S.expr) : C.term =
       (* A custom sum constructor builds a MerkleTree node (tag + payload
          children); a built-in HIT constructor stays a homotopy value. *)
       (match find_arm ?coproduct:(site_coproduct loc) ctor with
-       | Some (tag, arg_tys) when List.length arg_tys = List.length args ->
-           ignore arg_tys; lower_sum_constr ctor tag args loc
+       | Some (tag, arg_tys)
+         when List.length arg_tys
+              = List.length (S.payload_of_arm (List.length arg_tys) args loc) ->
+           lower_sum_constr ctor tag (S.payload_of_arm (List.length arg_tys) args loc) loc
        | _ -> C.HITConstr (ctor, List.map desugar_expr args))
   (* before the registry of arms exists, a point of a place with cells is the kernel's *)
   | S.EField (S.EVar (c, _), arm, _)

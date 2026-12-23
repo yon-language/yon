@@ -1361,6 +1361,15 @@ let composite_ends : (string * int * int * int * int, ty * ty) Hashtbl.t = Hasht
    type, so a nesting of them is checked once per level; and those that are the
    instance's own fun, on a value of the instance itself. *)
 let instance_call_types : (string * int * int * int * int, ty) Hashtbl.t = Hashtbl.create 8
+(* An injection takes exactly the payload of its arm: a tuple is spread over the payloads of an arm
+   that has several, and is the one payload of an arm that has one. *)
+let payload_of_arm (arity : int) (args : expr list) (loc : location) : expr list =
+  let rec pair = function
+    | [x] -> x
+    | x :: more -> EPair (x, pair more, loc)
+    | [] -> assert false in
+  if arity = 1 && List.length args > 1 then [pair args] else args
+
 (* The site of an expression: where it is written. *)
 let location_of_expr (e : expr) : location =
   match e with
