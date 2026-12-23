@@ -513,10 +513,12 @@ echo "gate 3 green ($(( $(date +%s) - t0 ))s)"
 # notes/logs/mutants/<round>/ (summary.tsv); a survivor but the control is red.
 say "full: the mutants (tools/mutants/run_mutants.py --wide)"
 ROUND="full-$(date +%Y%m%dT%H%M%S)"
-MUT=$(python3 "$ROOT/tools/mutants/run_mutants.py" --wide --round "$ROUND" 2>&1); rc=$?
+# the round is of the commit it starts from: HEAD may move while it runs
+BASE=$(git -C "$ROOT" rev-parse --short HEAD)
+MUT=$(python3 "$ROOT/tools/mutants/run_mutants.py" --wide --ref "$BASE" --round "$ROUND" 2>&1); rc=$?
 echo "$MUT" | tail -15
 [ $rc -eq 0 ] || die "full: the round of the mutants did not run" "$MUT"
-SUMMARY="$ROOT/notes/logs/mutants/$ROUND-$(git -C "$ROOT" rev-parse --short HEAD)/summary.tsv"
+SUMMARY="$ROOT/notes/logs/mutants/$ROUND-$BASE/summary.tsv"
 [ -f "$SUMMARY" ] || die "full: no ${SUMMARY#"$ROOT"/}" "$MUT"
 # columns: id, file, predicate, verdict of gate 1, its tests, verdict of the wide set, seconds
 GATE1_ONLY=$(awk -F'\t' 'NR > 1 && $1 != "control" && $4 == "SURVIVED" && $6 == "killed" {print $1}' "$SUMMARY")
