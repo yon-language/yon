@@ -908,6 +908,16 @@ let rec uncurry_app (t : C.term) : (string * C.term list) option =
             | _ -> None))
   | _ -> None
 
+(* An application whose head is computed (the part of a pair): the head, and the application of
+   the name [f] in its place. *)
+let rec name_the_head (f : string) (app : C.term) : C.term * C.term =
+  match app with
+  | C.App (C.App _ as inner, arg) ->
+      let (head, named) = name_the_head f inner in
+      (head, C.App (named, arg))
+  | C.App (head, arg) -> (head, C.App (C.Var f, arg))
+  | t -> (t, C.Var f)
+
 (* Primitives wired by one table: the operating system (SystemOs,
    prelude/sys), the words of a region (FnvHeap, LeechHeap, prelude/heap),
    and the List operations that had no lowering: qualified name,
@@ -1025,6 +1035,66 @@ let closed_ret (fs : func_sig) : string =
       with Not_found -> false) fs.fn_type_params
   then "f64" else fs.fn_ret_mlir
 
+(* The functions a closure value can target, in a STABLE dense order shared by the
+   closure constructor (which stamps a node's tag with the target's index) and the
+   __yon_closure_call dispatcher (which routes on that index). Both must read the
+   SAME order, so it lives here, once. A target is a lifted lambda
+   (an __arg_lam_inline_N) or a plain user function, arity <= 4, all-f64. *)
+let closure_target_list (funcs : (string * func_sig) list)
+    : (string * func_sig) list =
+  let has_pfx p name =
+    String.length name >= String.length p && String.sub name 0 (String.length p) = p in
+  (* a lifted lambda or inline reduction: a content-addressed closure when it
+     captures. *)
+  let is_lifted_lambda name =
+    has_pfx "__arg_lam_inline" name || has_pfx "__reduction_inline" name in
+  (* A lambda may operate on sections (place-typed source/target), which are
+     f64 handles at runtime; the closure carries them and the dispatcher coerces.
+     A plain named user function must stay all-f64: admitting every
+     section-returning function (an inductive fun, a place fun) would bloat
+     the dispatcher and shift the dense indices that the inductive path relies
+     on. So the other carriers are admitted ONLY for the lifted lambdas, for the funs
+     that a parameter using a signature receives as the arrows of its model, and for
+     the funs the program names as values. *)
+  (* a 64-bit slot: a Number, or an Int64 carried as its bits (the
+     dispatcher reinterprets it to its real type) *)
+  let slot64 t = t = "f64" || t = "i64" in
+  let ok_ty t = slot64 t || t = "i1" || is_section_ty_str t in
+  let all_f64 fs =
+    List.for_all (fun (_, pt) -> slot64 (core_ty_to_mlir_simple pt)) fs.fn_params
+    && slot64 fs.fn_ret_mlir in
+  let f64_or_section fs =
+    List.for_all (fun (_, pt) -> ok_ty (core_ty_to_mlir_simple pt)) fs.fn_params
+    && ok_ty fs.fn_ret_mlir in
+  List.filter (fun (name, fs) ->
+    name <> "main"
+    && List.length fs.fn_params <= 4
+    && not (has_pfx "yon_rt_" name)
+    && not (has_pfx "Stream__" name)
+    && (if is_lifted_lambda name || Hashtbl.mem Surface_ast.model_arrows name
+           || Hashtbl.mem Surface_ast.fun_values name
+        then f64_or_section fs
+        else not (has_pfx "__" name) && all_f64 fs)) funcs
+
+(* The dense index a closure carries as its tag for [name], or None if [name] is
+   not a legal closure target. Same order as closure_target_list, by construction. *)
+let closure_target_index (funcs : (string * func_sig) list) (name : string)
+    : int option =
+  let rec go i = function
+    | [] -> None
+    | (n, _) :: _ when n = name -> Some i
+    | _ :: rest -> go (i + 1) rest
+  in go 0 (closure_target_list funcs)
+
+(* The carrier of the closure of [target]. The value is an f64 handle at runtime; a lambda whose
+   target returns a place carries that section as its logical type, so that `m(sp).v` projects a
+   real place. *)
+let closure_carrier (funcs : (string * func_sig) list) (target : string) : string =
+  match List.assoc_opt target funcs with
+  | Some fs when is_section_ty_str fs.fn_ret_mlir
+                 && not (Hashtbl.mem Surface_ast.model_arrows target) -> fs.fn_ret_mlir
+  | _ -> "f64"
+
 let rec infer_mlir_ty (e : emitter)
     (env : (string * string) Env.t)
     (funcs : (string * func_sig) list) (t : C.term) : string =
@@ -1074,11 +1144,12 @@ let rec infer_mlir_ty (e : emitter)
             | Some (_, ty) -> ty
             | None ->
                 (* A bare Var naming a user function: if it takes no arguments,
-                   its type is the return type; if it takes arguments, its type
-                   is the function type, so it can be used with func.constant +
-                   call_indirect. *)
+                   its type is the return type; if it takes arguments, it is a
+                   closure, and one that no closure can target keeps the
+                   function type, for func.constant + call_indirect. *)
                 (match List.assoc_opt x funcs with
                  | Some fs when fs.fn_params = [] -> fs.fn_ret_mlir
+                 | Some _ when closure_target_index funcs x <> None -> closure_carrier funcs x
                  | Some fs ->
                      let param_tys = List.map (fun (_, t) -> core_ty_to_mlir_simple t) fs.fn_params in
                      Printf.sprintf "(%s) -> %s"
@@ -1501,7 +1572,9 @@ and infer_app (e : emitter) (env : (string * string) Env.t)
                                    "[emit_mlir infer] unknown function '%s'."
                                    fname))))
        | None ->
-           failwith "[emit_mlir infer] unrecognized App form during type inference.")
+           let (head, named) = name_the_head "__head" app in
+           let carrier = infer_mlir_ty e env funcs head in
+           infer_app e (Env.add "__head" ("(unused)", carrier) env) funcs named)
 
 let rec subst_ty (subst : (string * C.ty) list) (t : C.ty) : C.ty =
   match t with
@@ -1642,55 +1715,6 @@ let hof_inline_stack : string list ref = ref []
 (* Fresh names for the arguments of an inlined call (see the HOF-inline case). *)
 let hof_arg_counter = ref 0
 
-(* The functions a closure value can target, in a STABLE dense order shared by the
-   closure constructor (which stamps a node's tag with the target's index) and the
-   __yon_closure_call dispatcher (which routes on that index). Both must read the
-   SAME order, so it lives here, once. A target is a lifted lambda
-   (an __arg_lam_inline_N) or a plain user function, arity <= 4, all-f64. *)
-let closure_target_list (funcs : (string * func_sig) list)
-    : (string * func_sig) list =
-  let has_pfx p name =
-    String.length name >= String.length p && String.sub name 0 (String.length p) = p in
-  (* a lifted lambda or inline reduction: a content-addressed closure when it
-     captures. *)
-  let is_lifted_lambda name =
-    has_pfx "__arg_lam_inline" name || has_pfx "__reduction_inline" name in
-  (* A lambda may operate on sections (place-typed source/target), which are
-     f64 handles at runtime; the closure carries them and the dispatcher coerces.
-     A plain named user function must stay all-f64: admitting every
-     section-returning function (an inductive fun, a place fun) would bloat
-     the dispatcher and shift the dense indices that the inductive path relies
-     on. So sections are admitted ONLY for the lifted lambdas, and for the funs
-     that a parameter using a signature receives as the arrows of its model. *)
-  (* a 64-bit slot: a Number, or an Int64 carried as its bits (the
-     dispatcher reinterprets it to its real type) *)
-  let slot64 t = t = "f64" || t = "i64" in
-  let ok_ty t = slot64 t || is_section_ty_str t in
-  let all_f64 fs =
-    List.for_all (fun (_, pt) -> slot64 (core_ty_to_mlir_simple pt)) fs.fn_params
-    && slot64 fs.fn_ret_mlir in
-  let f64_or_section fs =
-    List.for_all (fun (_, pt) -> ok_ty (core_ty_to_mlir_simple pt)) fs.fn_params
-    && ok_ty fs.fn_ret_mlir in
-  List.filter (fun (name, fs) ->
-    name <> "main"
-    && List.length fs.fn_params <= 4
-    && not (has_pfx "yon_rt_" name)
-    && not (has_pfx "Stream__" name)
-    && (if is_lifted_lambda name || Hashtbl.mem Surface_ast.model_arrows name
-        then f64_or_section fs
-        else not (has_pfx "__" name) && all_f64 fs)) funcs
-
-(* The dense index a closure carries as its tag for [name], or None if [name] is
-   not a legal closure target. Same order as closure_target_list, by construction. *)
-let closure_target_index (funcs : (string * func_sig) list) (name : string)
-    : int option =
-  let rec go i = function
-    | [] -> None
-    | (n, _) :: _ when n = name -> Some i
-    | _ :: rest -> go (i + 1) rest
-  in go 0 (closure_target_list funcs)
-
 (* Build a closure value: a content-addressed node carrying the target's dense
    index as its tag and the captured values as its payload, on the same
    node2/leaf spine an inductive value uses (label = tag, payload j reachable at
@@ -1702,16 +1726,7 @@ let emit_closure_node (e : emitter) (funcs : (string * func_sig) list)
     | Some i -> i
     | None -> failwith (Printf.sprintf
         "[emit_mlir closure] '%s' is not a legal closure target." target) in
-  (* The closure value is always an f64 handle at runtime, but a
-     lambda whose target returns a place carries
-     that section as its logical type, matching infer_mlir_ty: it lets a later
-     `m(sp).v` project a real place. A plain closure (a `fun` to a
-     number) stays f64. *)
-  let logical_ty =
-    match List.assoc_opt target funcs with
-    | Some fs when is_section_ty_str fs.fn_ret_mlir
-                   && not (Hashtbl.mem Surface_ast.model_arrows target) -> fs.fn_ret_mlir
-    | _ -> "f64" in
+  let logical_ty = closure_carrier funcs target in
   let const c =
     let v = fresh_ssa e in
     emit_line e (Printf.sprintf "%s = arith.constant %d.0 : f64" v c); v in
@@ -5231,7 +5246,9 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
                        "[emit_mlir] unknown function '%s'."
                        fname)
        | None ->
-           failwith "[emit_mlir] unrecognized App form.")
+           let (head, named) = name_the_head "__head" app in
+           let f = emit_term e env funcs head in
+           emit_app e (Env.add "__head" f env) funcs named)
 
 (* A value given to a runtime primitive that takes a uniform f64 slot: an
    Int64 enters as its bits, a section as its handle. *)

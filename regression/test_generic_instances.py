@@ -60,15 +60,43 @@ def test_a_generic_fun_is_no_value_of_another_arrow(tmp_path, body, words):
     _refused(tmp_path, body, words)
 
 
-def test_the_uses_of_an_empty_list_fix_its_element(tmp_path):
-    entry = ("  fun main: Number {\n    mut r := Nil\n    r <- (1, r) ↪ Cons\n    r <- (41, r) ↪ Cons\n"
-             "    mut s := 0\n    for every x in r { s <- s + x }\n    return s\n  }\n")
+def _runs(tmp_path, body):
     src = tmp_path / "Entry.yon"
-    src.write_text("place Entry {\n" + entry + "}\n")
+    src.write_text("place Entry {\n" + body + "}\n")
     r = subprocess.run([str(YONC), str(src), "-o", str(tmp_path / "exe")], capture_output=True,
                        text=True, timeout=180)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert subprocess.run([str(tmp_path / "exe")], timeout=30).returncode == 42
+    return subprocess.run([str(tmp_path / "exe")], timeout=30).returncode
+
+
+@pytest.mark.parametrize("body", [
+    pytest.param("  fun main: Number {\n    f := id\n    return f(42)\n  }\n", id="bound"),
+    pytest.param("  fun main: Number { return ap(id, 42) }\n", id="passed"),
+    pytest.param("  fun g: Number -> Number { return id }\n"
+                 "  fun main: Number {\n    h := g\n    return h(42)\n  }\n", id="returned"),
+    pytest.param("  fun main: Number {\n    r := (id, 42)\n    return r.fst(r.snd)\n  }\n", id="in a pair"),
+    pytest.param("  fun main: Number {\n    l := (id, Nil) ↪ Cons\n    mut s := 0\n"
+                 "    for every f in l { s <- s + f(42) }\n    return s\n  }\n", id="in a list"),
+])
+def test_a_generic_fun_named_as_a_value_runs(tmp_path, body):
+    assert _runs(tmp_path, _ID + _AP + body) == 42
+
+
+@pytest.mark.parametrize("fun,use", [
+    ("twice(x: Int64): Int64 { return x + x }", "s <- if f(21) == 42 then 42 else 1"),
+    ("large(x: Number): Boolean { return x > 2 }", "s <- if f(21) then 42 else 1"),
+    ("one(x: Number): List<Number> { return (x, Nil) ↪ Cons }", "for every y in f(42) { s <- s + y }"),
+], ids=["Int64", "Boolean", "a place"])
+def test_a_list_holds_funs_of_every_carrier(tmp_path, fun, use):
+    name = fun.split("(")[0]
+    assert _runs(tmp_path, f"  fun {fun}\n  fun main: Number {{\n    l := ({name}, Nil) ↪ Cons\n"
+                 f"    mut s := 0\n    for every f in l {{ {use} }}\n    return s\n  }}\n") == 42
+
+
+def test_the_uses_of_an_empty_list_fix_its_element(tmp_path):
+    entry = ("  fun main: Number {\n    mut r := Nil\n    r <- (1, r) ↪ Cons\n    r <- (41, r) ↪ Cons\n"
+             "    mut s := 0\n    for every x in r { s <- s + x }\n    return s\n  }\n")
+    assert _runs(tmp_path, entry) == 42
 
 
 @pytest.mark.parametrize("value", [

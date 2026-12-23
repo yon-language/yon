@@ -1279,6 +1279,17 @@ let rec deref_lambda_unknown (t : ty) : ty =
        | _ -> t)
   | _ -> t
 
+(* the type with the solution of every unknown in it *)
+let rec solved_ty (t : ty) : ty =
+  match deref_lambda_unknown t with
+  | TyArrow (a, b) -> TyArrow (solved_ty a, solved_ty b)
+  | TyApp (n, args) -> TyApp (n, List.map solved_ty args)
+  | TyChannel a -> TyChannel (solved_ty a)
+  | TyMap (k, v) -> TyMap (solved_ty k, solved_ty v)
+  | TySigma (x, a, b) -> TySigma (x, solved_ty a, solved_ty b)
+  | TyPi (x, a, b) -> TyPi (x, solved_ty a, solved_ty b)
+  | t -> t
+
 (* the parameter whose type is still open, if t is its unknown *)
 let open_lambda_unknown (t : ty) : lambda_unknown option =
   match deref_lambda_unknown t with
@@ -1394,6 +1405,14 @@ let own_instance_calls : (string * int * int * int * int, unit) Hashtbl.t = Hash
 
 (* The funs passed as the arrows of a model: first-class on any carrier. *)
 let model_arrows : (string, unit) Hashtbl.t = Hashtbl.create 8
+
+(* The funs named as values: first-class on any carrier. *)
+let fun_values : (string, unit) Hashtbl.t = Hashtbl.create 16
+
+(* The places where a generic fun is named as a value: the domains and the codomain of the
+   instance it stands at, whose unknowns the use fixes. *)
+let generic_value_sites : (string * int * int * int * int, ty list * ty) Hashtbl.t =
+  Hashtbl.create 16
 
 let elaborated_call (name : string) (args : expr list) (l : location) : expr option =
   match Hashtbl.find_opt elaborated_calls (span_of l) with

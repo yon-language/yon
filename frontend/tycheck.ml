@@ -3477,10 +3477,18 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                let fs =
                  let tvs = List.concat_map (fun (_, t) -> Ty_subst.type_vars t)
                              fs.fs_params @ Ty_subst.type_vars fs.fs_return in
-                 if tvs = [] then fs else
+                 if tvs = [] then begin
+                   if fs.fs_params <> [] then Hashtbl.replace Surface_ast.fun_values x ();
+                   fs
+                 end else
                  let m = List.map (fun v -> (v, Ty_subst.call_unknown x v loc)) tvs in
-                 { fs with fs_params = List.map (fun (n, t) -> (n, Ty_subst.subst_type_vars m t)) fs.fs_params;
-                           fs_return = Ty_subst.subst_type_vars m fs.fs_return } in
+                 let fs =
+                   { fs with fs_params = List.map (fun (n, t) -> (n, Ty_subst.subst_type_vars m t)) fs.fs_params;
+                             fs_return = Ty_subst.subst_type_vars m fs.fs_return } in
+                 if fs.fs_params <> [] then
+                   Hashtbl.replace Surface_ast.generic_value_sites (Surface_ast.span_of loc)
+                     (List.map snd fs.fs_params, fs.fs_return);
+                 fs in
                if fs.fs_params = [] then ok fs.fs_return
                else
                  let ty =

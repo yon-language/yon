@@ -388,15 +388,6 @@ def test_a_house_may_have_a_fun_named_pair(tmp_path):
     assert _runs(tmp_path, body, "return pair(40, 2)") == 42
 
 
-class CompilerFell(Exception):
-    """The compiler stopped on an exception of its own: neither a program nor a refusal."""
-
-
-# A pair with a fun among its parts is typed, and the emitter knows no carrier for the pair: reading
-# the part ends the compiler with an exception. The defect waits for the funs as values; any other
-# failure of these two tests is red.
-@pytest.mark.xfail(strict=True, raises=CompilerFell,
-                   reason="a fun as a part of a pair has no carrier in the emitter: funs as values")
 @pytest.mark.parametrize("use", ["return r.fst(r.snd)", "f := r.fst\n    return f(r.snd)"],
                          ids=["applied", "named"])
 def test_a_fun_read_off_a_pair_is_applied(tmp_path, use):
@@ -405,8 +396,6 @@ def test_a_fun_read_off_a_pair_is_applied(tmp_path, use):
            "  fun main: Number {\n    r := mk\n    " + use + "\n  }\n}\n")
     r, exe = _compile(tmp_path, src)
     out = r.stdout + r.stderr
-    if "Fatal error: exception" in out:
-        raise CompilerFell(out)
     assert r.returncode == 0, out
     assert subprocess.run([str(exe)], timeout=30).returncode == 42
 
@@ -423,3 +412,25 @@ def test_a_fun_read_off_a_pair_checks_its_argument(tmp_path, pair, use, words):
     r, _ = _compile(tmp_path, src)
     out = r.stdout + r.stderr
     assert r.returncode != 0 and "[E2001]" in out and words in out, out[-600:]
+
+
+_FUNS = ("  fun inc(x: Number): Number { return x + 1 }\n"
+         "  fun add(x: Number, y: Number): Number { return x + y }\n"
+         "  fun twice(x: Int64): Int64 { return x + x }\n"
+         "  fun large(x: Number): Boolean { return x > 2 }\n"
+         "  fun one(x: Number): List<Number> { return (x, Nil) ↪ Cons }\n"
+         "  fun word(x: Number): Text { return \"ab\" }\n")
+
+
+@pytest.mark.parametrize("pair,use", [
+    ("(add, 40)", "return r.fst(r.snd, 2)"),
+    ("(41, inc)", "return r.snd(r.fst)"),
+    ("(inc, 40)", "return r.fst(r.fst(r.snd))"),
+    ("(twice, 1)", "return if r.fst(21) == 42 then 42 else 1"),
+    ("(large, 1)", "return if r.fst(3) then 42 else 1"),
+    ("(word, 1)", 'return if r.fst(3) == "ab" then 42 else 1'),
+    ("(one, 1)", "mut s := 0\n    for every x in r.fst(42) { s <- s + x }\n    return s"),
+    ("(fun(x: Number) => x > 2, 1)", "return if r.fst(3) then 42 else 1"),
+], ids=["two arguments", "second part", "nested", "Int64", "Boolean", "Text", "a place", "a lambda"])
+def test_a_fun_in_a_pair_gives_its_result_on_every_carrier(tmp_path, pair, use):
+    assert _runs(tmp_path, _FUNS, "r := " + pair + "\n    " + use) == 42
