@@ -23,6 +23,7 @@ import argparse
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -69,11 +70,14 @@ def sh(cmd, cwd, log, timeout=None, env=None):
     with open(log, "a") as f:
         f.write(f"$ {cmd}\n")
         f.flush()
+        # a session of its own: at the timeout the whole tree of processes ends, not the shell alone
+        p = subprocess.Popen(cmd, shell=True, cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
+                             env=env, start_new_session=True)
         try:
-            r = subprocess.run(cmd, shell=True, cwd=cwd, stdout=f, stderr=subprocess.STDOUT,
-                               timeout=timeout, env=env)
-            rc = r.returncode
+            rc = p.wait(timeout=timeout)
         except subprocess.TimeoutExpired:
+            os.killpg(p.pid, signal.SIGKILL)
+            p.wait()
             f.write(f"TIMEOUT after {timeout}s\n")
             rc = 124
         f.write(f"[rc {rc}, {time.time() - t0:.0f}s]\n")
@@ -110,8 +114,14 @@ def export(ref, tree, log, worktree=False):
             raise SystemExit(f"the export does not build at: {s} (see {log})")
 
 
+# A certifier that says yes to a fun that does not end makes the compiler unfold it for ever: the
+# gate has no verdict to give, and that is a gate that is not green. Gate 1 of a mutant takes a few
+# minutes; past this time the mutant is seen, and its verdict says how.
+GATE1_TIMEOUT = 900
+
+
 def gate1(tree, log, env):
-    return sh("bash regression/gate.sh 1", tree, log, timeout=3600, env=env)
+    return sh("bash regression/gate.sh 1", tree, log, timeout=GATE1_TIMEOUT, env=env)
 
 
 def picked(log):
@@ -166,6 +176,8 @@ def main():
                 verdict = "not-built"
             elif rc == 0:
                 verdict = "SURVIVED"
+            elif rc == 124:
+                verdict = "killed (does not end)"
             else:
                 verdict = "killed"
             wide = "-"

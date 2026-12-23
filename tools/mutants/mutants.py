@@ -90,7 +90,7 @@ MUTANTS = [
     O("certify_program", "frontend/core_wf.ml", "Core_wf.certify_program",
       r"^let certify_program ",
       "Ok { certified = 0; skipped = 0; bodies_checked = 0; bodies_skipped = 0; "
-      "proofs_certified = []; proofs_skipped = [] }"),
+      "proofs_certified = []; proofs_skipped = []; proofs_refuted = [] }"),
     O("occur_check", "frontend/ty_subst.ml", "Ty_subst.occur_check",
       r"^let occur_check ", "false", "accepting = no cycle found"),
     O("factor_through", "frontend/catt_r_yon.ml", "Catt_r_yon.factor_through (factor_with)",
