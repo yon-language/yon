@@ -24,7 +24,7 @@
  *   hm_infer.ml:75  solve_constraints : constraint_set -> subst   (raises)
  *   hm_infer.ml:39  exception Infer_error, :31 infer_error constructors
  *   hm_infer.ml:345 infer_program : program -> program
- *   stdlib_runtime.ml:790 "__stream_map" : (unknown, unknown) -> unknown
+ *   stdlib_runtime.ml:790 "MerkleTree__child" : (MerkleTree, number) -> MerkleTree
  *   ty_subst.ml apply_subst / try_unify / reset_metavars / fresh_metavar
  *)
 
@@ -170,15 +170,15 @@ let () =
     (match apply_subst sigf f0 with
      | TyArrow (TyPrim "number", _) -> true | _ -> false);
 
-  (* case (c): stdlib builtin, correct arity, returns its (unknown) result. *)
-  check "__stream_map with 2 args -> unknown result (stdlib sig)"
-    (infer_raw Hm_infer.empty_env (ECall ("__stream_map", [n 1.0; n 2.0], dl))
-     = TyPrim "unknown");
-  check "__stream_map with 1 arg -> ArityMismatch(2,1)"
+  (* case (c): stdlib builtin, correct arity, returns its result. *)
+  check "MerkleTree__child with 2 args -> MerkleTree (stdlib sig)"
+    (infer_raw Hm_infer.empty_env (ECall ("MerkleTree__child", [ECall ("MerkleTree__leaf", [n 1.0], dl); n 2.0], dl))
+     = TyUser "MerkleTree");
+  check "MerkleTree__child with 1 arg -> ArityMismatch(2,1)"
     (raises_infer
        (function
-        | Hm_infer.ArityMismatch ("__stream_map", 2, 1, _) -> true | _ -> false)
-       (fun () -> infer_raw Hm_infer.empty_env (ECall ("__stream_map", [n 1.0], dl))));
+        | Hm_infer.ArityMismatch ("MerkleTree__child", 2, 1, _) -> true | _ -> false)
+       (fun () -> infer_raw Hm_infer.empty_env (ECall ("MerkleTree__child", [n 1.0], dl))));
   check "free variable -> UnknownVar"
     (raises_infer
        (function Hm_infer.UnknownVar ("nope", _) -> true | _ -> false)

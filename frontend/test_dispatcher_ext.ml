@@ -20,13 +20,13 @@
  *     reflexive fall-through to type_equal.
  *   - Place fallback arm (dispatcher.ml:398-403) via transport pairs.
  *   - Behavioral known-answers: Boolean is not proposition (2 -> Omega is a
- *     one-way inclusion), "unknown" wildcard,
+ *     one-way inclusion), no wildcard type,
  *     TyUser~TyPrim name fusion.
  *
  * Grounded on:
  *   dispatcher.ml:301 type_equal : env -> ctx -> ty -> ty -> bool
  *   dispatcher.ml:418 subtype   : env -> ctx -> sub:ty -> super:ty -> bool
- *   catt_r_yon.ml ty_structural_eq (unknown wildcard; no canon of 2 and Omega)
+ *   catt_r_yon.ml ty_structural_eq (no wildcard; no canon of 2 and Omega)
  *   tyenv.ml:187 with_transport_pair, tyenv.ml:190 place_transportable
  *)
 
@@ -166,8 +166,8 @@ let () =
     (sub_ ~sub:(TyPrim "boolean") ~super:prop);
   check "proposition is not <: boolean (Omega -> 2 needs decidability)"
     (not (sub_ ~sub:prop ~super:(TyPrim "boolean")));
-  check "unknown == number (\"unknown\" is a polymorphic wildcard)"
-    (eq (TyPrim "unknown") num);
+  check "unknown /= number (no type is equal to every type)"
+    (not (eq (TyPrim "unknown") num));
   check "TyUser \"number\" == TyPrim number (name fusion)"
     (eq (TyUser "number") num);
   check "TyUser \"Foo\" /= TyUser \"Bar\" (distinct nominal places)"

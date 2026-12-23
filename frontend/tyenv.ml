@@ -169,7 +169,7 @@ let name_is_terminal (env : env) (name : string) : bool =
 (* Structural width subtyping for places (rows):
  *   p_sub  <:_w  p_super
  *   ⟺   forall (name, ty) in fields(p_super).
- *          exists (name, ty') in fields(p_sub). ty == ty' (or ty' is "unknown")
+ *          exists (name, ty') in fields(p_sub). ty == ty'
  *
  * In words: p_sub has at least all the fields of p_super, with
  * compatible types. p_sub may have additional fields ("row variable").
@@ -179,20 +179,15 @@ let name_is_terminal (env : env) (name : string) : bool =
  * structural matching of basic types and place references. *)
 
 let simple_ty_compatible (t1 : ty) (t2 : ty) : bool =
-  (* Coarse equality: any "unknown" matches; same constructor + same
-   * name/payload. This is intentionally permissive because the full
+  (* Coarse equality: same constructor, same name and payload. The full
    * structural check happens in Dispatcher.type_equal. *)
-  let is_unknown = function
-    | TyPrim "unknown" | TyUser "unknown" -> true
-    | _ -> false in
   (* Text fusion: "text" and "Text" are the same semantic
    * object — sections of the builtin Text place (runtime: an xheap handle).
    * "text" survives as the primitive-family alias. *)
   let is_text = function
     | TyPrim "text" | TyUser "Text" -> true
     | _ -> false in
-  if is_unknown t1 || is_unknown t2 then true
-  else if is_text t1 && is_text t2 then true
+  if is_text t1 && is_text t2 then true
   else
     match t1, t2 with
     | TyPrim n1, TyPrim n2 -> n1 = n2

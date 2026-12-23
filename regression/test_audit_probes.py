@@ -396,8 +396,6 @@ def test_a_prelude_string_function_rejects_a_number(tmp_path):
     assert _clean_rejection(rc, out, 'E2001', 'Text__length: parameter s expects Text, got Number'), out
 
 
-@pytest.mark.xfail(strict=True, raises=ProbeOutcome,
-                   reason="the function passed to a stream fold is type-checked like any other lambda")
 def test_a_fold_function_body_is_type_checked(tmp_path):
     entry = program("test_audit_probes/test_a_fold_function_body_is_type_checked_1.yon")
     _must_reject_checker(tmp_path, entry, "Number + Text inside the fold function",
@@ -1476,8 +1474,6 @@ def test_a_parameter_shadows_a_plain_function_of_the_same_name(tmp_path):
 
 # --- inference -----------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, raises=ProbeOutcome,
-                   reason="an unannotated return is inferred, so a section used as a number is refused by the checker")
 def test_an_inferred_section_is_not_a_number(tmp_path):
     entry = (program("test_audit_probes/test_an_inferred_section_is_not_a_number_1.yon"))
     rc, out = _build_kernel(tmp_path, entry, _BOX_kernel)
@@ -2193,14 +2189,10 @@ def test_coproduct_payloads_of_every_carrier_read_back(tmp_path):
 
 
 def test_a_value_is_never_cast_into_a_child(tmp_path):
-    """A child that is not a node handle stops the program; it is never cast."""
+    """The children of a Merkle node are nodes: a Number in their place is refused."""
     entry = program("test_audit_probes/test_a_value_is_never_cast_into_a_child_1.yon")
-    proj = _project(tmp_path, entry)
-    exe = tmp_path / "probe.exe"
-    rc, out = _compile(proj, exe)
-    assert rc == 0, out
-    r = subprocess.run([str(exe)], capture_output=True, text=True, timeout=30)
-    assert r.returncode != 0 and "not a node handle" in r.stderr, (r.returncode, r.stderr)
+    rc, out = _compile(_project(tmp_path, entry), tmp_path / "probe.exe")
+    assert _clean_rejection(rc, out, 'E2001', 'MerkleTree__node2: parameter 2 expects MerkleTree, got Number'), out
 
 
 def test_coproduct_payload_keeps_a_small_integer(tmp_path):

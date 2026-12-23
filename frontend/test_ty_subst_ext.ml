@@ -16,7 +16,7 @@
  *   - apply_subst chases metavar CHAINS transitively; idempotence of a
  *     compose-built substitution.
  *   - unify: Pi<->Sigma is a MISMATCH; shared-metavar consistency in TyMap;
- *     "unknown" is a wildcard; and the limits — unify has NO arm for
+ *     no type is a wildcard; and the limits — unify has NO arm for
  *     TyId / TyEl / TySum, so even identical ones MISMATCH.
  *   - generalize respects env-free metavars; instantiate freshens only bound
  *     vars and keeps env-free ones; monomorphic scheme instantiates to itself.
@@ -126,8 +126,8 @@ let () =
   check "unify map(a0,a0) map(number,text) -> mismatch (shared var conflict)"
     (match try_unify (TyMap (TyMetaVar 0, TyMetaVar 0)) (TyMap (num, txt)) with
      | Error (UMismatch _) -> true | _ -> false);
-  check "unify unknown (list number) -> ok empty (unknown is a wildcard)"
-    (try_unify (TyPrim "unknown") (TyApp ("List", [num])) = Ok []);
+  check "unify unknown (list number) -> failure (no type unifies with every type)"
+    (match try_unify (TyPrim "unknown") (TyApp ("List", [num])) with Ok _ -> false | Error _ -> true);
   check "unify TyUser P TyUser P -> ok empty"
     (try_unify (TyUser "P") (TyUser "P") = Ok []);
   check "unify TyUser P TyUser Q -> mismatch"

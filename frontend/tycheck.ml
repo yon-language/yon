@@ -2973,7 +2973,6 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                  "a value of the abstract type %s admits no operation: inside a \
                   generic function it can only be passed on (its type is known \
                   only at each call)" v)
-             | TyPrim "unknown" -> ok (TyPrim "unknown")
              | other ->
                  err loc (Printf.sprintf
                    "application: head is not a function, got %s"
@@ -3580,8 +3579,6 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                  "a value of the abstract type %s admits no operation: inside a \
                   generic function it can only be passed on (its type is known \
                   only at each call)" v)
-       | TyPrim "unknown" | TyUser "unknown" ->
-           ok (TyPrim "unknown")
        | (TyUser place_name | TyApp (place_name, _)) as pt ->
            let targs = (match pt with TyApp (_, a) -> a | _ -> []) in
            (match Tyenv.lookup_place env place_name with
@@ -3874,14 +3871,12 @@ got %s" (Tyenv.ty_to_string other)))
          | _ -> err loc "psh_map expects 2 arguments: psh_map(F, f) for the arrow action F(f)")
       else
       let (name, args) =
+        (* a fun the program declares is called by its name, whatever the name *)
+        if Tyenv.lookup_fun env name <> None then (name, args) else
         match name with
         | "map" -> ("__stream_map", args)
         | "filter" -> ("__stream_filter", args)
         | "fold" -> ("__stream_fold", args)
-        | "iterate" -> ("__stream_iterate", args)
-        | "take" -> ("__stream_take", args)
-        | "sum_take" -> ("__stream_sum_take", args)
-        | "to_stream" -> ("__stream_to_stream", args)
         | _ -> (name, args)
       in
       (* Special-case: apply_move's first argument is a move name (not
@@ -3935,11 +3930,6 @@ got %s" (Tyenv.ty_to_string other)))
               (loc.file, loc.start_line, loc.end_line, loc.end_col) p;
             (p, args)
         | _ -> (name, args) in
-      (* __stream_map/filter/fold accept a function name as their last
-       * argument (the type check on it is skipped). *)
-      let is_seq_with_fun_arg =
-        name = "__stream_map" || name = "__stream_filter" || name = "__stream_fold"
-      in
       if is_apply_move then begin
         match args with
         | [first; second] ->
@@ -3947,24 +3937,9 @@ got %s" (Tyenv.ty_to_string other)))
             let* second_ty = infer env ctx second in
             check_call env ctx name args [TyPrim "unknown"; second_ty] loc
         | _ -> err loc (Printf.sprintf "%s expects exactly 2 arguments" name)
-      end else if is_seq_with_fun_arg then begin
-        (* The last argument is a top-level function name. We skip type
-         * checking that argument (as with apply_move) and substitute
-         * TyPrim "unknown" to satisfy the signature. *)
-        match List.rev args with
-        | last :: rest_rev ->
-            let _ = last in
-            let rest = List.rev rest_rev in
-            let* rest_tys =
-              List.fold_left (fun acc arg ->
-                let* tys = acc in
-                let* t = infer env ctx arg in
-                ok (tys @ [t])
-              ) (ok []) rest
-            in
-            check_call env ctx name args (rest_tys @ [TyPrim "unknown"]) loc
-        | [] -> err loc (Printf.sprintf "%s expects arguments" name)
-      end else if is_morph_in_space then begin
+      end else if name = "__stream_map" || name = "__stream_filter" || name = "__stream_fold" then
+        stream_operation env ctx name args loc
+      else if is_morph_in_space then begin
         (* The morph-in-space transport accepts input from any space. It type
          * checks the args without the leakage check, then delegates to
          * check_call for the signature. *)
@@ -4211,7 +4186,6 @@ got %s" (Tyenv.ty_to_string other)))
                  "a value of the abstract type %s admits no operation: inside a \
                   generic function it can only be passed on (its type is known \
                   only at each call)" v)
-       | TyPrim "unknown" -> ok (TyPrim "unknown")
        | other ->
            err loc (Printf.sprintf "`fst` is the first part of a pair; got %s"
                       (Tyenv.ty_to_string other)))
@@ -4226,7 +4200,6 @@ got %s" (Tyenv.ty_to_string other)))
                  "a value of the abstract type %s admits no operation: inside a \
                   generic function it can only be passed on (its type is known \
                   only at each call)" v)
-       | TyPrim "unknown" -> ok (TyPrim "unknown")
        | other ->
            err loc (Printf.sprintf "`snd` is the second part of a pair; got %s"
                       (Tyenv.ty_to_string other)))
@@ -4269,7 +4242,6 @@ got %s" (Tyenv.ty_to_string other)))
                  "a value of the abstract type %s admits no operation: inside a \
                   generic function it can only be passed on (its type is known \
                   only at each call)" v)
-       | TyPrim "unknown" -> ok (TyPrim "unknown")
        | other ->
            err loc (Printf.sprintf "ind_path expects Id type as 3rd arg, got %s"
                       (Tyenv.ty_to_string other)))
@@ -4575,6 +4547,52 @@ and field_holds_a_fun env ctx name recv loc : bool =
   && (match infer env ctx (read_part recv name loc) with
       | Ok (TyArrow _ | TyPi _) -> true
       | _ -> false)
+
+(* The operations of a stream, each with the type of its arrow. Of a Wire<A>:
+     map      A -> B            the action of Wire on an arrow, a Wire<B>
+     filter   A -> Boolean      the part of the stream the predicate keeps, a Wire<A>
+     fold     S, S -> A -> S    the one map out of the stream that a start and a step give, an S *)
+and stream_operation env ctx name args loc : ty tc_result =
+  let shown = String.sub name 9 (String.length name - 9) in
+  let of_stream recv k =
+    let* recv_ty = infer env ctx recv in
+    let* recv_ty = bound_or_self env ctx recv recv_ty in
+    match recv_ty with
+    | TyChannel a -> k a
+    | t -> err loc (Printf.sprintf
+             "%s is an operation of a stream or of a list; got %s" shown (Tyenv.ty_to_string t)) in
+  (* its type is known, and nothing carries it out: refused here, not in the lowering *)
+  let not_run t = err loc (Printf.sprintf
+    "%s of a stream is a %s, and it has no lowering yet: the function is applied in the step of a \
+     fold, or in the body of a `for every`" shown (Tyenv.ty_to_string t)) in
+  match name, args with
+  | "__stream_map", [recv; f] ->
+      of_stream recv (fun a ->
+        let b = Ty_subst.call_unknown shown "B" loc in
+        let* () = check env ctx f (TyArrow (a, b)) in
+        not_run (TyChannel b))
+  | "__stream_filter", [recv; f] ->
+      of_stream recv (fun a ->
+        let* () = check env ctx f (TyArrow (a, TyPrim "boolean")) in
+        not_run (TyChannel a))
+  | "__stream_fold", [recv; start; step] ->
+      of_stream recv (fun a ->
+        (* the state is the type the step writes for it, and otherwise that of the start *)
+        let written = match step with
+          | ELam ((_, t) :: _, _, _) when t <> TyPrim "unknown" -> Some t
+          | EVar (f, _) when Tyenv.lookup_var env f = None ->
+              (match Tyenv.lookup_fun env f with
+               | Some { E.fs_params = (_, t) :: _; _ } when Ty_subst.type_vars t = [] -> Some t
+               | _ -> None)
+          | _ -> None in
+        let* state = match written with
+          | Some t -> let* () = check env ctx start t in ok t
+          | None -> infer env ctx start in
+        let* () = check env ctx step (TyArrow (state, TyArrow (a, state))) in
+        ok state)
+  | _ ->
+      err loc (Printf.sprintf "%s expects %d argument(s) after the stream, got %d" shown
+                 (if name = "__stream_fold" then 2 else 1) (List.length args - 1))
 
 (* e.fst where e is a point of a place with a field of that name: the field. *)
 and field_of_the_place fld env ctx p loc : ty option =
@@ -5404,8 +5422,6 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
                | Some e -> admit_int_literal env ctx e arg param
                | None -> arg in
              if Dispatcher.subtype env ctx ~sub:arg ~super:param
-                || param = TyPrim "unknown"
-                || arg = TyPrim "unknown"
              then apply_arrow ret rest
              else
                (* the arrow of a lambda: its parameter was read in its body *)
@@ -5800,31 +5816,23 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
                     (* Try stdlib signatures: "List__cons", etc. *)
                     (match Stdlib_runtime.lookup_stdlib_signature name with
                      | Some (param_tys, return_ty) ->
-                         if List.length param_tys <> List.length arg_tys then
-                           err loc (Printf.sprintf
-                             "stdlib %s: expected %d arguments, got %d"
-                             name (List.length param_tys) (List.length arg_tys))
-                         else
-                           (* Stdlib uses "unknown" type as polymorphic placeholder.
-                            * We accept any actual type at those positions. An
-                            * Int64 is not a Number, though: it never enters a
-                            * Number parameter, where its bits would be read as
-                            * a double. *)
-                           let rec check_args = function
-                             | [], [] -> ok ()
-                             | pty :: prest, aty :: arest ->
-                                 if is_int64_ty env ctx aty
-                                    && not (is_placeholder_ty pty)
-                                    && not (is_int64_ty env ctx pty)
-                                 then err loc (Printf.sprintf
-                                   "%s: an Int64 is passed where %s is expected; an \
-                                    Int64 is not a Number, and no conversion is implicit"
-                                   name (Tyenv.ty_to_string pty))
-                                 else check_args (prest, arest)
-                             | _ -> err loc "stdlib arg mismatch"
-                           in
-                           let* () = check_args (param_tys, arg_tys) in
-                           ok return_ty
+                         (* a primitive is called as a fun is: its type parameters are
+                            instantiated at this call, and every argument is checked *)
+                         let vars = List.sort_uniq compare
+                             (List.concat_map Ty_subst.type_vars (return_ty :: param_tys)) in
+                         let m = List.map (fun v -> (v, Ty_subst.call_unknown name v loc)) vars in
+                         let at t = if vars = [] then t else Ty_subst.subst_type_vars m t in
+                         let params = List.mapi (fun i t ->
+                             (string_of_int (i + 1), at t)) param_tys in
+                         (* every type has its one map to 1: an argument where 1 is wanted is it *)
+                         let arg_tys =
+                           if List.length arg_tys <> List.length params then arg_tys else
+                           List.map2 (fun t (_, p) ->
+                             if p = TyPrim "unit" || is_terminal_ty env p then p else t)
+                             arg_tys params in
+                         let* () = check_call_signature ~arg_exprs:args env ctx name params
+                                     arg_tys loc in
+                         ok (at return_ty)
                      | None ->
                          (* Renamed family: channel ops moved from Stream to
                             Wire; say so instead of "unknown". *)
@@ -6163,23 +6171,19 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
          In the unified form the receiver is the FIRST argument (parser:
          recv.f(args) = f(recv, args) for a value receiver), so
          fold(s, init, f). If the receiver types as a stream, register the
-         site for the drain lowering and skip the normal call resolution (the
-         lambda argument is checked loosely, like the fused pipelines do). *)
+         site for the drain lowering, and its type is that of the operation. *)
       let stream_method =
-        if name = "fold" then Some ("__fold", 3)
+        if name = "fold" then Some 3
         else None
       in
       (match stream_method with
-       | Some (suf, n_args) when List.length args = n_args ->
+       | Some n_args when List.length args = n_args ->
            let recv = List.hd args in
            let* recv_ty = infer env ctx recv in
            (match recv_ty with
             | TyChannel _ ->
                 Hashtbl.replace stream_method_table (loc.start_line, loc.start_col) ();
-                (* fold's init is a value: check it; the lambda is loose *)
-                let* _ = (match suf, args with
-                          | "__fold", _recv :: init :: _ -> infer env ctx init
-                          | _ -> ok (TyPrim "number")) in
+                let* _ = stream_operation env ctx "__stream_fold" args loc in
                 ok env
             | _ ->
                 (* list receiver with fold: the fused pipeline path *)
@@ -9725,6 +9729,19 @@ let infer_effects (env : Tyenv.env) (p : program) : Tyenv.env =
    failure the node is left as-is and check_program reports the visible error. *)
 let same_sentinel = -424242
 
+(* The result of a fun that does not write its type and that no use of a name fixed is an unknown
+   of that fun: its body solves it, and its uses agree with it. *)
+let results_as_unknowns (p : program) : program =
+  List.map (function
+    | TopFun fn ->
+        let n = ref 0 in
+        TopFun { fn with fn_return = Option.map (Ty_subst.map_leaves (function
+          | TyPrim "unknown" ->
+              incr n;
+              Some (Ty_subst.result_unknown fn.fn_name !n fn.fn_loc)
+          | _ -> None)) fn.fn_return }
+    | d -> d) p
+
 let elaborate_id_sugar (p : program) : program =
   Hit_env.register_places p;
   let p = Method_sugar.qualify_homes p in
@@ -9737,7 +9754,7 @@ let elaborate_id_sugar (p : program) : program =
     | Ok p1 ->
       (match infer_fun_signatures p1 with
        | Error _ -> None
-       | Ok p2 -> Some (Hm_infer.infer_program p2))
+       | Ok p2 -> Some (results_as_unknowns (Hm_infer.infer_program p2)))
   in
   match built with
   | None -> p
@@ -9926,7 +9943,7 @@ let check_program (p : program) : check_result =
   (* Proper Algorithm W constraint generation + unification. Refines and
    * completes what the light pass could not infer. Handles parameters of type
    * TyArrow (HOF). *)
-  let p = Hm_infer.infer_program p in
+  let p = results_as_unknowns (Hm_infer.infer_program p) in
   match !Hm_infer.parameter_errors with
   | _ :: _ as errs ->
       { cr_env = Tyenv.with_builtins Tyenv.empty;
@@ -10401,6 +10418,9 @@ let check_program (p : program) : check_result =
     |> List.rev_map (fun (loc, param, call) ->
          { err_loc = loc; err_code = Error_codes.Type_check; err_msg =
              match call with
+             | Some f when param = "" -> Printf.sprintf
+                 "the result of %s: neither its body nor its uses give it a type: \
+                  annotate the result" f
              | Some f -> Printf.sprintf
                  "ambiguous call of %s: neither its arguments nor the use of its result \
                   fix its type parameter %s: annotate the type where the value is used"

@@ -334,7 +334,6 @@ let stdlib_signatures : (string * (string * Surface_ast.ty list * Surface_ast.ty
   let tnum = TyPrim "number" in
   let tbool = TyPrim "boolean" in
   let tunit = TyPrim "unit" in
-  let tunk = TyPrim "unknown" in
   let ti64 = TyUser "Int64" and tregion = TyUser "Region" in
   let tword = TyUser "Word64" in
   let ttext = TyUser "Text" in
@@ -726,9 +725,8 @@ let stdlib_signatures : (string * (string * Surface_ast.ty list * Surface_ast.ty
        * to x0 repeatedly. take(s, n) materializes the first n into a list.
        * sum_take(s, n) = fold(+, 0, take(s, n)) fused.
        *
-       * Implemented as compile-time patterns in emit_mlir, no extra runtime.
-       * tunk because the types are computed at the call site. *)
-      "iterate",  [tunk; tnum], tnum;
+       * Implemented as compile-time patterns in emit_mlir, no extra runtime. *)
+      "iterate",  [TyArrow (tnum, tnum); tnum], tnum;
       "take",     [tnum; tnum], tlist tnum;
       "sum_take", [tnum; tnum], tnum;
     ];
@@ -737,10 +735,6 @@ let stdlib_signatures : (string * (string * Surface_ast.ty list * Surface_ast.ty
 (* Lookup a stdlib operation by its qualified name (e.g., "List__cons"). 
  * Returns (param_types, return_type) if found. *)
 let lookup_stdlib_signature (qname : string) : (Surface_ast.ty list * Surface_ast.ty) option =
-  (* The __stream_* names are fusion stubs handled by emit_mlir as patterns.
-     We skip the stdlib lookup and return a stub signature
-     (unknown -> ... -> unknown) just for type checking. *)
-  let tunk = Surface_ast.TyPrim "unknown" in
   let tnum = Surface_ast.TyPrim "number" in
   (* __yon_rpc2_invoke<K>__<Space>(op_selector, arg1..argK). The Space travels
    * nominally in the name. Every wire value is a 64-bit slot: the selector is
@@ -753,21 +747,8 @@ let lookup_stdlib_signature (qname : string) : (Surface_ast.ty list * Surface_as
      && qname.[rpc2_plen] >= '0' && qname.[rpc2_plen] <= '4'
      && String.sub qname (rpc2_plen + 1) 2 = "__" then
     let k = Char.code qname.[rpc2_plen] - Char.code '0' in
-    Some (tnum :: List.init k (fun _ -> tunk), tnum)
+    Some (tnum :: List.init k (fun i -> Surface_ast.TyVar (Printf.sprintf "A%d" (i + 1))), tnum)
   else
-  if String.length qname > 9 && String.sub qname 0 9 = "__stream_" then begin
-    match String.sub qname 9 (String.length qname - 9) with
-    | "from_list" -> Some ([Surface_ast.TyApp ("List", [tunk])], tunk)
-    | "map" -> Some ([tunk; tunk], tunk)
-    | "filter" -> Some ([tunk; tunk], tunk)
-    | "fold" -> Some ([tunk; tunk; tunk], tunk)
-    (* *)
-    | "iterate" -> Some ([tunk; tunk], tunk)
-    | "take" -> Some ([tunk; tunk], tunk)
-    | "sum_take" -> Some ([tunk; tunk], tunk)
-    | "to_stream" -> Some ([tunk], tunk)
-    | _ -> None
-  end else
   match String.index_opt qname '_' with
   | None -> None
   | Some _ ->

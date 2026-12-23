@@ -438,23 +438,15 @@ and ty_structural_eq (t1 : ty) (t2 : ty) : bool =
      into proposition by the characteristic mono 2 -> Omega
      (Dispatcher.subtype); they are never equal. *)
   let canon name = name in
-  (* "unknown" is a placeholder used by stdlib signatures: it unifies with
-   * any other type. A type variable is not one: the parameter of a generic
-   * function is abstract in its body, equal only to itself (its instances
-   * are chosen at each call, see the call rule). *)
-  let is_unknown t =
-    match t with
-    | TyPrim "unknown" -> true
-    | TyUser "unknown" -> true
-    | _ -> false
-  in
+  (* No type is equal to every type: a type that is not known is an unknown
+   * of its site, solved by the uses. A type variable, the parameter of a
+   * generic function, is abstract in its body and equal only to itself (its
+   * instances are chosen at each call, see the call rule). *)
   (* A bare "Path" names the total space of paths, Σ(x y : A). Id(A, x, y):
    * a path whose endpoints are not recorded. It is equal only to itself (the
    * names below); an Id(A, x, y) flows into it by forgetting its endpoints, a
    * one-way inclusion that lives in Dispatcher.subtype, never in equality:
    * the converse would let any path stand for any identity. *)
-  if is_unknown t1 || is_unknown t2 then true
-  else
   match t1, t2 with
   | TyVar a, TyVar b -> a = b
   | TyVar _, _ | _, TyVar _ -> false

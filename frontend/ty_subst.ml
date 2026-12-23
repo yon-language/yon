@@ -56,8 +56,7 @@ let lambda_unknown (param : string) (loc : location) : ty =
    unknown for that T at that call, fixed by the context of use: the expected type
    and the unifications with the uses. Same store, same solving, same undoing as
    the parameter of a lambda; left open it refuses the call as ambiguous. *)
-let call_unknown (fname : string) (v : string) (loc : location) : ty =
-  let key = (loc, "call " ^ fname ^ " " ^ v) in
+let site_unknown (key : location * string) (fname : string) (v : string) (loc : location) : ty =
   match Hashtbl.find_opt lambda_unknown_sites key with
   | Some n -> TyMetaVar n
   | None ->
@@ -67,6 +66,13 @@ let call_unknown (fname : string) (v : string) (loc : location) : ty =
         { lu_param = v; lu_loc = loc; lu_call = Some fname; lu_solution = None };
       Hashtbl.replace lambda_unknown_sites key n;
       TyMetaVar n
+
+let call_unknown (fname : string) (v : string) (loc : location) : ty =
+  site_unknown (loc, "call " ^ fname ^ " " ^ v) fname v loc
+
+(* The [i]-th unknown of the result of a fun that does not write its type. *)
+let result_unknown (fname : string) (i : int) (loc : location) : ty =
+  site_unknown (loc, Printf.sprintf "result %s %d" fname i) fname "" loc
 
 let is_lambda_unknown (n : int) : bool = Hashtbl.mem lambda_unknowns n
 
@@ -262,8 +268,6 @@ let rec unify (a : ty) (b : ty) : subst =
   | TyVar _, _ | _, TyVar _ -> raise (Unify_failure (UMismatch (a, b)))
   (* Primitive types: strict equality of name *)
   | TyPrim n1, TyPrim n2 when n1 = n2 -> empty_subst
-  (* "unknown" unifies with anything (a generic placeholder) *)
-  | TyPrim "unknown", _ | _, TyPrim "unknown" -> empty_subst
   | TyPrimIn (n1, ws1), TyPrimIn (n2, ws2)
       when n1 = n2 && ws1 = ws2 -> empty_subst
   | TyUser n1, TyUser n2 when n1 = n2 -> empty_subst

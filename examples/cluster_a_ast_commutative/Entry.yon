@@ -42,9 +42,9 @@ fun main(): Number {
   eq13 := if t1 == t3 then 1 else 0
 
   _io1 := IO.print_num(delta)
-  _io2 := IO.print_num(t1)
-  _io3 := IO.print_num(t2)
-  _io4 := IO.print_num(t3)
+  _io2 := IO.print_num(MerkleTree.label(t1))
+  _io3 := IO.print_num(MerkleTree.label(t2))
+  _io4 := IO.print_num(MerkleTree.label(t3))
 
   /* Output: delta * 10 + eq12 * 100 + eq13 * 1000 */
   return delta + eq12 * 100 + eq13 * 1000

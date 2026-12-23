@@ -481,8 +481,7 @@ let rec type_equal
   let meets_lambda_unknown n other =
     match other with
     | TyMetaVar m when m = n -> true
-    (* a placeholder and a parameter still open say nothing about the type *)
-    | TyPrim "unknown" | TyUser "unknown" -> true
+    (* a parameter still open says nothing about the type *)
     | TyMetaVar m when not (Ty_subst.is_lambda_unknown m) -> true
     | _ -> !solving_lambda_unknowns && Ty_subst.solve_lambda_unknown n other in
   match t1, t2 with
