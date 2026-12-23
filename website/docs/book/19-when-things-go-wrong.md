@@ -13,8 +13,8 @@ them *values or declarations*.
 
 ## Errors are places
 
-An `error` declaration is a place whose meaning is failure. Errors form
-their own sub-object hierarchy with `this <` (chapter 5's monomorphisms),
+An error is a place under `Error`: its meaning is failure, and
+`this < Error` says so. Errors form their own sub-object hierarchy with `this <` (chapter 5's monomorphisms),
 and a place can declare its error morphism with `on error`. The root is the
 prelude's `place Error { message Text }`: it never lists its sub-errors and
 never changes, and a new error declares itself from below. Each error and
@@ -23,13 +23,13 @@ each place is its own file, so the declarations sit side by side in the space.
 
 <!-- yon-gate: fragment -->
 ```yon
-error QueryError { this < Error  sqlstate Number }
+place QueryError { this < Error  sqlstate Number }
 ```
 
 A place names the error it can raise. `s/QueryInsert.yon`:
 
 <!-- yon-gate: fragment
-error QueryError { this < Error  sqlstate Number }
+place QueryError { this < Error  sqlstate Number }
 -->
 ```yon
 place QueryInsert on error QueryError { sql Number }
@@ -38,7 +38,7 @@ place QueryInsert on error QueryError { sql Number }
 `Entry.yon` reads a sub-error where the base is expected and returns 42:
 
 <!-- yon-gate: fragment
-error QueryError { this < Error  sqlstate Number }
+place QueryError { this < Error  sqlstate Number }
 -->
 ```yon
 place Entry { }
@@ -54,7 +54,7 @@ fun main: Number {
 ```
 
 `on error` is checked like everything else: the named error must be a
-declared error place, and a handler written against `Error` accepts every
+declared place under `Error`, and a handler written against `Error` accepts every
 sub-error, subsumption doing for failures exactly what it does for data.
 An error is a section: it carries fields, it is content-addressed, it can
 cross a `move`. Nothing is thrown; errors travel by the same arrows as

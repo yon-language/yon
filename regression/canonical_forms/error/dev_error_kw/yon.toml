@@ -1,0 +1,9 @@
+[package]
+name = "dev_error_kw"
+
+[world.Db]
+objects = ["QueryError"]
+spaces  = ["db"]
+
+[runtime]
+backend = "memory"

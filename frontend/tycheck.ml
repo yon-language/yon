@@ -6603,7 +6603,7 @@ let synth_place_of_arm (union_pd : place_decl) (v : variant) : place_decl =
                   fd_ty = ty; fd_loc = union_pd.pd_loc })
         v.v_args;
  pd_laws = [];
-    pd_subcontains = None; pd_is_error = false; pd_on_error = None;
+    pd_subcontains = None; pd_on_error = None;
     pd_loc = union_pd.pd_loc }
 
 (* Resolution, ONE rule: an empty-payload arm resolves iff its head names a
@@ -7906,7 +7906,7 @@ and check_place_decl (env : Tyenv.env) (ctx : Reduce.ctx) (pd : place_decl) : un
                pd.pd_name base pd.pd_name base))
   in
   (* Check the error morphism `place P on_error E`. E must be a declared place
-   * marked as an error (pd_is_error). *)
+   * under Error: an error is a subobject of Error (`this < Error`). *)
   let* () =
     match pd.pd_on_error with
     | None -> ok ()
@@ -7917,10 +7917,10 @@ and check_place_decl (env : Tyenv.env) (ctx : Reduce.ctx) (pd : place_decl) : un
                "place %s on_error %s, but error %s is not declared."
                pd.pd_name etarget etarget)
          | Some epd ->
-             if epd.pd_is_error then ok ()
+             if place_below env epd.pd_name "Error" then ok ()
              else err pd.pd_loc (Printf.sprintf
                "invalid place %s on_error %s: %s is not an error. The target \
-                of on_error must be declared with `error %s ...`."
+                of on_error is a place under Error: place %s { this < Error … }."
                pd.pd_name etarget etarget etarget))
   in
   List.fold_left
@@ -8505,19 +8505,23 @@ and unreachable_binds (body : stmt list) : type_error list =
         err_msg = "this value is bound here, and its error has no way out: " ^ why })
     !found
 
+(* a is b, or a reaches b by the monos its places declare (`this <`) *)
+and place_below (env : Tyenv.env) (a : string) (b : string) : bool =
+  let rec go seen a =
+    a = b
+    || (not (List.mem a seen)
+        && match Tyenv.lookup_place env a with
+           | Some { pd_subcontains = Some up; _ } -> go (a :: seen) up
+           | _ -> false) in
+  go [] a
+
 (* `on error E: T` makes the codomain the coproduct T + E, and a return goes to
    the arm its value is in. When T and E overlap (the same place, or one a
    subobject of the other) a value of the smaller is in both arms and no arm is
    the right one: the signature is refused, before any return is read. *)
 and on_error_overlap (env : Tyenv.env) (_ctx : Reduce.ctx) (fn : fun_decl) : type_error list =
   let place_of = function TyUser n | TyApp (n, _) -> Some n | _ -> None in
-  (* a is b, or a reaches b by the monos its places declare (`this <`) *)
-  let rec below seen a b =
-    a = b
-    || (not (List.mem a seen)
-        && match Tyenv.lookup_place env a with
-           | Some { pd_subcontains = Some up; _ } -> below (a :: seen) up b
-           | _ -> false) in
+  let below _seen a b = place_below env a b in
   match Option.bind fn.fn_return place_of, fn.fn_on_error with
   | Some t, Some e when below [] t e || below [] e t ->
       let how =

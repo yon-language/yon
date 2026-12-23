@@ -1,0 +1,6 @@
+status: reject_clean
+exit: 1
+code: E1003
+match: `error` does not declare a place: an error is a place under Error, and `this < Error` says so
+note: |
+  An error is a place, and the mono into Error is what makes it an error: one way to say it.

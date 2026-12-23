@@ -513,7 +513,6 @@ let test_catt_place_equiv () =
     }) fields;
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = Surface_ast.dummy_loc;
   } in
@@ -1595,7 +1594,6 @@ let test_place_visibility () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = dummy_loc;
   } in
@@ -1645,7 +1643,6 @@ let test_place_relative_unknown () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = dummy_loc;
   } in
@@ -1695,7 +1692,6 @@ let test_place_proposition_propagation () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = dummy_loc;
   } in
@@ -1706,7 +1702,6 @@ let test_place_proposition_propagation () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = dummy_loc;
   } in
@@ -1772,7 +1767,6 @@ let test_excluded_middle_failure () =
     pd_members = [];   (* sees nothing *)
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = dummy_loc;
   } in
@@ -2552,7 +2546,6 @@ let test_place_isomorphism () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = Surface_ast.dummy_loc;
   } in
@@ -2566,7 +2559,6 @@ let test_place_isomorphism () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = Surface_ast.dummy_loc;
   } in
@@ -2598,7 +2590,6 @@ let test_place_isomorphism_negative () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = Surface_ast.dummy_loc;
   } in
@@ -2611,7 +2602,6 @@ let test_place_isomorphism_negative () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = Surface_ast.dummy_loc;
   } in
@@ -3034,7 +3024,6 @@ let test_cell_custom_in_place () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = loc;
   } in
@@ -3120,7 +3109,6 @@ let test_slice_place () =
     ];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = loc;
   } in
@@ -3420,7 +3408,6 @@ let test_default_world_inference () =
     pd_members = [];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = Surface_ast.dummy_loc;
   } in

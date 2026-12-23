@@ -287,14 +287,10 @@ error[E1003]: a topos has no name of its own
 ### NO-019 `error-kw` · E1003 · grammar
 
 - book: book 19-when-things-go-wrong, «Errors are places»
-- draft: `regression/refusals/drafts/error/dev_error_kw`
+- proof: `regression/canonical_forms/error/dev_error_kw`
 
 ```
 error[E1003]: `error` does not declare a place
-  --> QueryError.yon:1:1
-   |
- 1 | error QueryError { this < Error  sqlstate Number }
-   | ^^^^^
    = why: an error is a place under Error, and `this < Error` says so
    = write: place QueryError { this < Error  sqlstate Number }
 ```

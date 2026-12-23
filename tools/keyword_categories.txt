@@ -40,7 +40,6 @@ word	El	type
 word	el_match	hott
 word	else	control
 word	emit	control
-word	error	declaration
 word	escape	control
 word	every	control
 word	exact	word

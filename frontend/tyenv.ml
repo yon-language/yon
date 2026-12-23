@@ -559,7 +559,6 @@ let with_builtins (env : env) : env =
     pd_members = [FoOp output_op_decl];
     pd_laws = [];
     pd_subcontains = None;
-    pd_is_error = false;
     pd_on_error = None;
     pd_loc = dummy_loc;
   } in

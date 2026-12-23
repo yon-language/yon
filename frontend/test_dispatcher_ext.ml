@@ -188,7 +188,7 @@ let () =
   let place n parent = {
     pd_name = n; pd_type_params = []; pd_term_params = []; pd_fusion = None; pd_width = None;
     pd_arms = []; pd_world = "__Builtin"; pd_members = []; pd_laws = [];
-    pd_subcontains = parent; pd_is_error = false; pd_on_error = None; pd_loc = dl } in
+    pd_subcontains = parent; pd_on_error = None; pd_loc = dl } in
   let env3 = Tyenv.add_place (Tyenv.add_place env (place "B" None)) (place "S" (Some "B")) in
   let eq3 a b = Dispatcher.type_equal env3 ctx a b in
   let sub3 a b = Dispatcher.subtype env3 ctx ~sub:a ~super:b in

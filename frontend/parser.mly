@@ -688,8 +688,9 @@ top_let:
 /* ─── Place declaration ─────────────────────────────────────────────── */
 
 %inline place_kw:
-  | PLACE     { false }
-  | ERROR_KW  { true }   /* `error E { ... }` = sugar: a place marked is_error */
+  | PLACE     { () }
+  | ERROR_KW
+    { form_gone "`error` does not declare a place: an error is a place under Error, and `this < Error` says so" }
 
 (* `place Number<64>` (numeric width, precedent heyting<64>) and
    `place Box<T>` (IDENT generics) share the `<`: ONE nonterminal keeps the
@@ -763,7 +764,7 @@ place_uses_clause:
   | USES ALGEBRA names = separated_nonempty_list(COMMA, IDENT)   { names }
 
 place_decl:
-  | internal = boption(INTERNAL) is_err = place_kw name = IDENT
+  | internal = boption(INTERNAL) place_kw name = IDENT
     wp = place_params
     ci = carrier_and_is
     uses = option(place_uses_clause)
@@ -796,8 +797,7 @@ place_decl:
           "internal place %s has no carrier: `internal` hides how a place is carried, write `internal place %s carried by C`" name name);
       let fusion = Option.map (fun c -> (c, internal)) carried in
       let (members, variants, clauses, _n_arrows) = mv in
-      (* ONE production: a place, with or without arms; `error` is the same
-         production marked. The canonical clauses may be written in the header
+      (* ONE production: a place, with or without arms. The canonical clauses may be written in the header
          (deprecated synonym) or as body lines (stage 4); the two merge here
          and a duplicate is rejected. *)
       let merge what header body =
@@ -820,12 +820,6 @@ place_decl:
       let b_oerr = fold_clause "on error" (function PcOnError x -> Some x | _ -> None) in
       let ext  = b_sub in   (* the mono is a body clause only: this < B *)
       let oerr = merge "on error" oerr b_oerr in
-      if is_err && oerr <> None then
-        failwith ("error '" ^ name ^ "': an error place takes only "
-                  ^ "subcontains (no on error)");
-      if is_err && variants <> [] then
-        failwith ("error '" ^ name ^ "': an error place declares fields, "
-                  ^ "not `this >` arms");
       let (width, all_params) = wp in
       let tparams = List.map fst all_params in
       let term_params = List.filter_map (fun (x, t) -> Option.map (fun t -> (x, t)) t) all_params in
@@ -859,7 +853,6 @@ place_decl:
                  pd_laws = List.filter_map
                    (function FoLaw (l, _) -> Some l | _ -> None) members;
                  pd_subcontains = ext;
-                 pd_is_error = is_err;
                  pd_on_error = oerr;
                  pd_loc = mk_loc $startpos $endpos } }
 (* Slice category: a place over X. The inhabitants of the place carry a

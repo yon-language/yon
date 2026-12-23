@@ -77,6 +77,7 @@ KEYWORD_ALLOWLIST = {
     "Type_",   # lexing prefix, not a standalone token; the numbered form Type_0 is exercised
     "carry",   # the old transport, refused: canonical_forms/hott/dev_old_carry
     "along",   # the second half of the old transport, refused: hott/dev_old_carry
+    "error",   # an error is a place under Error, the word is refused: error/dev_error_kw
 }
 
 # Keywords whose only legal place is the prelude: `is given` declares a

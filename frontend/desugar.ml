@@ -3952,7 +3952,6 @@ let place_info = List.filter_map (function
                  S.FoField { S.fd_name = f; fd_ty = ty; fd_loc = loc }) shown;
                pd_laws = [];
                pd_subcontains = None;
-               pd_is_error = false;
                pd_on_error = None;
                pd_loc = loc } in
              let assigns = List.map (fun (f, _, e) ->

@@ -324,10 +324,9 @@ E(id="error-kw",
   why="an error is a place under Error, and `this < Error` says so",
   write="place QueryError { this < Error  sqlstate Number }",
   book="book 19-when-things-go-wrong, «Errors are places»",
-  proofs=[],
+  proofs=["error/dev_error_kw"],
   at_file="QueryError.yon",
-  at="error",
-  draft={"Entry.yon": "place Entry {\n  fun main: ExitCode {\n    return 0\n  }\n}\n", "QueryError.yon": "error QueryError { this < Error  sqlstate Number }\n", "yon.toml": "[package]\nname = \"dev_error_kw\"\n\n[runtime]\nbackend = \"separate\"\n"})
+  at="error")
 E(id="place-on-error",
   section="A",
   construct="error",

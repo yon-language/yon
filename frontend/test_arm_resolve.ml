@@ -20,7 +20,7 @@ let check name cond =
 
 let mk_place ?(subc = None) ?(arms = []) name : place_decl =
   { pd_name = name; pd_type_params = []; pd_term_params = []; pd_fusion = None; pd_width = None; pd_arms = arms; pd_world = "__INFER"; pd_members = []; pd_laws = [];
-    pd_subcontains = subc; pd_is_error = false; pd_on_error = None;
+    pd_subcontains = subc; pd_on_error = None;
     pd_loc = dummy_loc }
 
 let () =

@@ -1,1 +1,1 @@
-error QueryError { this < Error  sqlstate Number }
+place QueryError { this < Error  sqlstate Number }

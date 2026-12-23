@@ -838,10 +838,6 @@ type place_decl = {
                                        A -> B (A is a sub-object of B). A is usable
                                        wherever B is expected (subsumption).
                                        Checked: A must have all of B's fields. *)
-  pd_is_error : bool;                (* an `error` declaration (examples/error_morphism) is a place marked as an
-                                       error. An error place is the target of the
-                                       `on_error` error morphism. It reuses the whole
-                                       place structure (fields, subcontains, subsumption). *)
   pd_on_error : string option;       (* `place P ... on_error E` declares the error
                                        morphism P -> E. On failure, place P is
                                        transformed into the error E. The effect is

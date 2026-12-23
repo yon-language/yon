@@ -94,14 +94,12 @@
          left exact by definition, so `exact` is only said of push. *)
       "exact", EXACT_KW;
 
-      (* Error model. An `error` with `this < Base` in its body (see
-         examples/error_morphism/db/QueryError.yon) declares an error as a
-         place that is a sub-object of Base (an injection E -> Base: every E
-         is a Base, so E can be used wherever a Base is expected). `place P
-         on error E` declares the error morphism P -> E: on failure, P is
-         transformed into the error object E, which exposes different maps
-         (e.g. .rollback instead of .commit). `on error` is a two-word
-         contextual phrase, not a reserved keyword. *)
+      (* `error E { ... }` is gone: it is read so that the parser refuses it
+         with the form that replaced it. An error is a place under Error,
+         `place E { this < Error ... }` (examples/error_morphism/db/QueryError.yon):
+         every E is an Error, so E is used wherever an Error is expected.
+         `place P on error E` declares the error morphism P -> E; `on error`
+         is a two-word contextual phrase, not a reserved keyword. *)
       "error", ERROR_KW;
 
       (* `mut c := e` declares a cell, the one mutable thing; a value is

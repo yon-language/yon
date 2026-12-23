@@ -536,12 +536,11 @@ let fmt_place ?(close = true) (f : fmt) (pd : place_decl) : unit =
     if close then begin f.indent <- f.indent - 1; line f "}" end
   end
   else begin
-  (* An `error E { ... }` reuses the place structure with pd_is_error. The surface
+  (* The surface
      never writes `in W` (the world is filesystem-inferred, pd_world = "__INFER");
      only emit `in W` if a concrete world was actually annotated. Clause order
      mirrors the parser: <on error>? in the header; the mono is a BODY
      clause (`this < B`), emitted as the first body line below. *)
-  let kw = if pd.pd_is_error then "error" else "place" in
   let world =
     if pd.pd_world = "__INFER" || pd.pd_world = "" then "" else " in " ^ pd.pd_world in
   let on_error = match pd.pd_on_error with Some e -> " on error " ^ e | None -> "" in
@@ -551,7 +550,7 @@ let fmt_place ?(close = true) (f : fmt) (pd : place_decl) : unit =
   let uses = match Hashtbl.find_opt Surface_ast.place_algebras pd.pd_name with
     | Some names -> " uses algebra " ^ String.concat ", " names | None -> "" in
   line f (Printf.sprintf "%s%s%s%s%s {"
-            (head kw) algebra uses world on_error);
+            (head "place") algebra uses world on_error);
   f.indent <- f.indent + 1;
   (match pd.pd_subcontains with
    | Some b -> line f ("this < " ^ b)
