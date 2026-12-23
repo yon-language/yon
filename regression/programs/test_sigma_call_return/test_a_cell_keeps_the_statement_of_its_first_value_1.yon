@@ -1,6 +1,6 @@
-  fun wit(d: Number): Σr : Number, r = d { return pair(d, stay d) }
+  fun wit(d: Number): Σr : Number, r = d { return (d, stay d) }
   fun bad: Number {
     mut c := wit(1)
     c <- wit(2)
-    return fst(c)
+    return c.fst
   }

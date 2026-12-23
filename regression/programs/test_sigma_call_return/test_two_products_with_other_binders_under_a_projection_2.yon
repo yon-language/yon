@@ -1,1 +1,1 @@
-  fun bad(d: Number, s: Σp : (Number, Number), fst(p) = d): Σq : (Number, Number), snd(q) = d { return s }
+  fun bad(d: Number, s: Σp : (Number, Number), p.fst = d): Σq : (Number, Number), q.snd = d { return s }

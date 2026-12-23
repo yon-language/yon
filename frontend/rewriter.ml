@@ -208,6 +208,28 @@ let rules : rule list = [
       | S.EField (p, f, _) -> operand p ^ "." ^ f
       | S.EPathApp (p, S.DIVar i, _) -> operand p ^ " at " ^ i
       | e -> tx.source e) };
+  (* a pair is written (a, b), and its parts are its fields *)
+  { name = "pairs";
+    select = (function
+      | S.ECall ("pair", [_; _], _) | S.ECall (("fst" | "snd"), [_], _) -> true | _ -> false);
+    transform = (function
+      | S.ECall ("pair", [a; b], l) -> S.EPair (a, b, l)
+      | S.ECall ("fst", [p], l) -> S.EFst (p, l)
+      | S.ECall ("snd", [p], l) -> S.ESnd (p, l)
+      | e -> e);
+    print = (fun tx e ->
+      let receiver (a : S.expr) =
+        let t = tx.source a in
+        match a with
+        | S.EVar _ | S.EParen _ | S.EField _ | S.EFst _ | S.ESnd _ | S.EPair _ -> t
+        | S.ECall (("pair" | "fst" | "snd"), _, _) -> "(" ^ t ^ ")"
+        | S.ECall (f, _, _) when String.starts_with ~prefix:(f ^ "(") t -> t
+        | _ -> "(" ^ t ^ ")" in
+      match e with
+      | S.EPair (a, b, _) -> "(" ^ tx.source a ^ ", " ^ tx.source b ^ ")"
+      | S.EFst (p, _) -> receiver p ^ ".fst"
+      | S.ESnd (p, _) -> receiver p ^ ".snd"
+      | e -> tx.source e) };
   (* a rule that says it keeps the tree and swaps the operands: it exists to prove that the oracle
      refuses a rewrite that is another program *)
   { name = "test-swap-operands";

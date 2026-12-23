@@ -211,6 +211,8 @@ let int64_literal_sites : (string * int * int * int * int, unit) Hashtbl.t =
    is the exact integer these digits name, past 2^53 too *)
 (* The reading `p.start` or `p.end` of a path p: the field is an end of the interval, which the
    checker reads off the type of p. *)
+(* The reads `e.fst`, `e.snd` where e is a point of a place with a field of that name, by span. *)
+let part_field_sites : (string * int * int * int * int, unit) Hashtbl.t = Hashtbl.create 8
 let path_end_sites : (string * int * int * int * int, unit) Hashtbl.t = Hashtbl.create 32
 
 let exact_int_literals : (string * int * int, string) Hashtbl.t = Hashtbl.create 64
@@ -459,8 +461,8 @@ and expr =
   | ERefl of expr * location                          (* refl(t) *)
   | EPathBack of expr * location                      (* back p: the inverse of a path *)
   | EPathThrough of expr * expr * location            (* p through f: the action of f on p *)
-  | EPair of expr * expr * location                   (* pair(a, b) *)
-  | EFst of expr * location                           (* fst(p) *)
+  | EPair of expr * expr * location                   (* (a, b) *)
+  | EFst of expr * location                           (* p.fst *)
   | ESnd of expr * location                           (* snd(p) *)
   | EJ of expr * expr * expr * location               (* ind_path(C, d, p) *)
     (* Unary boolean/Heyting not. Type check: bool -> bool, Heyt -> Heyt.

@@ -1,5 +1,5 @@
 place Entry {
-  fun main: ExitCode {
+  fun main: Number {
     p := pair(1, 2)
     return 0
   }

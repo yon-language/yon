@@ -1,2 +1,2 @@
-  fun mk(d: Number): Σx : Number, (x = d) ∧ (x = d) { return pair(d, pair(stay d, stay d)) }
-  fun use(e: Number, f: Number): fst(mk(f)) = e { return snd(snd(mk(e))) }
+  fun mk(d: Number): Σx : Number, (x = d) ∧ (x = d) { return (d, (stay d, stay d)) }
+  fun use(e: Number, f: Number): mk(f).fst = e { return mk(e).snd.snd }

@@ -4406,7 +4406,7 @@ let rec emit_term (e : emitter)
        (* a pair read from a uniform slot: its component is in a uniform slot *)
        | None when tp = "f64" -> (read_arm_slot e vp 0, "f64")
        | None -> failwith (Printf.sprintf
-                    "[emit_mlir] fst on a non-pair type: %s. fst applies only to a Sigma pair (built with `pair(a, b)`)."
+                    "[emit_mlir] fst on a non-pair type: %s. fst applies only to a Sigma pair (built with `(a, b)`)."
                     tp)
        | Some (ta, _) ->
            let v = fresh_ssa e in

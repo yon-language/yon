@@ -55,19 +55,19 @@ MID = program("test_sigma_values/module_4.yon")
 
 
 def test_a_generic_reads_its_parameters_from_a_sigma(tmp_path):
-    assert _runs(tmp_path, FIRST, "return first(pair(42, 7))") == 42
+    assert _runs(tmp_path, FIRST, "return first((42, 7))") == 42
 
 
 def test_a_generic_returns_the_second_component(tmp_path):
-    assert _runs(tmp_path, SECOND, "return second(pair(42, 7))") == 7
+    assert _runs(tmp_path, SECOND, "return second((42, 7))") == 7
 
 
 def test_a_list_holds_pairs(tmp_path):
-    assert _runs(tmp_path, KEYS, "return keys(List.cons(pair(1, 2), List.empty))") == 1
+    assert _runs(tmp_path, KEYS, "return keys(List.cons((1, 2), List.empty))") == 1
 
 
 def test_a_pair_holds_a_pair(tmp_path):
-    assert _runs(tmp_path, MID, "return mid(pair(1, pair(42, 3)))") == 42
+    assert _runs(tmp_path, MID, "return mid((1, (42, 3)))") == 42
 
 
 # what enters a list comes out: the pair in the slot is read back, component by component
@@ -75,64 +75,64 @@ def test_a_pair_holds_a_pair(tmp_path):
 def test_the_pair_read_back_from_a_list(tmp_path):
     assert _runs(tmp_path, "",
                  "mut t := 0\n"
-                 "  for every p in List.cons(pair(40, 2), List.empty) { t <- t + fst(p) + snd(p) }\n"
+                 "  for every p in List.cons((40, 2), List.empty) { t <- t + p.fst + p.snd }\n"
                  "  return t") == 42
 
 
 def test_a_nested_pair_read_back_from_a_list(tmp_path):
     assert _runs(tmp_path, "",
                  "mut t := 0\n"
-                 "  for every p in List.cons(pair(1, pair(42, 3)), List.empty) { t <- fst(snd(p)) }\n"
+                 "  for every p in List.cons((1, (42, 3)), List.empty) { t <- p.snd.fst }\n"
                  "  return t") == 42
 
 
 def test_a_pair_from_a_list_passes_to_a_function(tmp_path):
     assert _runs(tmp_path, MID,
                  "mut t := 0\n"
-                 "  for every p in List.cons(pair(1, pair(42, 3)), List.empty) { t <- mid(p) }\n"
+                 "  for every p in List.cons((1, (42, 3)), List.empty) { t <- mid(p) }\n"
                  "  return t") == 42
 
 
 def test_a_pair_from_a_list_passes_to_a_generic(tmp_path):
     assert _runs(tmp_path, FIRST,
                  "mut t := 0\n"
-                 "  for every p in List.cons(pair(42, 7), List.empty) { t <- first(p) }\n"
+                 "  for every p in List.cons((42, 7), List.empty) { t <- first(p) }\n"
                  "  return t") == 42
 
 
 def test_the_list_keeps_its_order_and_its_pairs(tmp_path):
     assert _runs(tmp_path, "",
                  "mut t := 0\n"
-                 "  xs := List.cons(pair(1, 2), List.cons(pair(10, 20), List.empty))\n"
-                 "  for every p in xs { t <- t * 100 + fst(p) }\n"
+                 "  xs := List.cons((1, 2), List.cons((10, 20), List.empty))\n"
+                 "  for every p in xs { t <- t * 100 + p.fst }\n"
                  "  return t - 68") == 42
 
 
 def test_a_pair_lives_in_a_cell(tmp_path):
     assert _runs(tmp_path, "",
-                 "mut c := pair(1, 2)\n"
-                 "  c <- pair(40, 2)\n"
-                 "  return fst(c) + snd(c)") == 42
+                 "mut c := (1, 2)\n"
+                 "  c <- (40, 2)\n"
+                 "  return c.fst + c.snd") == 42
 
 
 def test_a_pair_is_captured_by_a_closure(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_pair_is_captured_by_a_closure_1.yon"),
-                 "p := pair(40, 2)\n"
-                 "  return apply(fun(y: Number) => fst(p) + y, snd(p))") == 42
+                 "p := (40, 2)\n"
+                 "  return apply(fun(y: Number) => p.fst + y, p.snd)") == 42
 
 
 def test_a_generic_keeps_the_boolean_of_a_pair(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_generic_keeps_the_boolean_of_a_pair_1.yon"),
-                 "return pick(first(pair(true, 7)))") == 42
+                 "return pick(first((true, 7)))") == 42
 
 
 def test_a_boolean_in_a_pair_comes_back_from_a_list(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_boolean_in_a_pair_comes_back_from_a_list_1.yon"),
                  "mut t := 0\n"
-                 "  for every p in List.cons(pair(true, 7), List.empty) { t <- pick(fst(p)) }\n"
+                 "  for every p in List.cons((true, 7), List.empty) { t <- pick(p.fst) }\n"
                  "  return t") == 42
 
 
@@ -141,13 +141,13 @@ def test_an_int64_in_a_pair_keeps_its_bits_through_a_list(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_an_int64_in_a_pair_keeps_its_bits_through_a_list_1.yon"),
                  "mut t := 0\n"
-                 "  for every p in List.cons(pair(big(1), 7), List.empty) { t <- odd(fst(p)) }\n"
+                 "  for every p in List.cons((big(1), 7), List.empty) { t <- odd(p.fst) }\n"
                  "  return t") == 42
 
 
 def test_a_generic_gives_back_a_pair_from_a_pair(tmp_path):
     assert _runs(tmp_path, FIRST,
-                 "return snd(first(pair(pair(1, 42), 7)))") == 42
+                 "return first(((1, 42), 7)).snd") == 42
 
 
 def test_a_function_returns_what_a_generic_gave_back_from_a_nested_pair(tmp_path):
@@ -159,33 +159,33 @@ def test_a_function_returns_what_a_generic_gave_back_from_a_nested_pair(tmp_path
 def test_a_function_returns_the_pair_a_generic_gave_back(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_function_returns_the_pair_a_generic_gave_back_1.yon"),
-                 "return fst(made)") == 42
+                 "return made.fst") == 42
 
 
 def test_a_generic_gives_back_an_int64_from_a_pair(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_generic_gives_back_an_int64_from_a_pair_1.yon"),
-                 "return odd(first(pair(big(1), 7)))") == 42
+                 "return odd(first((big(1), 7)))") == 42
 
 
 def test_the_head_of_a_list_of_pairs(tmp_path):
     assert _runs(tmp_path, "",
-                 "return match List.head(List.cons(pair(42, 7), List.empty)) {\n"
-                 "    Absent => 0,\n    Found as p => fst(p)\n  }") == 42
+                 "return match List.head(List.cons((42, 7), List.empty)) {\n"
+                 "    Absent => 0,\n    Found as p => p.fst\n  }") == 42
 
 
 def test_a_fold_reads_the_pairs(tmp_path):
     assert _runs(tmp_path, "",
-                 "xs := List.cons(pair(40, 1), List.cons(pair(1, 0), List.empty))\n"
-                 "  return List.fold_left(xs, 1, fun(acc: Number, p: Σx : Number, Number) => acc + fst(p))") == 42
+                 "xs := List.cons((40, 1), List.cons((1, 0), List.empty))\n"
+                 "  return List.fold_left(xs, 1, fun(acc: Number, p: Σx : Number, Number) => acc + p.fst)") == 42
 
 
 def test_two_equal_pairs_in_a_slot_are_one_value(tmp_path):
     # identity by content, as every value of the FNV heap: the lists of equal pairs are one list
     assert _runs(tmp_path, "",
-                 "a := List.cons(pair(1, 2), List.empty)\n"
-                 "  b := List.cons(pair(1, 2), List.empty)\n"
-                 "  c := List.cons(pair(1, 3), List.empty)\n"
+                 "a := List.cons((1, 2), List.empty)\n"
+                 "  b := List.cons((1, 2), List.empty)\n"
+                 "  c := List.cons((1, 3), List.empty)\n"
                  "  return (if a == b then 40 else 0) + (if a == c then 0 else 2)") == 42
 
 
@@ -194,15 +194,15 @@ def test_two_arguments_of_one_type_parameter_are_both_pairs(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_two_arguments_of_one_type_parameter_are_both_pairs_1.yon"),
                  "mut t := 0\n"
-                 "  for every p in List.cons(pair(1, 2), List.empty) {\n"
-                 "    t <- snd(second_of(p, pair(7, 42)))\n  }\n"
+                 "  for every p in List.cons((1, 2), List.empty) {\n"
+                 "    t <- second_of(p, (7, 42)).snd\n  }\n"
                  "  return t") == 42
 
 
 def test_a_sigma_over_a_conjunction_of_paths_runs(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_sigma_over_a_conjunction_of_paths_runs_1.yon"),
-                 "return value(42, pair(42, pair(stay 42, stay 42)))") == 42
+                 "return value(42, (42, (stay 42, stay 42)))") == 42
 
 
 SUB = "{ a : Number where Πx : Number, Πy : Number, x = y }"
@@ -258,8 +258,8 @@ def _across_spaces(tmp_path, ty, read, value):
 
 
 @pytest.mark.parametrize("ty,read,value", [
-    ("Σx : Number, Number", "fst(x)", "pair(42, 7)"),
-    ("List<Σx : Number, Number>", "List.length(x)", "List.cons(pair(42, 7), List.empty)"),
+    ("Σx : Number, Number", "x.fst", "(42, 7)"),
+    ("List<Σx : Number, Number>", "List.length(x)", "List.cons((42, 7), List.empty)"),
 ])
 def test_a_pair_at_the_boundary_is_refused_with_its_reason(tmp_path, ty, read, value):
     r, _ = _across_spaces(tmp_path, ty, read, value)
@@ -274,7 +274,7 @@ def test_a_pair_at_the_boundary_is_refused_with_its_reason(tmp_path, ty, read, v
 def test_a_parameter_nothing_fixes_is_refused(tmp_path):
     out = _refused(tmp_path,
                    program("test_sigma_values/test_a_parameter_nothing_fixes_is_refused_1.yon"),
-                   "x := ghost(pair(1, 2))\n  return 0",
+                   "x := ghost((1, 2))\n  return 0",
                    "E2001", "ambiguous call of ghost", "type parameter V")
     assert "unknown" not in out, out
 
@@ -282,7 +282,7 @@ def test_a_parameter_nothing_fixes_is_refused(tmp_path):
 def test_a_component_nothing_fixes_is_refused(tmp_path):
     _refused(tmp_path,
              program("test_sigma_values/test_a_component_nothing_fixes_is_refused_1.yon"),
-             "x := half(pair(1, 2))\n  return 0",
+             "x := half((1, 2))\n  return 0",
              "E2001", "ambiguous call of half", "V")
 
 
@@ -291,39 +291,39 @@ def test_a_component_nothing_fixes_is_refused(tmp_path):
 def test_a_sigma_over_a_prelude_place_is_no_generic(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_sigma_over_a_prelude_place_is_no_generic_1.yon"),
-                 "return size(pair(List.cons(1, List.empty), 41))") == 42
+                 "return size((List.cons(1, List.empty), 41))") == 42
 
 
 def test_the_name_of_a_binder_does_not_tell_two_products_apart(tmp_path):
     # a product of a place of the prelude and a number, built with no binder at all
     assert _runs(tmp_path,
                  program("test_sigma_values/test_the_name_of_a_binder_does_not_tell_two_products_apart_1.yon"),
-                 "return size(pair(List.cons(1, List.empty), 42))") == 42
+                 "return size((List.cons(1, List.empty), 42))") == 42
     _refused(tmp_path,
              program("test_sigma_values/test_the_name_of_a_binder_does_not_tell_two_products_apart_2.yon"),
-             "return size(pair(1, 42))",
+             "return size((1, 42))",
              "E2001", "size", "parameter p")
 
 
 def test_a_sigma_over_a_lookup_is_no_generic(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_sigma_over_a_lookup_is_no_generic_1.yon"),
-                 "return grab(pair(List.head(List.cons(42, List.empty)), 7))") == 42
+                 "return grab((List.head(List.cons(42, List.empty)), 7))") == 42
 
 
 def test_a_sigma_over_text_is_no_generic(tmp_path):
     assert _runs(tmp_path,
                  program("test_sigma_values/test_a_sigma_over_text_is_no_generic_1.yon"),
-                 'return grab(pair("a", 42))') == 42
+                 'return grab(("a", 42))') == 42
 
 
 def test_text_in_a_pair_goes_through_a_list(tmp_path):
     assert _runs(tmp_path, "",
                  "mut t := 0\n"
-                 '  for every p in List.cons(pair("a", 42), List.empty) { t <- snd(p) }\n'
+                 '  for every p in List.cons(("a", 42), List.empty) { t <- p.snd }\n'
                  "  return t") == 42
 
 
 def test_a_generic_identity_returns_the_pair(tmp_path):
     assert _runs(tmp_path, program("test_sigma_values/test_a_generic_identity_returns_the_pair_1.yon"),
-                 "return fst(same(pair(42, 7)))") == 42
+                 "return same((42, 7)).fst") == 42

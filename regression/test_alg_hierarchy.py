@@ -284,7 +284,7 @@ def test_normal_form_on_a_word_of_one_letter_is_the_letter(tmp_path):
 
 
 def test_normal_form_keeps_the_order_of_a_word_of_text(tmp_path):
-    body = ('  w := pair("a", List.cons("b", List.cons("c", List.empty)))\n'
+    body = ('  w := ("a", List.cons("b", List.cons("c", List.empty)))\n'
             '  return if List.normal_form(w) == "abc" then 42 else 1')
     assert _exit_of(tmp_path, body, top="") == 42
 

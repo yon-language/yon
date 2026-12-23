@@ -118,6 +118,14 @@
     | EPair (a, b, _) -> [a; b]
     | _ -> [e]
 
+  (* p.fst, p.snd: the two parts of a pair. After the name of a house it is a name of the house. *)
+  let part_or_field (e : expr) (f : string) (loc : location) : expr =
+    match e, f with
+    | EVar (obj, _), _ when dot_is_module obj -> EField (e, f, loc)
+    | _, "fst" -> EFst (e, loc)
+    | _, "snd" -> ESnd (e, loc)
+    | _ -> EField (e, f, loc)
+
   let dot_call_expr obj fld args loc =
     if dot_is_module obj then ECall (obj ^ "__" ^ fld, args, loc)
     else ECall (fld, EVar (obj, loc) :: args, loc)
@@ -301,7 +309,7 @@
 /* place-as-object block form: `this` heads the coproduct clause,
    `:U` unions arms, `:=` binds a record field. */
 %token THIS COLON_U COLONEQ
-%token TYPE_KW PI SIGMA ID REFL PAIR FST SND IND_PATH
+%token TYPE_KW PI SIGMA ID REFL IND_PATH
 %token EL QUOTE EL_MATCH
 %token HIT_ELIM LBRACKET RBRACKET
 %token ATSIGN I0 I1 WALK PLAM PATHP HIT_KW
@@ -1905,7 +1913,7 @@ receiver:
     { ECall (meth, recv :: args, mk_loc $startpos $endpos) }
   (* a field read off any expression: (f(x)).src *)
   | recv = receiver DOT f = IDENT
-    { EField (recv, f, mk_loc $startpos $endpos) }
+    { part_or_field recv f (mk_loc $startpos $endpos) }
   | recv = receiver DOT FOLD LPAREN args = expr_list RPAREN
     { ECall ("fold", recv :: args, mk_loc $startpos $endpos) }
 
@@ -1918,7 +1926,7 @@ name_atom:
     {
       (* Build a left-associative chain: x.f1.f2.f3 -> EField(EField(EField(x, f1), f2), f3) *)
       List.fold_left
-        (fun acc (f, stop) -> EField (acc, f, mk_loc $startpos stop))
+        (fun acc (f, stop) -> part_or_field acc f (mk_loc $startpos stop))
         (EVar (x, mk_loc $startpos $endpos(x)))
         fs
     }
@@ -1999,8 +2007,6 @@ other_atom:
      sentinel var. *)
   | CLEAR
     { ERefl (EVar ("__plainly__", mk_loc $startpos $endpos), mk_loc $startpos $endpos) }
-  | PAIR LPAREN a = expr COMMA b = expr RPAREN
-    { EPair (a, b, mk_loc $startpos $endpos) }
   /* a tuple, a product: right-nested pairs of one location */
   | LPAREN a = expr COMMA rest = separated_nonempty_list(COMMA, expr) RPAREN
     { let l = mk_loc $startpos $endpos in
@@ -2009,10 +2015,6 @@ other_atom:
         | [x] -> x
         | x :: more -> EPair (x, nest more, l) in
       nest (a :: rest) }
-  | FST LPAREN e = expr RPAREN
-    { EFst (e, mk_loc $startpos $endpos) }
-  | SND LPAREN e = expr RPAREN
-    { ESnd (e, mk_loc $startpos $endpos) }
   (* `induct(d, p)` is path induction; its motive is not written, as `match` does not write
      the motive of an eliminator. *)
   | INDUCT LPAREN d = expr COMMA p = expr RPAREN

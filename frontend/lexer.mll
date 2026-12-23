@@ -220,9 +220,6 @@
       "Sigma", SIGMA;
       "Id", ID;
       "refl", REFL;
-      "pair", PAIR;
-      "fst", FST;
-      "snd", SND;
       "ind_path", IND_PATH;     (* J-eliminator at surface level *)
       "El", EL;
       "quote", QUOTE;

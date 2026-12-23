@@ -1,5 +1,5 @@
 place Entry {
-  fun main: ExitCode {
+  fun main: Number {
     p := (1, 2)
     x := fst(p)
     return 0

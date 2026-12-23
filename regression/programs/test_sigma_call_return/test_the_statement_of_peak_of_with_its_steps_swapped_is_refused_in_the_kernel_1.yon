@@ -1,9 +1,9 @@
-  proof fun left_of(d1: Step, d2: Step, s: Σp : Peak, (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)): Peak.left(fst(s)) = d1 {
-    return fst(snd(s))
+  proof fun left_of(d1: Step, d2: Step, s: Σp : Peak, (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)): Peak.left(s.fst) = d1 {
+    return s.snd.fst
   }
-  proof fun right_of(d1: Step, d2: Step, s: Σp : Peak, (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)): Peak.right(fst(s)) = d2 {
-    return snd(snd(s))
+  proof fun right_of(d1: Step, d2: Step, s: Σp : Peak, (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)): Peak.right(s.fst) = d2 {
+    return s.snd.snd
   }
-  proof fun swapped(e: Step, f: Step, s: Σr : Peak, (Peak.left(r) = e) ∧ (Peak.right(r) = f)): Peak.left(fst(s)) = e {
+  proof fun swapped(e: Step, f: Step, s: Σr : Peak, (Peak.left(r) = e) ∧ (Peak.right(r) = f)): Peak.left(s.fst) = e {
     return left_of(f, e, s)
   }

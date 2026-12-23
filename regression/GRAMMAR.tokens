@@ -134,9 +134,6 @@ TOKEN	PI
 TOKEN	SIGMA
 TOKEN	ID	refused=by every production of parser.mly
 TOKEN	REFL	refused=by every production of parser.mly
-TOKEN	PAIR
-TOKEN	FST
-TOKEN	SND
 TOKEN	IND_PATH	refused=by every production of parser.mly
 TOKEN	EL
 TOKEN	QUOTE	refused=by every production of parser.mly
@@ -290,9 +287,6 @@ KEYWORD	Pi	PI
 KEYWORD	Sigma	SIGMA
 KEYWORD	Id	ID	refused=by every production of parser.mly
 KEYWORD	refl	REFL	refused=by every production of parser.mly
-KEYWORD	pair	PAIR
-KEYWORD	fst	FST
-KEYWORD	snd	SND
 KEYWORD	ind_path	IND_PATH	refused=by every production of parser.mly
 KEYWORD	El	EL
 KEYWORD	quote	QUOTE	refused=by every production of parser.mly

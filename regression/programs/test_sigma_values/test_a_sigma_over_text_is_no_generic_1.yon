@@ -1,1 +1,1 @@
-  fun grab(p: Σx : Text, Number): Number { return snd(p) }
+  fun grab(p: Σx : Text, Number): Number { return p.snd }

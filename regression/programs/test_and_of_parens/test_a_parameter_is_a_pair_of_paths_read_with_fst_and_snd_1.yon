@@ -1,2 +1,2 @@
-  fun left_of(a: Number, q: (a = a) ∧ (a = a)): a = a { return fst(q) }
-  fun right_of(a: Number, q: (a = a) ∧ (a = a)): a = a { return snd(q) }
+  fun left_of(a: Number, q: (a = a) ∧ (a = a)): a = a { return q.fst }
+  fun right_of(a: Number, q: (a = a) ∧ (a = a)): a = a { return q.snd }

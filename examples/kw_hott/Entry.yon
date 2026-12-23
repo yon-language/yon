@@ -1,20 +1,20 @@
 place Entry {
 // Micro-example: the HoTT pair surface. `Σx : A, B` is the
 // dependent pair type (lowered to the honest two-field struct);
-// `pair`/`fst`/`snd` are its constructor and projections.
+// a pair is written (a, b), and its parts are read as p.fst and p.snd.
 // (`Type` in parameter position and `refl` path values do not lower
 // in these positions today.)
 fun takes(p: Σx : Number, Number): Number {
-  return fst(p) + snd(p)
+  return p.fst + p.snd
 }
 fun proj_sum(a: Number, b: Number): Number {
-  p := pair(a, b)
-  x := fst(p)
-  y := snd(p)
+  p := (a, b)
+  x := p.fst
+  y := p.snd
   return x + y
 }
 fun main: Number {
-  direct := takes(pair(20, 10))
+  direct := takes((20, 10))
   return direct + proj_sum(7, 5)        // 30 + 12 = 42
 }
 }

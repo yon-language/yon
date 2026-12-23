@@ -2,4 +2,4 @@
 name = "dev_fst"
 
 [runtime]
-backend = "separate"
+backend = "memory"

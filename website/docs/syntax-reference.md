@@ -149,7 +149,7 @@ functions, a function has one type.
 | *capture by value* | ✓ | A `reduction` lambda, like a `fun` lambda, may mention enclosing locals; they are captured by value. A **cell** (a local declared `mut`) cannot leave its call: returning, storing or sending an arrow that mentions one is a compile-time error (chapter 7) |
 | `f(args) in S` | ✓ | Call in a Space context (`apply_move ... in S`, morph dispatch) |
 | `P ⟨ field value ⟩` | ✓ | The mediatrice: the value of the place its fields give, **no `=`** between field and value; it makes nothing, two values with the same fields are the same value. (`new` and `verify` are retired, and a law-verified place is indicated like any other) |
-| [`stay a`](/book/keywords#stay), [`clear`](/book/keywords#clear), `pair(a,b)`, `fst(p)`, `snd(p)` | ✓ | HoTT introduction forms. `stay a` is the trivial path on `a`; `clear` is the proof that closes by computation, because the two ends are definitionally the same |
+| [`stay a`](/book/keywords#stay), [`clear`](/book/keywords#clear), `(a,b)`, `p.fst`, `p.snd` | ✓ | HoTT introduction forms. `stay a` is the trivial path on `a`; `clear` is the proof that closes by computation, because the two ends are definitionally the same |
 | [`induct(d, p)`](/book/keywords#induct) | ✓ | Path induction: computes `d(a)` when `p` is [`stay a`](/book/keywords#stay) in evidence at the call site; a J stuck on a non-reflexive path is rejected at compile time (the runtime never decides path equality) |
 | [`walk i => e`](/book/keywords#walk) | ✓ | Path abstraction over a dimension `i`; the face system for the compositions is written `i = I0 => walk j => e` / `i = I1 => walk j => e` |
 | `f <=> g`, `f <=> g by eta, eps` | ✓ | **An equivalence** between the types of `f`, a two-way bridge: `f` forth, `g` back. Without `by` its two laws, `g(f(a)) = a` and `f(g(b)) = b`, close by computation; with `by` they are two funs of proof, `eta` and `eps`, checked against those statements. `undo(e)` is the equivalence read the other way |
@@ -274,7 +274,7 @@ fun concat_all<T uses Monoid>(xs: List<T>): T { return List.fold_left(xs, T.unit
 fun h(x: Number): Number visits Output { return x }                 // declared effect
 internal fun secret(x: Number): Number { return x }                 // only its house calls it; not exported cross-Space
 fun p(x: Number) on error DomainError: Number { return x }          // partial: it declares how it fails
-proof fun beta_fst(a: Number, b: Number): fst(pair(a, b)) = a { return clear }  // a proof: checked, terminates, no run time
+proof fun beta_fst(a: Number, b: Number): (a, b).fst = a { return clear }  // a proof: checked, terminates, no run time
 ```
 
 The five modifiers above, type parameters, `visits`, `internal`,
@@ -524,7 +524,6 @@ Every keyword, alphabetically, each linked to its entry in
 [`forces`](/book/keywords#forces) ·
 [`forever`](/book/keywords#forever) ·
 [`from`](/book/keywords#from) ·
-[`fst`](/book/keywords#fst) ·
 [`fun`](/book/keywords#fun) ·
 [`functor`](/book/keywords#functor) ·
 [`geomorph`](/book/keywords#geomorph) ·
@@ -560,7 +559,6 @@ Every keyword, alphabetically, each linked to its entry in
 [`or`](/book/keywords#or) ·
 [`otherwise`](/book/keywords#otherwise) ·
 [`over`](/book/keywords#over) ·
-[`pair`](/book/keywords#pair) ·
 [`parallel`](/book/keywords#parallel) ·
 [`PathP`](/book/keywords#pathp) ·
 [`Pi`](/book/keywords#pi) ·
@@ -583,7 +581,6 @@ Every keyword, alphabetically, each linked to its entry in
 [`scope`](/book/keywords#scope) ·
 [`sequence`](/book/keywords#sequence) ·
 [`Sigma`](/book/keywords#sigma) ·
-[`snd`](/book/keywords#snd) ·
 [`space`](/book/keywords#space) ·
 [`spawn`](/book/keywords#spawn) ·
 [`stay`](/book/keywords#stay) ·

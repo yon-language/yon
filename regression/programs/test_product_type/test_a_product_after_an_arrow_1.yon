@@ -1,2 +1,2 @@
-  fun twin(x: Number): (Number, Number) { return pair(x, x) }
-  fun apply(f: Number -> (Number, Number)): Number { return fst(f(42)) }
+  fun twin(x: Number): (Number, Number) { return (x, x) }
+  fun apply(f: Number -> (Number, Number)): Number { return f(42).fst }

@@ -16,9 +16,9 @@ inferred from the endpoints, with its introduction and eliminator.
 // Entry.yon, at the project root
 place Entry { }
 fun main: Number {
-  p := pair(40, 2)
-  x := fst(p)
-  y := snd(p)
+  p := (40, 2)
+  x := p.fst
+  y := p.snd
   w := stay x              // a path witness x = x
   return x + y                   // 42
 }

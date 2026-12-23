@@ -1,1 +1,1 @@
-  fun w2(d: Number, q: d = 1): Σr : Number, (r = 0) ∧ (d = 1) { return pair(0, pair(stay 0, q)) }
+  fun w2(d: Number, q: d = 1): Σr : Number, (r = 0) ∧ (d = 1) { return (0, (stay 0, q)) }

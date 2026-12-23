@@ -1,1 +1,1 @@
-  fun read(d: Number, s: Σx : Number, x = d): fst(s) = d { return snd(s) }
+  fun read(d: Number, s: Σx : Number, x = d): s.fst = d { return s.snd }

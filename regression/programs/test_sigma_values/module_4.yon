@@ -1,1 +1,1 @@
-  fun mid(p: Σx : Number, Σy : Number, Number): Number { return fst(snd(p)) }
+  fun mid(p: Σx : Number, Σy : Number, Number): Number { return p.snd.fst }

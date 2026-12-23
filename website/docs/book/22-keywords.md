@@ -827,39 +827,30 @@ The dependent product: `Πx : A, B` (in ASCII `Pi x : A, B`) is the type of depe
 
 The dependent sum: `Σx : A, B` (in ASCII `Sigma x : A, B`) is the type of dependent pairs, lowered to the honest two-field struct.
 
-#### `Id`
-
-The old spelling of the identity type, refused: the type of paths from x to y is written `x = y`, and its carrier is read off the endpoints.
-
-#### `pair`
-
-The constructor of the Sigma pair.
-
-#### `fst`
-
-First projection of the pair.
-
-#### `snd`
-
-Second projection of the pair.
+A pair is written `(a, b)`, and its two parts are its fields, `p.fst` and `p.snd`: the second has the
+type of the fibre at the first.
 
 <CodeWindow file="kw_hott.yon"
             run="yonc kw_hott.yon -o hott && ./hott; echo $?"
             out={["42"]}>
 {`fun takes(p: Σx : Number, Number): Number {
-  return fst(p) + snd(p)
+  return p.fst + p.snd
 }
 fun proj_sum(a: Number, b: Number): Number {
-  p := pair(a, b)
-  x := fst(p)
-  y := snd(p)
+  p := (a, b)
+  x := p.fst
+  y := p.snd
   return x + y
 }
 fun main: Number {
-  direct := takes(pair(20, 10))
+  direct := takes((20, 10))
   return direct + proj_sum(7, 5)        // 30 + 12 = 42
 }`}
 </CodeWindow>
+
+#### `Id`
+
+The old spelling of the identity type, refused: the type of paths from x to y is written `x = y`, and its carrier is read off the endpoints.
 
 #### `refl`
 

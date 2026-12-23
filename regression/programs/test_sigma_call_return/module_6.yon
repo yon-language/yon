@@ -1,6 +1,6 @@
   proof fun same(n: Nat): Σm : Nat, m = n {
     return match n {
-      zero => pair(zero, stay zero),
-      succ as k => pair(fst(same(k)) ↪ succ, snd(same(k)) through (fun(x: Nat) => x ↪ succ))
+      zero => (zero, stay zero),
+      succ as k => (same(k).fst ↪ succ, same(k).snd through (fun(x: Nat) => x ↪ succ))
     }
   }

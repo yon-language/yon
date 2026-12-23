@@ -2425,6 +2425,9 @@ let gone_name (name : string) : string option =
     | "transport" -> Some
         "`transport` is not a fun of Yon: a value is carried along an equivalence, or a path between types, with x \xe2\x86\xa6 e"
     | "inv" -> Some "the inverse of a path is written `back p`"
+    | "pair" -> Some "`pair` is not a fun of Yon: a pair is written (a, b)"
+    | "fst" | "snd" -> Some (Printf.sprintf
+        "`%s(p)` is not a fun of Yon: the parts of a pair are its fields, p.fst and p.snd" name)
     | "ap" -> Some "the image of a path through a fun is written `p through f`"
     | _ -> None
 
@@ -2483,6 +2486,13 @@ let no_bridge (shown : string) (kind : string) (args : expr list) : string =
 (* a bridge: an equivalence, or a path between types *)
 let is_bridge (t : ty) : bool =
   equiv_ends t <> None || (match t with TyId (TyUniverse _, _, _) -> true | _ -> false)
+
+(* What follows the dot: a part of a pair, or a field. *)
+let read_part (e : expr) (name : string) (loc : location) : expr =
+  match name with
+  | "fst" -> EFst (e, loc)
+  | "snd" -> ESnd (e, loc)
+  | _ -> EField (e, name, loc)
 
 (* Each arrow goes to its own kind of target: ↦ along a bridge, ↪ to an arm. *)
 let arrow_refusal (env : Tyenv.env) (name : string) (args : expr list) (loc : location)
@@ -2773,9 +2783,12 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
     when scrutinee_has_cells env ctx x ->
       cell_match env ctx branches x loc None
 
-  | ECall (name, _, loc)
+  | ECall (name, args, loc)
     when Tyenv.lookup_fun env name = None && Tyenv.lookup_var env name = None
-         && gone_name name <> None && arrow_kind name loc = None ->
+         && gone_name name <> None && arrow_kind name loc = None
+         && not (match args with
+             | recv :: _ :: _ -> field_holds_a_fun env ctx name recv loc
+             | _ -> false) ->
       err_coded Error_codes.Writing_refused loc (Option.get (gone_name name))
 
   | ECall ("apply_move", args, loc) ->
@@ -2828,7 +2841,7 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
 
   (* e.f(x), where f is a field of the place of e that holds a fun: the field applied *)
   | ECall (name, (recv :: (_ :: _ as args)), loc) when field_holds_a_fun env ctx name recv loc ->
-      let call = EApp (EField (recv, name, loc), args, loc) in
+      let call = EApp (read_part recv name loc, args, loc) in
       Hashtbl.replace Surface_ast.elaborated_calls (Surface_ast.span_of loc) call;
       infer env ctx call
 
@@ -3556,6 +3569,8 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
            ok carrier
        | TyId _ -> err loc (Printf.sprintf
            "a path has two fields, its ends `start` and `end`, and no field %s" fld)
+       | TySigma _ -> err loc (Printf.sprintf
+           "a pair has two fields, its parts `fst` and `snd`, and no field %s" fld)
        | other -> err loc
            (Printf.sprintf "field access requires a place; got %s"
               (Tyenv.ty_to_string other)))
@@ -4127,26 +4142,30 @@ got %s" (Tyenv.ty_to_string other)))
       let* p_ty = infer env ctx p in
       (match p_ty with
        | TySigma (_, a, _) -> ok a
+       | (TyUser _ | TyApp _) when field_of_the_place "fst" env ctx p loc <> None ->
+           ok (Option.get (field_of_the_place "fst" env ctx p loc))
        | TyVar v -> err loc (Printf.sprintf
                  "a value of the abstract type %s admits no operation: inside a \
                   generic function it can only be passed on (its type is known \
                   only at each call)" v)
        | TyPrim "unknown" -> ok (TyPrim "unknown")
        | other ->
-           err loc (Printf.sprintf "fst expects Sigma type, got %s"
+           err loc (Printf.sprintf "`fst` is the first part of a pair; got %s"
                       (Tyenv.ty_to_string other)))
   | ESnd (p, loc) ->
       let* p_ty = infer env ctx p in
       (match p_ty with
        (* the fibre at the first component: the binder is not free in the type of a value *)
        | TySigma (x, _, b) -> ok (subst_evar_in_ty x (EFst (p, loc)) b)
+       | (TyUser _ | TyApp _) when field_of_the_place "snd" env ctx p loc <> None ->
+           ok (Option.get (field_of_the_place "snd" env ctx p loc))
        | TyVar v -> err loc (Printf.sprintf
                  "a value of the abstract type %s admits no operation: inside a \
                   generic function it can only be passed on (its type is known \
                   only at each call)" v)
        | TyPrim "unknown" -> ok (TyPrim "unknown")
        | other ->
-           err loc (Printf.sprintf "snd expects Sigma type, got %s"
+           err loc (Printf.sprintf "`snd` is the second part of a pair; got %s"
                       (Tyenv.ty_to_string other)))
   | EJ (c, d, p, loc) ->
       (* Tarski motive engine. A GENUINE motive C is a term (a name or a
@@ -4492,12 +4511,19 @@ and field_holds_a_fun env ctx name recv loc : bool =
   && arrow_kind name loc = None
   && (let l = location_of_expr recv in
       l.start_line = loc.start_line && l.start_col = loc.start_col)
-  && List.exists (fun (_, (pd : place_decl)) ->
-         List.exists (function FoField f -> f.fd_name = name | _ -> false) pd.pd_members)
-       env.Tyenv.places
-  && (match infer env ctx (EField (recv, name, loc)) with
+  && (name = "fst" || name = "snd"
+      || List.exists (fun (_, (pd : place_decl)) ->
+             List.exists (function FoField f -> f.fd_name = name | _ -> false) pd.pd_members)
+           env.Tyenv.places)
+  && (match infer env ctx (read_part recv name loc) with
       | Ok (TyArrow _ | TyPi _) -> true
       | _ -> false)
+
+(* e.fst where e is a point of a place with a field of that name: the field. *)
+and field_of_the_place fld env ctx p loc : ty option =
+  match infer env ctx (EField (p, fld, loc)) with
+  | Ok t -> Hashtbl.replace Surface_ast.part_field_sites (Surface_ast.span_of loc) (); Some t
+  | Error _ -> None
 
 and infer_cell env ctx name args loc : ty tc_result =
   let (sig_, cell) = Option.get (Hit_env.cell_of_place name) in

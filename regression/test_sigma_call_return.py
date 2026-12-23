@@ -88,18 +88,18 @@ def test_the_second_proof_speaks_of_the_first_component_of_the_call(tmp_path):
 def test_the_arguments_stand_all_at_once(tmp_path):
     # an argument may name another parameter: a and b are swapped, not collapsed
     two = program("test_sigma_call_return/test_the_arguments_stand_all_at_once_1.yon")
-    _accepted(tmp_path, two + "  fun use(a: Number, b: Number, q: b = a): b = a { return fst(snd(two(b, a, q))) }\n")
-    _refused(tmp_path, two + "  fun use(a: Number, b: Number, q: b = a): a = b { return fst(snd(two(b, a, q))) }\n",
+    _accepted(tmp_path, two + "  fun use(a: Number, b: Number, q: b = a): b = a { return two(b, a, q).snd.fst }\n")
+    _refused(tmp_path, two + "  fun use(a: Number, b: Number, q: b = a): a = b { return two(b, a, q).snd.fst }\n",
              "fun use", "Id_Number(a, b)", "Id_Number(b, a)")
 
 
 def test_a_nested_sigma_speaks_of_the_arguments_at_every_depth(tmp_path):
     three = (program("test_sigma_call_return/test_a_nested_sigma_speaks_of_the_arguments_at_every_depth_1.yon"))
-    _accepted(tmp_path, three + "  fun use(e: Number): e = e { return fst(snd(snd(three(e)))) }\n"
-                                "  fun other(e: Number): fst(snd(three(e))) = e { return snd(snd(snd(three(e)))) }\n")
-    _refused(tmp_path, three + "  fun bad(a: Number, d: Number): a = d { return fst(snd(snd(three(0)))) }\n",
+    _accepted(tmp_path, three + "  fun use(e: Number): e = e { return three(e).snd.snd.fst }\n"
+                                "  fun other(e: Number): three(e).snd.fst = e { return three(e).snd.snd.snd }\n")
+    _refused(tmp_path, three + "  fun bad(a: Number, d: Number): a = d { return three(0).snd.snd.fst }\n",
              "fun bad", "Id_Number(a, d)")
-    _refused(tmp_path, three + "  fun bad(b: Number, d: Number): b = d { return snd(snd(snd(three(0)))) }\n",
+    _refused(tmp_path, three + "  fun bad(b: Number, d: Number): b = d { return three(0).snd.snd.snd }\n",
              "fun bad", "Id_Number(b, d)")
 
 
@@ -141,9 +141,9 @@ def test_a_parameter_of_sigma_type_is_on_the_arguments(tmp_path):
 def test_a_pair_written_at_the_call_is_checked_against_the_sigma(tmp_path):
     # the fibre at the first component of the pair
     wants = program("test_sigma_call_return/test_a_pair_written_at_the_call_is_checked_against_the_sigma_1.yon")
-    _accepted(tmp_path, wants + "  fun use(e: Number): Number { return wants(e, pair(e, pair(stay e, stay e))) }\n")
+    _accepted(tmp_path, wants + "  fun use(e: Number): Number { return wants(e, (e, (stay e, stay e))) }\n")
     _refused(tmp_path, wants + "  fun use(e: Number, f: Number): Number "
-                               "{ return wants(e, pair(f, pair(stay f, stay f))) }\n",
+                               "{ return wants(e, (f, (stay f, stay f))) }\n",
              "fun use", "parameter s", reason="wants")
 
 
@@ -208,33 +208,33 @@ def test_the_pair_built_with_a_first_component_named_as_a_binder(tmp_path):
     # of the outside, the inner binder does not capture it
     sigma = "Σa : Number, Σb : Number, (a = b) ∧ (b = b)"
     _refused(tmp_path, f"  fun loses(b: Number, c: Number, q: c = c): {sigma} "
-                       "{ return pair(b, pair(c, pair(q, q))) }\n",
+                       "{ return (b, (c, (q, q))) }\n",
              "fun loses")
     _accepted(tmp_path, f"  fun keeps(b: Number): {sigma} "
-                        "{ return pair(b, pair(b, pair(stay b, stay b))) }\n")
+                        "{ return (b, (b, (stay b, stay b))) }\n")
 
 
 def test_a_parameter_named_as_the_binder_is_hidden_by_it(tmp_path):
     # the binder hides the parameter of its name: the fibre speaks of the binder
     hid = program("test_sigma_call_return/test_a_parameter_named_as_the_binder_is_hidden_by_it_1.yon")
-    _accepted(tmp_path, hid + "  fun use(e: Number): Number { return fst(hid(e)) }\n"
-                              "  fun read(e: Number): fst(hid(e)) = fst(hid(e)) { return snd(hid(e)) }\n")
+    _accepted(tmp_path, hid + "  fun use(e: Number): Number { return hid(e).fst }\n"
+                              "  fun read(e: Number): hid(e).fst = hid(e).fst { return hid(e).snd }\n")
 
 
 # a fibre that reads the binder or a parameter through fst and snd
 
 def test_the_binder_under_a_projection_in_the_fibre(tmp_path):
     fib = (program("test_sigma_call_return/test_the_binder_under_a_projection_in_the_fibre_1.yon"))
-    _accepted(tmp_path, fib + "  fun use(e: Number): e = e { return snd(fib(e)) }\n")
-    _refused(tmp_path, fib + f"  fun bad(p: {PAIR}, d: Number): fst(p) = d {{ return snd(fib(0)) }}\n",
+    _accepted(tmp_path, fib + "  fun use(e: Number): e = e { return fib(e).snd }\n")
+    _refused(tmp_path, fib + f"  fun bad(p: {PAIR}, d: Number): p.fst = d {{ return fib(0).snd }}\n",
              "fun bad")
 
 
 def test_a_parameter_under_a_projection_in_the_result(tmp_path):
     # the argument is the pair (7, 0), not a pair of the caller that bears the name of the parameter
     k = program("test_sigma_call_return/test_a_parameter_under_a_projection_in_the_result_1.yon")
-    _accepted(tmp_path, k + "  fun use: 7 = 7 { return k(pair(7, 0), stay pair(7, 0)) }\n")
-    _refused(tmp_path, k + f"  fun bad(s: {PAIR}): fst(s) = 7 {{ return k(pair(7, 0), stay pair(7, 0)) }}\n",
+    _accepted(tmp_path, k + "  fun use: 7 = 7 { return k((7, 0), stay (7, 0)) }\n")
+    _refused(tmp_path, k + f"  fun bad(s: {PAIR}): s.fst = 7 {{ return k((7, 0), stay (7, 0)) }}\n",
              "fun bad")
 
 
@@ -323,8 +323,8 @@ def test_a_branch_reads_the_proof_of_its_recursive_call(tmp_path):
 
 def test_the_proof_of_the_recursive_call_says_only_its_argument(tmp_path):
     # the proof of same(k) is on k: it does not close the branch of succ(k)
-    wrong = SAME.replace("pair(fst(same(k)) ↪ succ, snd(same(k)) through (fun(x: Nat) => x ↪ succ))",
-                         "pair(fst(same(k)) ↪ succ, snd(same(k)))")
+    wrong = SAME.replace("(same(k).fst ↪ succ, same(k).snd through (fun(x: Nat) => x ↪ succ))",
+                         "(same(k).fst ↪ succ, same(k).snd)")
     assert wrong != SAME
     _kernel_refusal(_on_the_kernel(tmp_path, wrong), wrong, "succ as k")
 

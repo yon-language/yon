@@ -149,7 +149,7 @@ def test_the_statement_compiles_on_the_peak_of_the_kernel(tmp_path):
         "  proof fun peak_of_statement(d1: Step, d2: Step, p: Peak, "
         "q: (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)): "
         "Σr : Peak, (Peak.left(r) = d1) ∧ (Peak.right(r) = d2) {\n"
-        "    return pair(p, q)\n  }\n", 1))
+        "    return (p, q)\n  }\n", 1))
     r = subprocess.run([str(YONC), str(proj), "-o", str(tmp_path / "exe")],
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr

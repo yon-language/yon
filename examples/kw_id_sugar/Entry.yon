@@ -2,7 +2,7 @@ place Entry {
 // Coverage for the Id-proposition sugar. `Same(X, Y)` is `Id(A, X, Y)` with the
 // carrier A inferred from the endpoints; bare `clear` is reflexivity of that endpoint;
 // `induct(d, p)` is path induction: on the trivial path at a it computes d(a).
-proof fun beta_fst(a: Number, b: Number): fst(pair(a, b)) = a { return clear }
+proof fun beta_fst(a: Number, b: Number): (a, b).fst = a { return clear }
 fun diag(x: Number): Number { return x + 35 }
 fun main: Number { return induct(diag, stay 7) }   // -> 42
 }

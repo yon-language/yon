@@ -136,7 +136,7 @@ place Entry {{
     # looked up as a callee, so the refusal names the wrong reason
     pytest.param("x(1)", marks=pytest.mark.xfail(strict=True,
         reason="calling a value of the abstract type T is refused because T admits no operation")),
-    "x.foo", "fst(x)"])
+    "x.foo", "x.fst"])
 def test_an_abstract_t_admits_no_operation(tmp_path, body):
     """Inside a generic function a T can only be passed on."""
     entry = f"""\

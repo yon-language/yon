@@ -1,2 +1,2 @@
-  fun first<K, V>(p: Σx : K, V): K { return fst(p) }
-  fun inner: Boolean { return fst(first(pair(pair(true, 1), 7))) }
+  fun first<K, V>(p: Σx : K, V): K { return p.fst }
+  fun inner: Boolean { return first(((true, 1), 7)).fst }

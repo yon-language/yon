@@ -1505,6 +1505,10 @@ and desugar_expr (e0 : S.expr) : C.term =
       C.App (C.App (C.Var Builtins.path_through, desugar_expr f), desugar_expr p)
   | S.EPair (a, b, _) ->
       C.Pair (desugar_expr a, desugar_expr b)
+  | S.EFst (p, l) when Hashtbl.mem S.part_field_sites (S.span_of l) ->
+      desugar_expr (S.EField (p, "fst", l))
+  | S.ESnd (p, l) when Hashtbl.mem S.part_field_sites (S.span_of l) ->
+      desugar_expr (S.EField (p, "snd", l))
   | S.EFst (p, _) ->
       C.Fst (desugar_expr p)
   | S.ESnd (p, _) ->

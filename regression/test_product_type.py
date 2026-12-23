@@ -71,57 +71,57 @@ def _mlir(tmp_path, name, src):
 
 def test_a_product_swaps_its_components(tmp_path):
     body = program("test_product_type/test_a_product_swaps_its_components_1.yon")
-    assert _runs(tmp_path, body, "return snd(swap(pair(7, true)))") == 7
+    assert _runs(tmp_path, body, "return swap((7, true)).snd") == 7
 
 
 def test_a_generic_reads_its_parameters_from_a_product(tmp_path):
     body = program("test_product_type/test_a_generic_reads_its_parameters_from_a_product_1.yon")
-    assert _runs(tmp_path, body, "return first(pair(42, 7))") == 42
+    assert _runs(tmp_path, body, "return first((42, 7))") == 42
 
 
 def test_a_list_holds_products(tmp_path):
     body = program("test_product_type/test_a_list_holds_products_1.yon")
-    assert _runs(tmp_path, body, "return keys(List.cons(pair(1, 2), List.empty))") == 1
+    assert _runs(tmp_path, body, "return keys(List.cons((1, 2), List.empty))") == 1
 
 
 # nesting, the other component and the other positions of a type
 
 def test_a_product_nests(tmp_path):
     body = program("test_product_type/test_a_product_nests_1.yon")
-    assert _runs(tmp_path, body, "return mid(pair(1, pair(42, 3)))") == 42
+    assert _runs(tmp_path, body, "return mid((1, (42, 3)))") == 42
 
 
 def test_the_second_component(tmp_path):
     body = program("test_product_type/test_the_second_component_1.yon")
-    assert _runs(tmp_path, body, "return second(pair(42, 7))") == 7
+    assert _runs(tmp_path, body, "return second((42, 7))") == 7
 
 
 def test_a_product_as_a_result(tmp_path):
     body = program("test_product_type/test_a_product_as_a_result_1.yon")
-    assert _runs(tmp_path, body, "return snd(twin(41))") == 42
+    assert _runs(tmp_path, body, "return twin(41).snd") == 42
 
 
 def test_a_product_nests_on_the_left(tmp_path):
     body = program("test_product_type/test_a_product_nests_on_the_left_1.yon")
-    assert _runs(tmp_path, body, "return head(pair(pair(1, 42), 3))") == 42
+    assert _runs(tmp_path, body, "return head(((1, 42), 3))") == 42
 
 
 def test_a_product_with_components_of_different_types(tmp_path):
     body = program("test_product_type/test_a_product_with_components_of_different_types_1.yon")
-    assert _runs(tmp_path, body, 'return size(pair("a", 42))') == 42
+    assert _runs(tmp_path, body, 'return size(("a", 42))') == 42
 
 
 # no new type: the parentheses, Sigma and the meet of two paths are one product
 
 def test_a_product_flows_into_its_sigma(tmp_path):
     body = (program("test_product_type/test_a_product_flows_into_its_sigma_1.yon"))
-    assert _runs(tmp_path, body, "return fst(down(up(pair(42, 7))))") == 42
+    assert _runs(tmp_path, body, "return down(up((42, 7))).fst") == 42
 
 
 def test_the_parentheses_compile_to_the_sigma_they_stand_for(tmp_path):
-    main = "  fun main: Number { return f(pair(42, 7)) }\n}\n"
-    parens = "place Entry {\n  fun f(p: (Number, Number)): Number { return fst(p) }\n" + main
-    sigma = "place Entry {\n  fun f(p: Σ_ : Number, Number): Number { return fst(p) }\n" + main
+    main = "  fun main: Number { return f((42, 7)) }\n}\n"
+    parens = "place Entry {\n  fun f(p: (Number, Number)): Number { return p.fst }\n" + main
+    sigma = "place Entry {\n  fun f(p: Σ_ : Number, Number): Number { return p.fst }\n" + main
     assert _mlir(tmp_path, "a", parens) == _mlir(tmp_path, "b", sigma)
 
 
@@ -137,12 +137,12 @@ def test_no_place_stands_behind_the_parentheses(tmp_path):
 
 def test_a_wrong_component_is_refused(tmp_path):
     body = program("test_product_type/test_a_wrong_component_is_refused_1.yon")
-    _refused(tmp_path, body, "return f(pair(1, 2))", "E2001", "parameter p expects")
+    _refused(tmp_path, body, "return f((1, 2))", "E2001", "parameter p expects")
 
 
 def test_a_component_read_at_the_wrong_type_is_refused(tmp_path):
     body = program("test_product_type/test_a_component_read_at_the_wrong_type_is_refused_1.yon")
-    _refused(tmp_path, body, 'return f(pair(1, "a"))', "E2001", "type mismatch")
+    _refused(tmp_path, body, 'return f((1, "a"))', "E2001", "type mismatch")
 
 
 # before an arrow the parentheses are the arguments of a fun
@@ -202,7 +202,7 @@ def test_three_components_as_a_result_are_refused(tmp_path):
 
 def test_the_nested_form_of_the_refusal_compiles(tmp_path):
     body = program("test_product_type/test_the_nested_form_of_the_refusal_compiles_1.yon")
-    assert _runs(tmp_path, body, "return last(pair(1, pair(2, 42)))") == 42
+    assert _runs(tmp_path, body, "return last((1, (2, 42)))") == 42
 
 
 # a path is a component of a product through the meet: without a ∧ its `=` stays out of the parentheses
@@ -275,8 +275,8 @@ def _project(tmp_path, places, main):  # one place Holder beside the Entry, in a
 
 FORMS = ["(Number, Number)", "Σx : Number, Number"]
 FIELD = ("place Entry {\n  fun main: Number {\n"
-         "    h := Holder ⟨ both pair(40, 2) ⟩\n"
-         "    return %s(h.both)\n  }\n}\n")
+         "    h := Holder ⟨ both (40, 2) ⟩\n"
+         "    return h.both.%s\n  }\n}\n")
 
 
 @pytest.mark.parametrize("ty", FORMS)
@@ -297,18 +297,18 @@ _PAIR = "(Number, Number)"
 _USES_TOML = '[package]\nname = "holder"\n\n[world.W]\nobjects = [%s]\n\n[runtime]\nbackend = "memory"\n'
 _USES_FUNS = ("  fun ident(x: Number): Number { return x }\n"
               "  fun pick(a: Number, b: Number): Number { return a }\n"
-              f"  fun swap(p: {_PAIR}): {_PAIR} {{ return pair(snd(p), fst(p)) }}\n"
+              f"  fun swap(p: {_PAIR}): {_PAIR} {{ return (p.snd, p.fst) }}\n"
               f"  fun later(p: {_PAIR}, q: {_PAIR}): {_PAIR} {{ return q }}\n")
-_NEW_A = "    a := A ⟨ v 1\n      both pair(40, 2) ⟩\n"
-_NEW_B = "    b := B ⟨ v 9\n      both pair(5, 6) ⟩\n"
+_NEW_A = "    a := A ⟨ v 1\n      both (40, 2) ⟩\n"
+_NEW_B = "    b := B ⟨ v 9\n      both (5, 6) ⟩\n"
 _SHIFT = "  move Shift from A to B {\n    v to v by ident\n%s  }\n"
 USES = {
-    "built and read, first": (["A"], "", _NEW_A + "    return fst(a.both)\n", 40),
-    "built and read, second": (["A"], "", _NEW_A + "    return snd(a.both)\n", 2),
+    "built and read, first": (["A"], "", _NEW_A + "    return a.both.fst\n", 40),
+    "built and read, second": (["A"], "", _NEW_A + "    return a.both.snd\n", 2),
     "moved": (["A", "B"], _SHIFT % "",
-              _NEW_A + "    n := Shift(a)\n    return fst(n.both)\n", 40),
+              _NEW_A + "    n := Shift(a)\n    return n.both.fst\n", 40),
     "moved by a function": (["A", "B"], _SHIFT % "    both to both by swap\n",
-                            _NEW_A + "    n := Shift(a)\n    return fst(n.both)\n", 2),
+                            _NEW_A + "    n := Shift(a)\n    return n.both.fst\n", 2),
 }
 
 
@@ -370,3 +370,19 @@ def test_a_product_field_is_built_read_moved_and_merged_by_its_handle(tmp_path, 
                          env=dict(os.environ, ASAN_OPTIONS="detect_leaks=0"))
     assert "ERROR: AddressSanitizer" not in run.stderr, run.stderr[-3000:]
     assert run.returncode == want, (run.returncode, run.stderr[-2000:])
+
+
+def test_a_pair_has_no_other_field(tmp_path):
+    _refused(tmp_path, "  fun k(p: (Number, Number)): Number { return p.third }\n", "return k((1, 2))",
+             "E2001", "a pair has two fields, its parts `fst` and `snd`, and no field third")
+
+
+def test_a_place_may_have_a_field_with_the_name_of_a_part(tmp_path):
+    main = ("place Entry {\n  fun main: Number {\n    h := Holder ⟨ fst 40\n      snd 2 ⟩\n"
+            "    return h.fst + h.snd\n  }\n}\n")
+    assert _project(tmp_path, "place Holder {\n  fst Number\n  snd Number\n}\n", main) == 42
+
+
+def test_a_house_may_have_a_fun_named_pair(tmp_path):
+    body = "  fun pair(a: Number, b: Number): Number { return a + b }\n"
+    assert _runs(tmp_path, body, "return pair(40, 2)") == 42

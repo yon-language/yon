@@ -10,7 +10,7 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
-194 entries: 106 with their proof, 85 with a draft or a
+194 entries: 108 with their proof, 83 with a draft or a
 proof to write, 3 that wait for the form that takes their place.
 
 ## A. Forms that are gone (grammar, E1003)
@@ -455,13 +455,13 @@ error[E1003]: `PathP` is not a word of Yon
    = write: from a along p to b
 ```
 
-### NO-032 `pair` · E1003 · grammar
+### NO-032 `pair` · E2019 · checker
 
 - book: book 22-keywords, «HoTT: pairs, paths, universes»
-- draft: `regression/refusals/drafts/hott/dev_pair`
+- proof: `regression/canonical_forms/hott/dev_pair`
 
 ```
-error[E1003]: `pair` is not a word of Yon
+error[E2019]: `pair` is not a fun of Yon: a pair is written (a, b)
   --> Entry.yon:3:10
    |
  3 |     p := pair(1, 2)
@@ -470,13 +470,13 @@ error[E1003]: `pair` is not a word of Yon
    = write: p := (1, 2)
 ```
 
-### NO-033 `fst` · E1003 · grammar
+### NO-033 `fst` · E2019 · checker
 
 - book: book 22-keywords, «HoTT: pairs, paths, universes»
-- draft: `regression/refusals/drafts/hott/dev_fst`
+- proof: `regression/canonical_forms/hott/dev_fst`
 
 ```
-error[E1003]: `fst(p)` is not a fun of Yon
+error[E2019]: `fst(p)` is not a fun of Yon: the parts of a pair are its fields
   --> Entry.yon:4:10
    |
  4 |     x := fst(p)
@@ -2891,7 +2891,7 @@ Read from `frontend/error_codes.ml`.
 |---|---|---|---|
 | E1001 | `Parse_syntax` | syntax error | 2 |
 | E1002 | `Lex_bad_token` | lexical error | 2 |
-| E1003 | `Form_gone` | a form of the language that is gone: the message writes the new one | 88 |
+| E1003 | `Form_gone` | a form of the language that is gone: the message writes the new one | 86 |
 | E1004 | `Head_refused` | a modifier or a clause that the declaration does not take (`is given` on a proof fun, a constraint fun, a law, a carrier; `internal constraint`; `proof constraint`) | 7 |
 | E2001 | `Type_check` | type error | 26 |
 | E2005 | `Arm_name_clash` | an arm and an arrow of the same home share a name | 1 |
@@ -2903,7 +2903,7 @@ Read from `frontend/error_codes.ml`.
 | E2016 | `Constraint_refuted` | a literal does not satisfy the constraint of the place it enters (a constraint fun, ExitCode, NonZero, the turns of iter) | 4 |
 | E2017 | `Law_outside_algebra` | a law lives outside an algebra (in a model, in a place with arms, in any other place) | 3 |
 | E2018 | `Algebra_carried` | an algebra has a carrier: the layout belongs to a model | 1 |
-| E2019 | `Writing_refused` | a writing the checker refuses by its type: the message writes the right one (a name that is gone, a second way to write a fun, a fun without arguments read with (), an effect without (), a name without its place, `::` inside one Space, a prefix of `::` that is not the place of the fun) | 31 |
+| E2019 | `Writing_refused` | a writing the checker refuses by its type: the message writes the right one (a name that is gone, a second way to write a fun, a fun without arguments read with (), an effect without (), a name without its place, `::` inside one Space, a prefix of `::` that is not the place of the fun) | 33 |
 | E2020 | `Place_not_positive` | a recursive place is not strictly positive | 1 |
 | E2021 | `Index_impure` | the index of a type reads a cell | 1 |
 | E2022 | `Reduction_unfinished` | a reduction of the kernel does not reach its normal form within the bound | 1 |

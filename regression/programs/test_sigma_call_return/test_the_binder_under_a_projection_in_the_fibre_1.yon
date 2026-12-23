@@ -1,1 +1,1 @@
-  fun fib(d: Number): Σp : (Number, Number), fst(p) = d { return pair(pair(d, 0), stay d) }
+  fun fib(d: Number): Σp : (Number, Number), p.fst = d { return ((d, 0), stay d) }

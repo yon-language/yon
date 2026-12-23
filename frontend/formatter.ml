@@ -135,9 +135,7 @@ and fmt_expr (e : expr) : string =
   | ELit (l, _) -> lit_str l
   | EVar (x, _) -> x
   | EField (o, f, _) ->
-      (match o with
-       | EVar _ | EField _ | EParen _ | ECall _ | EApp _ -> fmt_expr o ^ "." ^ f
-       | _ -> "(" ^ fmt_expr o ^ ")." ^ f)
+      fmt_receiver o ^ "." ^ f
   | ECall (name, args, l)
     when name <> "transport"
          && Hashtbl.mem Surface_ast.arrow_sites (l.file, l.start_line, l.start_col, name) ->
@@ -249,9 +247,14 @@ and fmt_expr (e : expr) : string =
         | (EVar _ | ELit _ | EParen _ | EField _ | ERefl _ | EPathBack _ | EPathThrough _ | ECall _) as e -> fmt_expr e
         | e -> "(" ^ fmt_expr e ^ ")" in
       side p ^ " through " ^ (match f with EPathThrough _ -> "(" ^ fmt_expr f ^ ")" | _ -> side f)
-  | EPair (a, b, _) -> Printf.sprintf "pair(%s, %s)" (fmt_expr a) (fmt_expr b)
-  | EFst (e, _) -> "fst(" ^ fmt_expr e ^ ")"
-  | ESnd (e, _) -> "snd(" ^ fmt_expr e ^ ")"
+  | EPair (_, _, l) ->
+      (* a tuple is one group of nested pairs of one location *)
+      let rec parts = function
+        | EPair (a, b, l') when l' = l -> a :: parts b
+        | e -> [e] in
+      "(" ^ String.concat ", " (List.map fmt_expr (parts e)) ^ ")"
+  | EFst (p, _) -> fmt_receiver p ^ ".fst"
+  | ESnd (p, _) -> fmt_receiver p ^ ".snd"
   | EComposeWith (h1, h2, _) ->
       Printf.sprintf "compose %s with %s" (fmt_expr h1) (fmt_expr h2)
   | EWireTo (sp, _) -> "wire to space " ^ sp
@@ -292,6 +295,11 @@ and fmt_expr (e : expr) : string =
   | EJ (c, d, p, _) ->
       Printf.sprintf "ind_path(%s, %s, %s)" (fmt_expr c) (fmt_expr d) (fmt_expr p)
   | _ -> raise Exit   (* construct not covered: abort the format (fail-safe) *)
+
+and fmt_receiver (o : expr) : string =
+  match o with
+  | EVar _ | EField _ | EFst _ | ESnd _ | EPair _ | EParen _ | ECall _ | EApp _ -> fmt_expr o
+  | _ -> "(" ^ fmt_expr o ^ ")"
 
 and lam_params (ps : (string * ty) list) : string =
   (* an untyped lambda param `fun(a) => ...` parses to (a, TyPrim "unknown");

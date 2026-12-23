@@ -1,1 +1,1 @@
-  fun last(p: (Number, (Number, Number))): Number { return snd(snd(p)) }
+  fun last(p: (Number, (Number, Number))): Number { return p.snd.snd }

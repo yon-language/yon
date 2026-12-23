@@ -1,17 +1,17 @@
 place Entry {
   proof fun first_of(a: Number, q: (a = a) ∧ (a = a)): a = a {
-    return fst(q)
+    return q.fst
   }
 
   fun witness(a: Number): Σp : Number, (p = a) ∧ (p = a) {
-    return pair(a, pair(stay a, stay a))
+    return (a, (stay a, stay a))
   }
 
   fun three(a: Number): (a = a) ∧ (a = a) ∧ (a = a) {
-    return pair(pair(stay a, stay a), stay a)
+    return ((stay a, stay a), stay a)
   }
 
   fun main: Number {
-    return fst(witness(42))
+    return witness(42).fst
   }
 }

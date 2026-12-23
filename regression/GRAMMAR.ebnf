@@ -572,10 +572,7 @@ other_atom ::= prefixed_atom_1
              | UNKNOWN
              | REFL
              | CLEAR
-             | PAIR LPAREN expr COMMA expr RPAREN
              | LPAREN expr COMMA expr (COMMA expr)* RPAREN
-             | FST LPAREN expr RPAREN
-             | SND LPAREN expr RPAREN
              | INDUCT LPAREN expr COMMA expr RPAREN
              | IND_PATH LPAREN expr_list RPAREN
              | QUOTE

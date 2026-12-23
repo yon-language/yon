@@ -43,7 +43,6 @@ word	for	control
 word	forces	control
 word	forever	control
 word	from	word
-word	fst	hott
 word	fun	declaration
 word	functor	declaration
 word	geomorph	declaration
@@ -70,7 +69,6 @@ word	not	word
 word	of	word
 word	operation	declaration
 word	otherwise	control
-word	pair	hott
 word	parallel	word
 word	PathP	type
 word	Pi	type
@@ -87,7 +85,6 @@ word	at	hott
 word	return	control
 word	scope	control
 word	Sigma	type
-word	snd	hott
 word	space	declaration
 word	spawn	word
 word	stream	type
