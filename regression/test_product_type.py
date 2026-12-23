@@ -409,3 +409,17 @@ def test_a_fun_read_off_a_pair_is_applied(tmp_path, use):
         raise CompilerFell(out)
     assert r.returncode == 0, out
     assert subprocess.run([str(exe)], timeout=30).returncode == 42
+
+
+@pytest.mark.parametrize("pair,use,words", [
+    ("(inc, 1)", 'r.fst("a")', "expected Number, got Text"),
+    ("(1, inc)", 'r.snd("a")', "expected Number, got Text"),
+    ("(inc, 1)", "r.fst(nobody)", "unknown identifier: nobody"),
+    ("(inc, 1)", "r.fst(1, 2)", "application: head is not a function, got Number"),
+], ids=["first", "second", "unknown name", "one argument too many"])
+def test_a_fun_read_off_a_pair_checks_its_argument(tmp_path, pair, use, words):
+    src = ("place Entry {\n  fun inc(x: Number): Number { return x + 1 }\n"
+           "  fun main: Number {\n    r := " + pair + "\n    return " + use + "\n  }\n}\n")
+    r, _ = _compile(tmp_path, src)
+    out = r.stdout + r.stderr
+    assert r.returncode != 0 and "[E2001]" in out and words in out, out[-600:]

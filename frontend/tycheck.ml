@@ -2933,20 +2933,18 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
 
   | EApp (f, args, loc) ->
       let* f_ty = infer env ctx f in
-      let applies_a_field = (match f with EField _ -> true | _ -> false) in
+      (* each argument is a point of the domain, whatever the head is *)
       let rec apply ft = function
         | [] -> ok ft
         | a :: rest ->
             (match ft with
-             | TyArrow (dom, cod) when applies_a_field ->
+             | TyArrow (dom, cod) ->
                  let* () = check env ctx a dom in apply cod rest
-             | TyPi (v, dom, cod) when applies_a_field ->
+             | TyPi (v, dom, cod) ->
                  (* a dependent function: its value at the argument has the
                     codomain at that argument *)
                  let* () = check env ctx a dom in
                  apply (subst_evar_in_ty v a cod) rest
-             | TyArrow (_, cod) -> apply cod rest
-             | TyPi (_, _, cod) -> apply cod rest
              | TyVar v -> err loc (Printf.sprintf
                  "a value of the abstract type %s admits no operation: inside a \
                   generic function it can only be passed on (its type is known \
