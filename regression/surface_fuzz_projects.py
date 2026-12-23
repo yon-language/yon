@@ -76,7 +76,7 @@ def rand_arrow(rng, pinfo):
         return (f"  reduction R{rng.randint(0,9)} of {rt} {{ on op(v: Number) {{ return v }} }}\n",
                 rt if rt in pinfo else p)
     if kind == "functor":
-        return f"  functor F{rng.randint(0,9)}(x: Number) from W to V {{ return x }}\n", "Entry"
+        return f"  functor F{rng.randint(0,9)}(x: Number): Number from W to V {{ return x }}\n", "Entry"
     if kind == "geomorph":
         return (f"  geomorph G{rng.randint(0,9)} from {p} to {q} "
                 f"{{ pull(a: {q}): {p} {{ t := a  return t }} }}\n"), p

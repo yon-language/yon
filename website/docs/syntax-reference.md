@@ -372,7 +372,8 @@ accepted in silence.
 | `move m unifies A, B { … }` | ✗ | Refused (E1003): a move has one source and one target |
 | `a to b by f` | ✓ | The clause of a move: the field `b` of the target is `f` of the field `a`; `by fun(x) => e` inline lambda allowed |
 | `morph F from W to V { on object(...) { } on morphism op via op2 }` | ✓ | Functor by components; `on object: fun(...) => e` inline form allowed; `on`, `object`, `morphism` stay free as user identifiers |
-| `functor F(x: T) from W to V [law identity] [law composition] { return e }` | ✓ | Functor given by a return expression with declared laws |
+| `functor F(x: A): B from W to V { … }` | ✓ | Functor from W to V: the head of a `fun`, then its two ends; the body is the body of a `fun` |
+| `functor F(x: A) from W to V { … }`, `law identity`, `law composition` | ✗ | Refused (E1003): the head carries its return type, and a law of a functor carries its statement |
 | `nat transform t from F to G { for each X by fnX }` | ✓ | Natural transformation: one component per object |
 | `geomorph g from P to Q { pull(...) { } push(...) { } }` | ✓ | Geometric morphism, the adjoint pair f* ⊣ f∗: [`pull`](/book/keywords#pull) is the inverse image, [`push`](/book/keywords#push) the direct image. No clause states that they are exact: it is proven, not written |
 | `view V of P { … }` | ✗ | Refused (E1003): what is read of a place is a `fun` of that place |

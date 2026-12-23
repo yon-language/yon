@@ -1,0 +1,8 @@
+status: reject_clean
+exit: 1
+code: E1003
+match: on a functor states nothing
+covers: functor_law
+note: |
+  A law on a functor carries its statement: the bare names identity and composition say what a
+  functor already is.

@@ -10,7 +10,7 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
-195 entries: 109 with their proof, 83 with a draft or a
+195 entries: 111 with their proof, 81 with a draft or a
 proof to write, 3 that wait for the form that takes their place.
 
 ## A. Forms that are gone (grammar, E1003)
@@ -488,16 +488,12 @@ error[E2019]: `fst(p)` is not a fun of Yon: the parts of a pair are its fields
 ### NO-035 `functor-head` · E1003 · grammar
 
 - book: book 07-arrows, «One level up: between worlds»
-- draft: `regression/refusals/drafts/functor/dev_functor_head`
+- proof: `regression/canonical_forms/functor/dev_functor_head`
 
 ```
-error[E1003]: a functor takes its argument in `on object`
-  --> w/Topos.yon:3:17
-   |
- 3 | functor Identity(x: Number) from W to V { return x }
-   |                 ^^^^^^^^^^^
-   = why: a functor is given by what it does on objects and on every generator
-   = write: functor Identity from W to V { on object(x: Number): Number { return x } }
+error[E1003]: functor Identity has no return type: a functor has the head of a fun, and its ends after it
+   = why: its action on points is a fun, and a fun carries its return type
+   = write: functor Identity(x: Number): Number from W to V { return x }
 ```
 
 ### NO-036 `morph` · E1003 · grammar
@@ -1025,12 +1021,12 @@ error[E1003]: an operation lives inside a place
 ### NO-147 `functor-law` · E1003 · grammar
 
 - book: book 07-arrows, «One level up: between worlds»
-- proof to write: with the new head of the functor: the law has no form to copy from yet
+- proof: `regression/canonical_forms/functor/dev_functor_law`
 
 ```
-error[E1003]: a functor declares no law
-   = why: that a functor keeps identities and composition is checked by the compiler
-   = write: functor Identity from W to V { on object(x: Number): Number { return x } }
+error[E1003]: `law composition` on a functor states nothing
+   = why: a functor is given on the objects and the generators of its source, and so it keeps identities and composition
+   = write: functor Identity(x: Number): Number from W to V { return x }
 ```
 
 ### NO-149 `el-type` · E1003 · grammar
@@ -2175,10 +2171,10 @@ error[E4001]: a file holds one place: `Coin` belongs in Coin.yon
 error[E4001]: a functor belongs in the Topos.yon of its package
   --> Entry.yon:2:3
    |
- 2 |   functor Identity from W to V { on object(x: Number): Number { return x } }
+ 2 |   functor Identity(x: Number): Number from W to V { return x }
    |   ^^^^^^^
    = why: functors and nat transforms go between worlds, and they live in Topos.yon
-   = write: w/Topos.yon: topos { } and after it functor Identity from W to V { … }
+   = write: w/Topos.yon: topos { } and after it functor Identity(x: Number): Number from W to V { … }
 ```
 
 ### NO-120 `main-number` · E4002 · project

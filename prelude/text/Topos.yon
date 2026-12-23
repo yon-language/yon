@@ -86,6 +86,5 @@ topos where {
  * `split` is absent: it would return `List<Text>`, and `List<T>` is a
  * language generic, not a declared place of the prelude.
  *
- * The laws of a `morph` are parsed and not checked; a `functor` accepts
- * only `law identity` and `law composition`.
+ * The laws of a `morph` are parsed and not checked.
  * ═══════════════════════════════════════════════════════════════════════ */

@@ -179,13 +179,12 @@ op_symbol ::= AS STR_LIT
 
 uses_algebra_clause ::= USES ALGEBRA IDENT
 
-functor_decl ::= FUNCTOR IDENT LPAREN (lambda_param (COMMA lambda_param)*)?
-                 RPAREN FROM IDENT TO IDENT functor_laws LBRACE RETURN expr
-                 RBRACE
+functor_decl ::= FUNCTOR IDENT LPAREN param_list RPAREN return_type_decl FROM
+                 IDENT TO IDENT functor_law* LBRACE stmt_list RBRACE
+               | FUNCTOR IDENT LPAREN param_list RPAREN FROM IDENT TO IDENT
+                 functor_law* LBRACE
 
 functor_law ::= LAW IDENT
-
-functor_laws ::= functor_law*
 
 standalone_op ::= operation_decl
                 | bare_operation

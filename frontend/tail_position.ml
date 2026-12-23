@@ -93,7 +93,6 @@ let top acc (d : S.top_decl) : unit =
       Option.iter (fun_body acc) gm.S.gm_pull;
       Option.iter (fun_body acc) gm.S.gm_push
   | S.TopMorph mp -> Option.iter (fun_body acc) mp.S.mp_on_object
-  | S.TopFunctor ft -> expr acc ft.S.ft_body
   | S.TopTopos tp ->
       List.iter (fun (pr : S.prop_decl) -> Option.iter (expr acc) pr.S.pr_body_opt)
         tp.S.tp_props
@@ -102,7 +101,7 @@ let top acc (d : S.top_decl) : unit =
         | S.FoCell c -> expr acc c.S.cell_src; expr acc c.S.cell_tgt
         | S.FoField _ | S.FoOp _ | S.FoLaw _ -> ()) pd.S.pd_members
   | S.TopWorld _ | S.TopSpace _ | S.TopMove _ | S.TopOperation _
-  | S.TopReductionCompose _ | S.TopNatTransform _ | S.TopImport _
+  | S.TopReductionCompose _ | S.TopNatTransform _ | S.TopFunctor _ | S.TopImport _
   | S.TopImportSym _ | S.TopImportFrom _ -> ()
 
 (* A body ends in a value when its last statement is a `return`, or a

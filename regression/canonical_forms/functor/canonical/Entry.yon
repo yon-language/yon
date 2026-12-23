@@ -1,8 +1,5 @@
 place Entry {
-  functor Identity(x: Number) from W to V
-    law identity
-    law composition
-  {
+  functor Identity(x: Number): Number from W to V {
     return x
   }
   fun main: Number {

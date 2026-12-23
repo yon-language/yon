@@ -272,12 +272,12 @@ a structure-preserving map of the entire accounting context, `eur/Rates.yon`:
 
 <!-- yon-gate: fragment -->
 ```yon
-functor Spot(x: Number) from EurBank to UsdBank { return x * 110 / 100 }
+functor Spot(x: Number): Number from EurBank to UsdBank { return x * 110 / 100 }
 ```
 
-A functor may carry `law identity` and `law composition` for the checker to
-verify, the promise that it maps the identity to the identity and respects
-composition, so the translated books add up the same way the originals do.
+Its head is the head of a `fun`, followed by the two worlds it goes between. A
+functor respects the identity and composition by what it is, so there is no law
+to declare for them.
 
 A **nat transform** relates two functors, one component per object of the source
 world. Two rates give two functors, the spot rate and the forward rate, and the
@@ -304,10 +304,10 @@ place Money { amount Number }
 // usd/Dollar.yon
 place Dollar { amount Number }
 // Spot.yon
-functor Spot(x: Number) from EurBank to UsdBank { return x * 110 / 100 }
+functor Spot(x: Number): Number from EurBank to UsdBank { return x * 110 / 100 }
 -->
 ```yon
-functor Fwd(x: Number) from EurBank to UsdBank { return x * 112 / 100 }
+functor Fwd(x: Number): Number from EurBank to UsdBank { return x * 112 / 100 }
 nat transform Adjust from Spot to Fwd { for each Money by Spot }
 ```
 

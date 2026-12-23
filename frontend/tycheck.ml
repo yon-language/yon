@@ -625,74 +625,6 @@ let asks_annotation (params : (string * ty) list) (r : 'a tc_result) : 'a tc_res
            else Printf.sprintf "%s was read as %s" n t)
            unannotated)) }
 
-(* The laws a functor declares, judged at two levels: by name, `identity` and `composition` are
-   the laws of a functor; by construction, F(x) => body preserves them where the body is the
-   identity or uses x exactly once. *)
-let check_functor_laws (ft : functor_decl) : unit tc_result =
-  let params = List.map (fun (n, _) -> n) ft.ft_params
-  and body = ft.ft_body and laws = ft.ft_laws and loc = ft.ft_loc in
-  let rec check_law_names = function
-    | [] -> ok ()
-    | "identity" :: rest -> check_law_names rest
-    | "composition" :: rest -> check_law_names rest
-    | bad :: _ ->
-        err loc (Printf.sprintf
-          "unknown functor law '%s': the laws of a functor are \
-           'identity' (preserves identities) and 'composition' (preserves o)"
-          bad)
-  in
-  let* () = check_law_names laws in
-  (* Semantic check by construction. Let the input variable be the first
-   * parameter; count how many times it appears in the body. *)
-  let input_var = match params with n :: _ -> Some n | [] -> None in
-  let rec count_var (name : string) (e : expr) : int =
-    match e with
-    | EVar (v, _) -> if v = name then 1 else 0
-    | ELit _ -> 0
-    | ECall (_, args, _) -> List.fold_left (fun a x -> a + count_var name x) 0 args
-    | EBinop (_, l, r, _) -> count_var name l + count_var name r
-    | EParen (inner, _) -> count_var name inner
-    | EField (o, _, _) -> count_var name o
-    | ENot (inner, _) -> count_var name inner
-    | EEscape (inner, _) -> count_var name inner
-    | EIfThenElse (c, t, f, _) -> count_var name c + count_var name t + count_var name f
-    | _ -> 0
-  in
-  let is_identity_body =
-    match input_var, body with
-    | Some n, EVar (v, _) -> v = n   (* (x) => x : identity functor *)
-    | _ -> false
-  in
-  let uses =
-    match input_var with Some n -> count_var n body | None -> 0 in
-  (* Law `composition` (F preserves o): guaranteed by construction only if
-   * the body uses the input linearly (exactly once) or is the identity. If
-   * it duplicates the input (uses > 1, e.g. x + x) or ignores it
-   * (uses = 0), functoriality is not guaranteed, so the law is rejected. *)
-  let* () =
-    if List.mem "composition" laws && not is_identity_body && uses <> 1 then
-      err loc (Printf.sprintf
-        "functor law 'composition' cannot be verified by construction: \
-         the body uses the input variable %d times (it must be exactly 1, \
-         or the identity functor). A body that duplicates or ignores the \
-         input does not preserve composition in general."
-        uses)
-    else ok ()
-  in
-  (* Law `identity` (F(id)=id): guaranteed if the functor is the identity,
-   * or if it maps the input through a single operation (preserving the
-   * identity structure). uses = 1 or identity. *)
-  let* () =
-    if List.mem "identity" laws && not is_identity_body && uses <> 1 then
-      err loc (Printf.sprintf
-        "functor law 'identity' cannot be verified by construction: \
-         the body must be the identity or use the input exactly once \
-         (used %d times)."
-        uses)
-    else ok ()
-  in
-  ok ()
-
 (* Reject a handle nested inside a handle: an inline reduction in the body of a
  * reduction or of a functor. They are static structures, not dynamic values built
  * from other morphisms.
@@ -6966,30 +6898,15 @@ let register_decl (env : Tyenv.env) (td : top_decl) : Tyenv.env =
       ) env_with_obj mp.mp_on_morphism_map
   | TopNatTransform _ -> env
   | TopFunctor ft ->
-      (* A functor is categorically a morph_decl (a map between categories:
-       * source, target, action). We register it in morph_decls with its worlds
-       * as source/target, so a nat_transform `from F to G` finds it and
-       * validates the parallelism. We also register the lifted function
-       * (ft_name) for the body/lowering. *)
+      (* a nat transform `from F to G` finds the ends of F here; its fun is registered beside it *)
+      let name = ft.ft_fun.fn_name in
       let mp : morph_decl = {
-        mp_name = ft.ft_name; mp_on_error = None;
-        mp_source = ft.ft_from_world;
-        mp_target = ft.ft_to_world;
-        mp_on_object = None;
-        mp_on_morphism_map = [];
-        mp_laws = [];
-        mp_loc = ft.ft_loc;
-      } in
-      let env = { env with
-        declared_morphs = ft.ft_name :: env.declared_morphs;
-        morph_decls = (ft.ft_name, mp) :: env.morph_decls } in
-      (* the lifted function: F(params) -> to_world *)
-      let fs : Tyenv.fun_sig = {
-        fs_params = ft.ft_params;
-        fs_return = TyUser ft.ft_to_world;
-        fs_visits = [];
-      } in
-      Tyenv.add_fun env ft.ft_name fs
+        mp_name = name; mp_on_error = None;
+        mp_source = ft.ft_from; mp_target = ft.ft_to;
+        mp_on_object = None; mp_on_morphism_map = []; mp_laws = [];
+        mp_loc = ft.ft_loc } in
+      { env with declared_morphs = name :: env.declared_morphs;
+                 morph_decls = (name, mp) :: env.morph_decls }
 
 (* The named sum's own check (a place with arms). The sum is registered by
    register_decl; constructors are checked
@@ -7109,8 +7026,8 @@ let check_arrow_containment (td : top_decl) : unit tc_result =
   | TopFunctor ft ->
       touch ft.ft_loc
         (Printf.sprintf "functor %s from %s to %s"
-           ft.ft_name ft.ft_from_world ft.ft_to_world)
-        [ft.ft_from_world; ft.ft_to_world]
+           ft.ft_fun.fn_name ft.ft_from ft.ft_to)
+        [ft.ft_from; ft.ft_to]
   | TopGeomMorphism gm ->
       touch gm.gm_loc
         (Printf.sprintf "geomorph %s from %s to %s"
@@ -7158,13 +7075,13 @@ let check_arrow_level (env : Tyenv.env) (td : top_decl) : unit tc_result =
   let only_world n = is_world n && not (is_place n) in
   match td with
   | TopFunctor ft ->
-      let a = ft.ft_from_world and b = ft.ft_to_world in
+      let a = ft.ft_from and b = ft.ft_to in
       if only_place a && only_place b then
         err ft.ft_loc (Printf.sprintf
           "functor %s from %s to %s: %s and %s are PLACES, and a functor \
-           goes between CATEGORIES — an arrow between objects is a `morph`. \
-           (A functor's home is the package file; a morph's is its target place.)"
-          ft.ft_name a b a b)
+           goes between CATEGORIES — an arrow between places is a `fun`. \
+           (A functor's home is the package file; a fun's is a place.)"
+          ft.ft_fun.fn_name a b a b)
       else ok ()
   | TopMorph mp ->
       let a = mp.mp_source and b = mp.mp_target in
@@ -7206,7 +7123,7 @@ let arm_name_clashes (p : program) : type_error list =
             | _ -> None) pd.pd_members
       | TopMorph mp -> sited mp.mp_name mp.mp_loc
       | TopMove mv -> sited mv.mv_name mv.mv_loc
-      | TopFunctor ft -> sited ft.ft_name ft.ft_loc
+      | TopFunctor ft -> sited ft.ft_fun.fn_name ft.ft_loc
       | TopGeomMorphism gm -> sited gm.gm_name gm.gm_loc
       | TopNatTransform nt -> sited nt.nt_name nt.nt_loc
       | TopReduction rd -> sited rd.rd_name rd.rd_loc
@@ -7707,9 +7624,7 @@ let rec check_decl (env : Tyenv.env) (ctx : Reduce.ctx) (td : top_decl) : unit t
                        mp.mp_name n_src m_tgt m_tgt))
       in
       check_via_bindings mp.mp_on_morphism_map
-  | TopFunctor ft ->
-      let* () = forbid_handle_in_body "functor" ft.ft_body ft.ft_loc in
-      check_functor_laws ft
+  | TopFunctor _ -> ok ()   (* its fun is checked as a fun *)
   | TopNatTransform nt ->
       (* Validate each binding
        *   for each X by Y

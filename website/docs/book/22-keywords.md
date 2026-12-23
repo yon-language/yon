@@ -519,8 +519,8 @@ objects = ["Y"]
 backend = "memory"
 // Entry.yon
 place Entry {
-  functor F(x: Number) from W to V { return x }
-  functor G(x: Number) from W to V { return x }
+  functor F(x: Number): Number from W to V { return x }
+  functor G(x: Number): Number from W to V { return x }
   nat transform Eta from F to G {
     for each X by F
   }

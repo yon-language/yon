@@ -342,6 +342,7 @@
 
 /* ─── Start symbol ──────────────────────────────────────────────────── */
 
+%type <unit> functor_law
 %start <Surface_ast.program> program
 
 %%
@@ -1015,29 +1016,31 @@ op_symbol:
 uses_algebra_clause:
   | USES ALGEBRA name = IDENT  { name }
 
-(* A functor is a named declaration; its laws are judged by Tycheck.check_functor_laws. *)
+(* A functor has the head of a fun, then its two ends. *)
 functor_decl:
-  | FUNCTOR name = IDENT LPAREN params = separated_list(COMMA, lambda_param) RPAREN
-    FROM from_w = IDENT TO to_w = IDENT
-    laws = functor_laws
-    LBRACE RETURN body = expr RBRACE
-    { TopFunctor {
-        ft_name = name; ft_on_error = None;
-        ft_from_world = from_w;
-        ft_to_world = to_w;
-        ft_params = List.map (fun (n, t) -> (n, t)) params;
-        ft_body = body;
-        ft_laws = laws;
-        ft_loc = mk_loc $startpos $endpos;
-      } }
+  | FUNCTOR name = IDENT LPAREN params = param_list RPAREN ret = return_type_decl
+    FROM from_t = IDENT TO to_t = IDENT
+    list(functor_law)
+    LBRACE body = stmt_list RBRACE
+    { let loc = mk_loc $startpos $endpos in
+      TopFunctor {
+        ft_fun = { fn_name = name; fn_type_params = []; fn_params = params;
+                   fn_return = Some ret; fn_on_error = None; fn_visits = [];
+                   fn_internal = false; fn_given = false; fn_home = None;
+                   fn_body = body; fn_loc = loc };
+        ft_from = from_t; ft_to = to_t; ft_loc = loc } }
+  | FUNCTOR name = IDENT LPAREN param_list RPAREN FROM from_t = IDENT TO to_t = IDENT
+    list(functor_law) LBRACE
+    { form_gone (Printf.sprintf
+        "functor %s has no return type: a functor has the head of a fun, and its ends after it, functor %s(x: A): B from %s to %s"
+        name name from_t to_t) }
 
-(* The functor laws declared on a functor-lambda. *)
+(* a law with no statement promises what the compiler checks *)
 functor_law:
-  | LAW name = IDENT  { name }
-
-functor_laws:
-  | /* empty */                               { [] }
-  | l = functor_law rest = functor_laws       { l :: rest }
+  | LAW name = IDENT
+    { form_gone (Printf.sprintf
+        "`law %s` on a functor states nothing: a functor is given on the objects and the generators of its source, and so it keeps identities and composition"
+        name) }
 
 standalone_op:
   | operation_decl                        { () }

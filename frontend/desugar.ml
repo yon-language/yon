@@ -3529,23 +3529,7 @@ let rec process_top_decl (res : desugar_result) (td : S.top_decl) : desugar_resu
        * are synthesized in desugar_program with a dynamic signature, as for
        * on_morphism. *)
       { res with nat_transforms = nt :: res.nat_transforms }
-  | S.TopFunctor ft ->
-      (* For lowering, a top-level functor generates a lifted function
-         F(params) -> body. Its categorical identity (the entry in morph_decls)
-         is already registered by the type checker; what remains here is the
-         computational translation, which reuses process_top_decl on an
-         equivalent TopFun. *)
-      let fn : S.fun_decl = {
-        S.fn_name = ft.S.ft_name;
-        S.fn_type_params = [];
-        S.fn_params = List.map (fun (n, t) ->
-          { S.param_name = n; S.param_ty = t }) ft.S.ft_params;
-        S.fn_return = Some (S.TyUser ft.S.ft_to_world);
-        S.fn_on_error = None; fn_visits = []; fn_internal = false; fn_given = false; fn_home = None;
-        S.fn_body = [S.SReturn (ft.S.ft_body, ft.S.ft_loc)];
-        S.fn_loc = ft.S.ft_loc;
-      } in
-      process_top_decl res (S.TopFun fn)
+  | S.TopFunctor _ -> res   (* its fun stands beside it: Functor_funs.lift *)
 
 (* A pre-desugar rewriting that propagates a place's Space to the sections
  * `P ⟨ ... ⟩` built inside.

@@ -1,0 +1,8 @@
+place Entry {
+  functor Identity(x: Number) from W to V {
+    return x
+  }
+  fun main: Number {
+    return 0
+  }
+}

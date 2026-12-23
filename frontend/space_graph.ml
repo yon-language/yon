@@ -91,13 +91,12 @@ let wires_fun (fd : S.fun_decl) : (string * S.location) list =
    wire can live. Exhaustive: a new top_decl constructor forces a decision here. *)
 let wires_topdecl (td : S.top_decl) : (string * S.location) list =
   match td with
-  | S.TopFun fd -> wires_fun fd
+  | S.TopFun fd | S.TopFunctor { S.ft_fun = fd; _ } -> wires_fun fd
   | S.TopReduction rd ->
       List.concat_map (function
           | S.RcOn (_, _, body, _) -> List.concat_map wires_stmt body
           | S.RcLet (_, e, _) -> wires_expr e)
         rd.S.rd_clauses
-  | S.TopFunctor ft -> wires_expr ft.S.ft_body
   | S.TopGeomMorphism gm ->
       (match gm.S.gm_pull with Some fd -> wires_fun fd | None -> [])
       @ (match gm.S.gm_push with Some fd -> wires_fun fd | None -> [])

@@ -99,7 +99,7 @@ let used_function_names (prog : S.program) : string list =
               | S.RcOn (_, _, body, _) -> names_used_in_stmts body
               | S.RcLet (_, e, _) -> names_in_expr e)
             rd.S.rd_clauses
-      | S.TopFunctor ft -> names_in_expr ft.S.ft_body
+      | S.TopFunctor ft -> ft.S.ft_fun.S.fn_name :: names_used_in_stmts ft.S.ft_fun.S.fn_body
       | S.TopNatTransform nt -> List.map snd nt.S.nt_via_bindings
       | _ -> [])
     prog

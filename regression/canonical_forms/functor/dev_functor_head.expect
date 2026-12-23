@@ -1,0 +1,6 @@
+status: reject_clean
+exit: 1
+code: E1003
+match: a functor has the head of a fun, and its ends after it
+note: |
+  The head without its return type is the old form.

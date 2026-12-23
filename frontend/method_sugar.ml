@@ -447,10 +447,6 @@ let qualify_homes (p : S.program) : S.program =
             S.gm_pull = Option.map (rw_fd sibs h) gm.S.gm_pull;
             S.gm_push = Option.map (rw_fd sibs h) gm.S.gm_push })
           (S.TopGeomMorphism gm)
-    | S.TopFunctor ft ->
-        in_house ft.S.ft_loc (fun sibs h ->
-          S.TopFunctor { ft with S.ft_body = rw_expr sibs h ft.S.ft_body })
-          (S.TopFunctor ft)
     | d -> d) p
 
 let qualify_overloads (p : S.program) : S.program =

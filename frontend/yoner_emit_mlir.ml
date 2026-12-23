@@ -590,7 +590,7 @@ let main () =
           (fun n -> Hashtbl.find_opt pw n) prog
     | None -> prog
   in
-  let prog = Prop_quantifiers.expand (Algebra_models.complete prog) in
+  let prog = Prop_quantifiers.expand (Algebra_models.complete (Functor_funs.lift prog)) in
   let prog = Method_sugar.qualify_homes prog in
   (* Lower the Id-proposition sugar (Same / bare clear) before check + desugar. *)
   let prog = Tycheck.elaborate_id_sugar prog in

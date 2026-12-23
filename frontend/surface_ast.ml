@@ -1005,20 +1005,13 @@ type morph_decl = {
   mp_loc : location;
 }
 
-(* A top-level functor as a first-class construct (not sugar over fun). It
- * carries source/target worlds explicitly, so the categorical identity (a map
- * between categories) is not lost and the functor registers in morph_decls as
- * a morph, because categorically it is a morph_decl (same structure: name,
- * source, target, action). This makes it referenceable from a nat_transform
- * `from F to G`. *)
+(* A functor from a topos to another, written with the head of a fun and its two ends. [ft_fun]
+   is its action on the points of an object: in the whole program it is a fun like the others
+   (Functor_funs.lift), and the functor keeps the ends. *)
 type functor_decl = {
-  ft_name : string;
-  ft_on_error : string option;   (* `on error E`: T + E, the arrow stone *)
-  ft_from_world : string;
-  ft_to_world : string;
-  ft_params : (string * ty) list;
-  ft_body : expr;
-  ft_laws : string list;
+  ft_fun : fun_decl;
+  ft_from : string;
+  ft_to : string;
   ft_loc : location;
 }
 

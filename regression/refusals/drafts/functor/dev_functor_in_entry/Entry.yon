@@ -1,5 +1,5 @@
 place Entry {
-  functor Identity from W to V { on object(x: Number): Number { return x } }
+  functor Identity(x: Number): Number from W to V { return x }
   fun main: ExitCode {
     return 0
   }

@@ -565,13 +565,13 @@ let fmt_place ?(close = true) (f : fmt) (pd : place_decl) : unit =
   end
 
 let fmt_functor (f : fmt) (ft : functor_decl) : unit =
+  let fn = ft.ft_fun in
   let params = String.concat ", "
-    (List.map (fun (n, t) -> n ^ ": " ^ fmt_ty t) ft.ft_params) in
-  let laws = String.concat "" (List.map (fun l -> "\n  law " ^ l) ft.ft_laws) in
-  line f (Printf.sprintf "functor %s(%s) from %s to %s%s {"
-            ft.ft_name params ft.ft_from_world ft.ft_to_world laws);
+    (List.map (fun p -> p.param_name ^ ": " ^ fmt_ty p.param_ty) fn.fn_params) in
+  let ret = match fn.fn_return with Some t -> ": " ^ fmt_ty t | None -> "" in
+  line f (Printf.sprintf "functor %s(%s)%s from %s to %s {" fn.fn_name params ret ft.ft_from ft.ft_to);
   f.indent <- f.indent + 1;
-  line f ("return " ^ fmt_expr ft.ft_body);
+  List.iter (fmt_stmt f) fn.fn_body;
   f.indent <- f.indent - 1;
   line f "}"
 
@@ -792,7 +792,7 @@ let top_names (prog : program) : string list =
     | TopFun fn -> Some ("fun:" ^ fn.fn_name)
     | TopPlace pd -> Some ("place:" ^ pd.pd_name)
     | TopWorld wd -> Some ("world:" ^ wd.wd_name)
-    | TopFunctor ft -> Some ("functor:" ^ ft.ft_name)
+    | TopFunctor ft -> Some ("functor:" ^ ft.ft_fun.fn_name)
     | TopNatTransform nt ->
         Some ("nat:" ^ nt.nt_name ^ (if nt.nt_given then ":given" else ""))
     | TopSpace sd -> Some ("space:" ^ sd.sd_name)
