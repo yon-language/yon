@@ -1217,36 +1217,41 @@ let branch_context (env : Tyenv.env) (x : expr) (arm : (string * string list) op
         (y, if Some y = scrutinee then rename t else refine t)) vars in
     ({ env with Tyenv.vars = kept @ refined }, refine)
 
-(* The certificate of a dependent elimination. A higher inductive is the
-   colimit of the diagram of its constructors: an object for each point
-   constructor, an arrow s -> t for each cell between two of them. A match into
-   a family is a cocone over that diagram: a leg for each point (the branch, in
-   its fibre) and, for each cell, a square from the image of one end to the
-   image of the other (the branch of the cell, a path the kernel has checked
-   between the two images, cell_match). The eliminator is the factor of that
-   cocone through the colimit; the certificate is the factor computed and its
-   triangles verified, arrow by arrow (Catt_r_yon.factor_from). A cell whose
-   ends are not points (a cell between cells) is checked by the kernel alone. *)
-let certify_dependent_cone (hname : string) (sig_ : Hit_env.hit_signature)
-    (branches : (string * _ * expr) list) : bool =
+(* The branches of a match are a cocone under the diagram of the place: a leg from each arm to the
+   fibre of the motive, a square over each cell between two arms. The match is the one arrow the
+   cocone corresponds to, so it exists only when the cocone factors through the universal cell of
+   the place, every triangle verified, arrow by arrow (Catt_r_yon.factor_from). A constant motive
+   is the case of a fibre that does not vary: the judgment is one for every match.
+
+   A cell whose ends are not two arms (a cell between paths, a cell between any two points of a
+   truncation) is attached along its own boundary: it has no arrow between objects of the diagram,
+   and it enters as a generator of its own, with the branch as its leg. Whether the branch respects
+   the boundary is judged at the branch, by conversion.
+
+   `_` gives the leg of every arm with no branch, and with [wild_cells] the component of every cell
+   too. *)
+let certify_dependent_cone ~(wild_cells : bool) (hname : string) (sig_ : Hit_env.hit_signature)
+    (branches : string list) : bool =
   let open Catt_r_yon in
   let head e = match e with
     | EVar (n, _) | ECall (n, _, _) -> Some n
     | _ -> None in
-  let points = List.map (fun (p : Hit_env.point_constructor) -> p.pc_name) sig_.Hit_env.hit_points in
-  let cells = List.filter_map (fun (c : Hit_env.path_constructor) ->
+  let arms = List.map (fun (p : Hit_env.point_constructor) -> p.pc_name) sig_.Hit_env.hit_points in
+  let (cells, attached) = List.partition_map (fun (c : Hit_env.path_constructor) ->
       match head c.hpc_left, head c.hpc_right with
-      | Some s, Some t when List.mem s points && List.mem t points -> Some (c.hpc_name, s, t)
-      | _ -> None) sig_.Hit_env.hit_paths in
-  let diagram = List.map (fun p -> (p, CellStar)) points
+      | Some s, Some t when List.mem s arms && List.mem t arms -> Left (c.hpc_name, s, t)
+      | _ -> Right c.hpc_name) sig_.Hit_env.hit_paths in
+  let objects = arms @ attached in
+  let diagram = List.map (fun p -> (p, CellStar)) objects
                 @ List.map (fun (c, s, t) -> (c, CellArr (TmVar s, TmVar t, CellStar))) cells in
   let fibre = TmVar ("__fibre_" ^ hname) in
-  let branch c = TmVar ("__branch_" ^ c) in
-  let has c = List.exists (fun (n, _, _) -> n = c) branches in
+  let wildcard = List.mem "_" branches in
+  let branch c = TmVar ("__branch_" ^ if List.mem c branches then c else "_") in
+  let has c = List.mem c branches || (wildcard && (wild_cells || List.mem c arms)) in
   let cocone = {
     apex = fibre;
     legs = List.filter_map (fun p ->
-        if has p then Some (p, branch p, CellArr (TmVar p, fibre, CellStar)) else None) points;
+        if has p then Some (p, branch p, CellArr (TmVar p, fibre, CellStar)) else None) objects;
     squares = List.filter_map (fun (c, s, t) ->
         if has c then
           Some (c, branch c,
@@ -1256,6 +1261,23 @@ let certify_dependent_cone (hname : string) (sig_ : Hit_env.hit_signature)
   match factor_from (universal_colimit_cell diagram (TmVar hname)) cocone with
   | Some _ -> true
   | None -> false
+
+(* The one judgment on the branches of a match. A cocone that does not factor is refused with the
+   constructors that have no component; [refusal] gives the words of the form that reads them. *)
+let judge_branches ?(wild_cells = true) ?(cells_first = false) (hname : string)
+    (sig_ : Hit_env.hit_signature) (branches : (string * _ * expr) list) (loc : location)
+    (refusal : string -> string) : unit tc_result =
+  let given = List.map (fun (n, _, _) -> n) branches in
+  if certify_dependent_cone ~wild_cells hname sig_ given then ok ()
+  else
+    let absent = Hit_env.missing_constructors sig_ given in
+    let is_cell n = List.exists (fun c -> c.Hit_env.hpc_name = n) sig_.Hit_env.hit_paths in
+    let (cells, arms) = List.partition is_cell absent in
+    let arms = if List.mem "_" given then [] else arms in
+    match (if cells_first then cells @ arms else arms @ cells) with
+    | [] -> err loc "match: the branch cone does not factor through the \
+                     inductive's universal cell (malformed dependent cocone)"
+    | names -> err loc (refusal (String.concat ", " names))
 
 (* The mobility of a closure over a cell (Harper ch. 31, 34, 41; Turbak
    ch. 16, 18). A local reassigned with `=`, and a cell declared `mut`,
@@ -3078,12 +3100,6 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                   | TyUniverse _ -> true
                   | _ -> false in
                 let handled = List.map (fun (name, _, _) -> name) branches in
-                (* `_` is a catch-all: it discharges every not-listed constructor,
-                   so a match with a wildcard is always exhaustive. *)
-                let has_wildcard = List.mem "_" handled in
-                let missing =
-                  if has_wildcard then []
-                  else Hit_env.missing_constructors sig_ handled in
                 let rec duplicate = function
                   | [] -> None
                   | n :: ns -> if List.mem n ns then Some n else duplicate ns
@@ -3095,14 +3111,8 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                         "hit_elim: duplicate branch for constructor %s" name)
                   | None -> ok ()
                 in
-                let* () =
-                  match missing with
-                  | [] -> ok ()
-                  | names ->
-                      err loc (Printf.sprintf
-                        "hit_elim: missing branch(es): %s"
-                        (String.concat ", " names))
-                in
+                let* () = judge_branches hname sig_ branches loc
+                    (Printf.sprintf "hit_elim: missing branch(es): %s") in
                 let concrete_param_types ctor params =
                   match x with
                   | EHITConstr (scrut_ctor, args, _) when scrut_ctor = ctor
@@ -4328,15 +4338,8 @@ and place_arm_match env ctx branches x loc (expected : ty option) : ty tc_result
   match hit_signature_of env x_ty with
   | None -> err loc "match: the scrutinee is not a coproduct"
   | Some (hname, sig_) ->
-      let handled = List.map (fun (n, _, _) -> n) branches in
-      let missing =
-        if List.mem "_" handled then []
-        else Hit_env.missing_constructors sig_ handled in
-      let* () =
-        match missing with
-        | [] -> ok ()
-        | ns -> err loc (Printf.sprintf
-            "match: missing branch(es) for %s" (String.concat ", " ns)) in
+      let* () = judge_branches hname sig_ branches loc
+          (Printf.sprintf "match: missing branch(es) for %s") in
       let branch_env ctor pat =
         match place_arm_fields env ctor, pat with
         | Some fs, PatFields bound ->
@@ -4557,17 +4560,8 @@ and cell_match env ctx branches x loc (expected : ty option) : ty tc_result =
   let* x_ty = infer env ctx x in
   record_match_coproduct env loc x_ty;
   let (hname, sig_) = Option.get (hit_signature_of env x_ty) in
-  let handled = List.map (fun (n, _, _) -> n) branches in
-  let missing =
-    let cells = List.map (fun c -> c.Hit_env.hpc_name) sig_.Hit_env.hit_paths in
-    List.filter (fun c -> not (List.mem c handled)) cells
-    @ (if List.mem "_" handled then []
-       else List.filter (fun a -> not (List.mem a handled))
-           (List.map (fun p -> p.Hit_env.pc_name) sig_.Hit_env.hit_points)) in
-  let* () =
-    match missing with
-    | [] -> ok ()
-    | ns -> err loc (Printf.sprintf "match: missing branch(es) for %s" (String.concat ", " ns)) in
+  let* () = judge_branches ~wild_cells:false ~cells_first:true hname sig_ branches loc
+      (Printf.sprintf "match: missing branch(es) for %s") in
   let targs = match x_ty with TyApp (_, ts) -> ts | _ -> [] in
   let ps = sig_.Hit_env.hit_type_params in
   let inst t =
@@ -5107,15 +5101,8 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
        | Some (_, sig_) when sig_.Hit_env.hit_paths <> [] ->
            fallback env e expected
        | Some (hname, sig_) ->
-           let handled = List.map (fun (n, _, _) -> n) branches in
-           let missing =
-             if List.mem "_" handled then []
-             else Hit_env.missing_constructors sig_ handled in
-           let* () =
-             match missing with
-             | [] -> ok ()
-             | ns -> err loc (Printf.sprintf
-                 "match: missing branch(es) for %s" (String.concat ", " ns)) in
+           let* () = judge_branches hname sig_ branches loc
+               (Printf.sprintf "match: missing branch(es) for %s") in
            List.fold_left (fun acc (ctor, pat, body) ->
              let* () = acc in
              if ctor = "_" then check env ctx body expected
@@ -5165,7 +5152,7 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
          which then reduces (e.g. bit2b(b2bit(tt)) -> tt) so the branch proof
          type-checks. This is the induction principle — the unique dependent
          section given by the inductive's initial-algebra universal property,
-         certified below by factoring the branch cone. Fires ONLY when the
+         certified by factoring the branch cone. Fires ONLY when the
          expected type mentions the scrutinee; otherwise the constant-motive path
          (the `__match` infer arm) applies unchanged. The motive is compile-time
          only: desugar/emit/runtime stay byte-identical (match still lowers to the
@@ -5180,18 +5167,10 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
       (match hit_signature_of env x_ty with
        | None -> fallback env e expected
        | Some (hname, sig_) ->
-           let handled = List.map (fun (n, _, _) -> n) branches in
-           let missing =
-             if List.mem "_" handled then []
-             else Hit_env.missing_constructors sig_ handled in
-           let* () =
-             match missing with
-             | [] -> ok ()
-             | ns ->
-                 err loc (Printf.sprintf
-                   "match: a result type that varies with the scrutinee needs a \
-                    branch for every constructor; missing %s"
-                   (String.concat ", " ns)) in
+           let* () = judge_branches hname sig_ branches loc
+               (Printf.sprintf
+                  "match: a result type that varies with the scrutinee needs a \
+                   branch for every constructor; missing %s") in
            let rec go_branches = function
              | [] -> ok ()
              | ("_", _, _) :: _ ->
@@ -5239,11 +5218,7 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
                         let* () = check branch_env ctx body refined in
                         go_branches rest)
            in
-           let* () = go_branches branches in
-           if certify_dependent_cone hname sig_ branches then ok ()
-           else
-             err loc "match: the branch cone does not factor through the \
-                      inductive's universal cell (malformed dependent cocone)")
+           go_branches branches)
   | _ -> fallback env e expected
 
 (* ─── Call checking ────────────────────────────────────────────────── *)

@@ -1,0 +1,4 @@
+place Entry {
+  fun f(s: S2): Number { return match s { base => 1 } }
+  fun main: Number { return f(base) }
+}

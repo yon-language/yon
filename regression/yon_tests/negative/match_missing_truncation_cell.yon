@@ -1,0 +1,4 @@
+place Entry {
+  fun f(s: PropTrunc<Number>): Number { return match s { incl as x => 1 } }
+  fun main: Number { return f(1 ↪ incl) }
+}

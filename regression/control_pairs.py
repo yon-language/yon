@@ -162,6 +162,10 @@ PAIRS = {
     "Core_check.check_strict": Pair("", "", site="frontend/core_check.ml::check_strict",
         yes=["ml:frontend/test_core_check.ml::(b) certify_term CERTIFIES a well-typed pure-dependent body"],
         no=["ml:frontend/test_core_check.ml::(c') check_strict is false on the ill-typed body"]),
+    "Tycheck.certify_dependent_cone": Pair("E2001", "match: missing branch(es) for A",
+        site="frontend/tycheck.ml::certify_dependent_cone",
+        yes=["canon:regression/canonical_forms/variant/canonical.expect"],
+        no=["fixture:" + NEG + "match_missing_branch.yon"]),
     "Ty_subst.occur_check": Pair("", "(infinite type)", site="frontend/ty_subst.ml",
         yes=["ml:frontend/test_ty_subst.ml::unify alpha0 with list of alpha1 -> unified"],
         no=["ml:frontend/test_ty_subst.ml::unify alpha0 with list of alpha0 -> refused with the words of the occur check"]),
@@ -184,8 +188,6 @@ UNCOVERED = {
     "E4003": "no constructor site",
     # the certifiers found by name: none refuses with a code of its own
     "Core_wf.certify_program": "advisory: the gate YON_CORE_WF reports counts, not a refusal with a code",
-    "Tycheck.certify_dependent_cone": ("the certificate is computed, but where the checker reaches it every "
-                                       "constructor has its branch: a missing one is refused before, E2001"),
     "Tycheck.cell_match": "a rule of the checker without a refusal of its own code",
     # the verifiers of the MLIR passes
     "mlir:algebra-verifier": "no test of the pair names its refusal",
