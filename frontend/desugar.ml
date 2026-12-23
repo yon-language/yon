@@ -342,7 +342,7 @@ let lift_capturing_lambda (prefix : string)
   let captured =
     uniq_strs (List.filter (fun v -> List.mem v !current_locals_ref) free_in_body) in
   let cap_params =
-    List.map (fun c -> { S.param_name = c; S.param_ty = S.TyPrim "unknown" }) captured in
+    List.map (fun c -> { S.param_name = c; S.param_ty = S.slot_ty }) captured in
   let synth_fd : S.fun_decl = {
     S.fn_name = synth_name;
     S.fn_type_params = [];
@@ -1346,7 +1346,7 @@ and desugar_expr (e0 : S.expr) : C.term =
           else match List.rev args with
             | S.EVar (n, vloc) :: rest_rev ->
                 let ps = List.init arity
-                    (fun i -> (Printf.sprintf "__sf%d" i, S.TyPrim "unknown")) in
+                    (fun i -> (Printf.sprintf "__sf%d" i, S.slot_ty)) in
                 let call_args = List.map (fun (pn, _) -> S.EVar (pn, vloc)) ps in
                 List.rev (S.ELam (ps, S.ECall (n, call_args, vloc), vloc) :: rest_rev)
             | _ -> args
@@ -2076,10 +2076,9 @@ and desugar_stmts_with_locals (locals : string list) (stmts : S.stmt list) : C.t
       let captured =
         uniq_strs (List.filter (fun v -> List.mem v locals) free_in_body)
       in
-      (* Captured params: type TyPrim "unknown" (HM-light), tycheck
-       * li raffina osservando i call-site. *)
+      (* a captured name rides a slot of the closure *)
       let cap_params = List.map (fun c ->
-        { S.param_name = c; S.param_ty = S.TyPrim "unknown" }
+        { S.param_name = c; S.param_ty = S.slot_ty }
       ) captured in
       let synth_fd : S.fun_decl = {
         S.fn_name = synth_name;
@@ -3076,8 +3075,10 @@ let () =
     | None -> failwith "internal: the arm of a coproduct of a bind is not registered")
 
 let desugar_fun_decl (fn : S.fun_decl) : string * C.term =
+  (* the parameter of a lambda that writes no type for it rides the slot of a closure *)
+  let carried = function S.TyPrim "unknown" -> S.slot_ty | t -> t in
   let params = List.map
-    (fun p -> (p.S.param_name, desugar_ty p.S.param_ty))
+    (fun p -> (p.S.param_name, desugar_ty (carried p.S.param_ty)))
     fn.S.fn_params in
   (* The function's parameters must be in the initial `locals`, otherwise
      lifted lambdas in the body would not capture them. Without this, a

@@ -87,7 +87,9 @@ exception NoCarrier of C.ty
    widths. *)
 let prim_carrier (name : string) : t option =
   match name with
-  | "number" | "money" | "f64" | "unknown" -> Some (Scalar W_f64)
+  | "number" | "money" | "f64" -> Some (Scalar W_f64)
+  (* a word of a closure, whatever the type of the value it carries *)
+  | "__slot" -> Some (Scalar W_f64)
   | "text" -> Some (Handle "Text")
   | "boolean" | "i1" -> Some (Scalar W_i1)
   (* the one value of 1 rides the uniform slot every value has at a call *)

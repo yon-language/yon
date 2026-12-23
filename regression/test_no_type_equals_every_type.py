@@ -95,3 +95,13 @@ def test_a_result_nobody_writes_is_that_of_the_body(tmp_path):
 ], ids=["a Text", "a list of Text"])
 def test_a_result_nobody_writes_is_no_other(tmp_path, result, use, words):
     _refused(tmp_path, f"  fun mk {{ return {result} }}\n  fun main: Number {{\n    {use}\n  }}\n", words)
+
+
+@pytest.mark.parametrize("lam,arg", [
+    ("fun(x) => { y := x + 1 return y }", "41"),
+    ("fun(b) => { y := if b then 42 else 1 return y }", "true"),
+    ("fun(l) => { y := List.length(l) + 41 return y }", "(1, Nil) ↪ Cons"),
+    ("fun(t) => { y := Text.length(t) + 40 return y }", '"ab"'),
+], ids=["a Number", "a Boolean", "a List", "a Text"])
+def test_a_parameter_nobody_writes_rides_the_slot_of_the_closure(tmp_path, lam, arg):
+    assert _runs(tmp_path, f"  fun main: Number {{\n    k := {lam}\n    return k({arg})\n  }}\n") == 42

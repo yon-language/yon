@@ -1210,6 +1210,10 @@ let free_vars_expr (e0 : expr) : string list =
   in
   go [] e0
 
+(* The slot of a closure: one word, where a captured value travels whatever its type. It is a
+   carrier and no type of the language: no program writes it, and no value is checked against it. *)
+let slot_ty : ty = TyPrim "__slot"
+
 (* Is a name read here one that a binder around it binds? *)
 let bound_here (bound : string list) (n : string) : bool =
   List.mem n bound

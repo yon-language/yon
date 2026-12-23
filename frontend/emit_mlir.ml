@@ -766,13 +766,13 @@ let lookup_field_ty (e : emitter) (place_name : string) (fname : string)
    signature `fun f(x: A): T2` with T2 a topos is handled by the type checker
    and morphism resolution. *)
 let is_type_var (e : emitter) (name : string) : bool =
-  (* "unknown" is the wildcard type that synthesized lifted lambdas give to
+  (* "__slot" is the carrier that synthesized lifted lambdas give to
      captured parameters (see fresh_synth in desugar.ml). It must count as
      concrete (default f64), not a type variable: otherwise a lifted lambda
      with captures would be marked polymorphic and never emitted as a
      func.func, breaking the Sequence.fold pattern where the lambda captures a
      Space handle or other variables. *)
-  name <> "unknown"
+  name <> "__slot"
   && not (is_prim_name name)
   && not (List.mem_assoc name e.places_table)
   && not (List.mem_assoc name e.toposes_index)
@@ -4666,7 +4666,7 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
              | Some (carrier, _)
                when pair_carriers param_ty = None
                     && (match declared with
-                        | C.TyPlace n -> n <> "unknown" && not (List.mem n fs.fn_type_params)
+                        | C.TyPlace n -> n <> "__slot" && not (List.mem n fs.fn_type_params)
                         | _ -> true) ->
                  let first = fresh_ssa e in
                  emit_line e (Printf.sprintf "%s = llvm.extractvalue %s[0] : %s" first ssa ty);
