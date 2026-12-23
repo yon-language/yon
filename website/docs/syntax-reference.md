@@ -139,7 +139,7 @@ functions, a function has one type.
 | `concat_all<Additive>(xs)` | ✓ | **A call that names the model** of a parameter that uses a signature, with no space before `<`. A place with one structure needs no name: `concat_all(xs)`. Two structures and no name are refused as ambiguous (E2001) |
 | `Additive.op(a, b)` | ✓ | The operation of an instance on values of a place that is a model of it; `Multiplicative.op(a, b)` is the other structure of the same values |
 | `place P<A, f : A -> A> { … }`, `(A, B) -> C` | ✓ | A parameter that stands for a term, read in the laws; its argument is the name of a fun, and that name is its identity |
-| `a ↦ f`, `(a, b) ↦ f` | ✓ | Application: a tuple spreads into the arguments. The call `f(a, b)` stays |
+| `f(a, b)`, `e.f(x)` | ✓ | Application: a fun, a quantified cell and a field that holds a fun are applied by writing their arguments |
 | `if c then a else b` | ✓ | Conditional expression |
 | `fun(x: T, y) => e` | ✓ | Inline lambda. An unannotated parameter has one type, from the expected type of the lambda and from its uses; left open, or given two incompatible types, it must be annotated |
 | `fun(s: P) => Q ⟨...⟩` | ✓ | An arrow between two places, without a name |
@@ -154,7 +154,7 @@ functions, a function has one type.
 | [`walk i => e`](/book/keywords#walk) | ✓ | Path abstraction over a dimension `i`; the face system for the compositions is written `i = I0 => walk j => e` / `i = I1 => walk j => e` |
 | `f <=> g`, `f <=> g by eta, eps` | ✓ | **An equivalence** between the types of `f`, a two-way bridge: `f` forth, `g` back. Without `by` its two laws, `g(f(a)) = a` and `f(g(b)) = b`, close by computation; with `by` they are two funs of proof, `eta` and `eps`, checked against those statements. `undo(e)` is the equivalence read the other way |
 | `x ↦ e` (e an equivalence) | ✓ | **The transport**: the application of the equivalence to `x`. The type of `x` says the way: from the source of `e` forth, from its target back; on an equivalence `A ≃ A` it runs forth, and back is `x ↦ u` with `u := undo(e)` |
-| `transport(e, x)`, `comp(e)[faces]` | ✓ | **Univalence**: where a path between types is asked, an equivalence is that path, `A = B`. `ua(e)`, `equiv(f, g, eta, eps)` and `carry x along e` are primitives of the kernel and are not written (E1001, with the form to write) |
+| `comp(e)[faces]` | ✓ | **Univalence**: where a path between types is asked, an equivalence is that path, `A = B`. `ua(e)`, `equiv(f, g, eta, eps)` and `carry x along e` are primitives of the kernel and are not written (E1001, with the form to write) |
 | [`hit`](/book/keywords#hit), [`hit_elim`](/book/keywords#hit_elim) | ✗ | Forms of the **kernel**, refused on the surface: a nullary arm is its name, an injection `x ↪ Arm`, the eliminator `match` |
 | [`comp(line)[faces]`](/book/keywords#comp) / [`hcomp T[faces]`](/book/keywords#hcomp) | ✓ | Kan composition along a line / homogeneous composition; reduced by the kernel (`regression/yon_tests/prove`) |
 | [`quote(c, a)`](/book/keywords#quote) / [`el_match(target, ret, body)`](/book/keywords#el_match) | ✗ | Forms of the **kernel**, refused on the surface: a value has the type its code names, and the eliminator is `match` |
@@ -175,7 +175,7 @@ kind-checked: both sides of the same kind, or a reduction post-composed with a
 | `& \| ^ ~` | ✓ | **Bitwise on numbers** |
 | `∧ ∨ → ¬` | ✓ | Heyting (scalar Ω): and, or, implication, negation |
 | `&? \|? ^? ~?` | ✓ | Heyting **trit-wise** on [`heyting`](/book/keywords#heyting) (Unknown-mask propagation) |
-| `:` `.` `->` `↦` | ✓ | Annotation, access, function type, pipe |
+| `:` `.` `->` `↦` | ✓ | Annotation, access, function type, transport |
 
 Precedence, loosest first. Each Heyting operator shares the level of its
 classical twin:
@@ -201,7 +201,7 @@ classical twin:
 | 17 | `at` | left |
 
 So `a && b == c` groups as `a && (b == c)`, `x & y + 1` as `x & (y + 1)`,
-`x + 1 ↦ f` as `(x + 1) ↦ f`, and `1 + p at i` as `1 + (p at i)`.
+`x + 1 ↦ e` as `(x + 1) ↦ e`, and `1 + p at i` as `1 + (p at i)`.
 
 **The three readings of `=>`.** The arrow `=>` is read by what stands before it,
 never by its operands, so the reading is never ambiguous:
@@ -315,7 +315,7 @@ A `place` then takes its world by inference from the project's toml, not from an
 | `place Group { this < Monoid ... }` | ✓ | **A signature above**: a place `this <` an algebra is an algebra, and the models of the heir are a subobject of the models of `Monoid`. The heir reads its operations and its laws. A law of a signature that follows from the laws stated before it is proved there, once, and no model is asked for it; one that does not follow is an axiom, certified on each model |
 | `fun f<T uses Monoid>(xs: List<T>): T` | ✓ | **A parameter that uses a signature**: its instance is a model, an algebra below the signature or a place that `uses algebra` one, and `T.op` and `T.unit` are the model's arrows. `T.commutative` answers whether the model's algebra states that law. A place that is no model is refused (E2001) |
 | `law associative ∀a : A ∀b : A ∀c : A, (a + b) + c = a + (b + c)` | ✓ | A law stated over the carrier: each quantifier carries its type, here the carrier; the comma closes the quantifiers, and the statement reaches the end of the line, with parentheses only to group |
-| `place Cerchio { this > punto  law giro punto = punto }` | ✓ | **A cell**: a law in the body of a place with `this >` is constitutive. The arms are the 0-cells, each law a cell, of the order its ends say; source and target have one type. A cell is an arrow with a name in the house: `x ↦ meridiano` is a path, `(x ↦ meridiano) at i` a point on it |
+| `place Cerchio { this > punto  law giro punto = punto }` | ✓ | **A cell**: a law in the body of a place with `this >` is constitutive. The arms are the 0-cells, each law a cell, of the order its ends say; source and target have one type. A cell is an arrow with a name in the house: `meridiano(x)` is a path, `meridiano(x) at i` a point on it |
 | `match s { punto => 42, giro => walk i => 42 }` | ✓ | The eliminator wants a branch for each cell: a path between what it gives at the two ends, decided by the kernel's conversion. `meridiano as a => walk i => ..`, `quot as (a, b, r) => ..` bind the quantifiers and the premise |
 | `law nothing unit + unit = unit` | ✓ | A law with no quantifier: the statement follows its name, to the end of the line |
 | `law retract ∀x : V, value_of(word_of(x)) = x is given` | ✓ | **An axiom**: a law of a place that is not an algebra, about faces the certification cannot read (given ones); it is declared, never certified, and its variables range over every type. A law of an algebra is certified on each model and cannot be given |

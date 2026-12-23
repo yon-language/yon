@@ -4,7 +4,7 @@ place Plus is algebra {
 }
 place Box { this > Full Number :U Empty }
 place Entry {
-  fun i(x: Number): Number { return x }
+  fun across(e: Number = Number): Number { return 1 ↦ e }
   fun mk: Box { return 1 ↪ Full }
-  fun main: Number { return 1 ↦ i }
+  fun main: Number { return 0 }
 }

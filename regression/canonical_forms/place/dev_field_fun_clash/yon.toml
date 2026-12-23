@@ -1,0 +1,9 @@
+[package]
+name = "dev_field_fun_clash"
+
+[world.W]
+objects = ["X"]
+spaces  = ["w"]
+
+[runtime]
+backend = "memory"

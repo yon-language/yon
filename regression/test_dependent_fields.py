@@ -41,7 +41,7 @@ def _exit(tmp_path, iso, top, body):
 
 _USE = ("  e := Iso ⟨ forth succ left pred left_law eta ⟩\n"
         "  f := e.forth\n"
-        "  return if (41 ↦ f) == 42 then 42 else 1")
+        "  return if f(41) == 42 then 42 else 1")
 
 
 @SUCC_PRED_ON_INT64
@@ -87,20 +87,20 @@ _ROUND = (program("test_dependent_fields/module_4.yon"))
 
 @SUCC_PRED_ON_INT64
 def test_a_proof_read_off_a_field_proves_the_statement_of_that_field(tmp_path):
-    # x ↦ e.left_law has type (x ↦ e.forth ↦ e.left) = x: the field's type
+    # e.left_law(x) has type e.left(e.forth(x)) = x: the field's type
     # with its earlier fields read off e, at the argument x; in the code the
     # same arrow applies a field read off a point
     body = ("  e := Iso ⟨ forth succ left pred left_law eta ⟩\n"
-            "  return if (41 ↦ e.forth ↦ e.left) == 41 then 42 else 1")
+            "  return if e.left(e.forth(41)) == 41 then 42 else 1")
     assert _exit(tmp_path, _ISO, _INT + _ROUND, body) == 42
 
 
 def test_a_proof_read_off_a_field_proves_no_other_statement(tmp_path):
-    other = _ROUND.replace("(x ↦ e.forth ↦ e.left) = x", "(x ↦ e.forth) = x")
+    other = _ROUND.replace("e.left(e.forth(x)) = x", "e.forth(x) = x")
     rc, out, _ = _build(tmp_path, _ISO, _INT + other, "  return 42")
     assert rc != 0 and "E2001" in out, out
-    assert ("type mismatch: expected Id_Int64((x ↦ e.forth), x), "
-            "got Id_Int64((x ↦ e.forth ↦ e.left), x)") in out, out
+    assert ("type mismatch: expected Id_Int64(e.forth(x), x), "
+            "got Id_Int64(e.left(e.forth(x)), x)") in out, out
 
 
 def test_the_fields_before_are_read_all_at_once(tmp_path):
@@ -120,7 +120,7 @@ def test_the_fields_before_are_read_all_at_once(tmp_path):
 def test_a_point_named_like_a_field_reads_its_own_fields(tmp_path):
     top = _INT + _ROUND.replace("e: Iso", "left: Iso").replace("e.", "left.")
     body = ("  e := Iso ⟨ forth succ left pred left_law eta ⟩\n"
-            "  return if (41 ↦ e.forth ↦ e.left) == 41 then 42 else 1")
+            "  return if e.left(e.forth(41)) == 41 then 42 else 1")
     assert _exit(tmp_path, _ISO, top, body) == 42
 
 
@@ -145,6 +145,6 @@ def test_the_formatter_writes_a_field_applied_with_the_arrow(tmp_path):
     r = subprocess.run([str(ROOT / "toolchain" / "yon-fmt"), str(src)],
                        capture_output=True, text=True, timeout=60)
     assert r.returncode == 0, r.stdout + r.stderr
-    assert "fun round(e: Iso, x: Int64): (x ↦ e.forth ↦ e.left) = x {" in r.stdout, r.stdout
-    assert "return x ↦ e.left_law" in r.stdout, r.stdout
-    assert "return 41 ↦ e.forth ↦ e.left" in r.stdout, r.stdout
+    assert "fun round(e: Iso, x: Int64): e.left(e.forth(x)) = x {" in r.stdout, r.stdout
+    assert "return e.left_law(x)" in r.stdout, r.stdout
+    assert "return e.left(e.forth(41))" in r.stdout, r.stdout

@@ -147,8 +147,8 @@ def test_the_statement_compiles_on_the_peak_of_the_kernel(tmp_path):
         "place Proofs {\n",
         "place Proofs {\n"
         "  proof fun peak_of_statement(d1: Step, d2: Step, p: Peak, "
-        "q: (p ↦ Peak.left = d1) ∧ (p ↦ Peak.right = d2)): "
-        "Σr : Peak, (r ↦ Peak.left = d1) ∧ (r ↦ Peak.right = d2) {\n"
+        "q: (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)): "
+        "Σr : Peak, (Peak.left(r) = d1) ∧ (Peak.right(r) = d2) {\n"
         "    return pair(p, q)\n  }\n", 1))
     r = subprocess.run([str(YONC), str(proj), "-o", str(tmp_path / "exe")],
                        capture_output=True, text=True, timeout=300)

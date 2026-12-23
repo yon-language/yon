@@ -1,5 +1,5 @@
 /* Step — one step of reduction, as a family in fibred form: a place and its projections src and
- * tgt to the terms. A step from t to u is a d with d ↦ src = t and d ↦ tgt = u. */
+ * tgt to the terms. A step from t to u is a d with src(d) = t and tgt(d) = u. */
 place Step {
   this > ifTrue Term Term :U ifFalse Term Term :U ifSame Term Term
       :U inC Step Term Term :U inU Term Step Term :U inV Term Term Step

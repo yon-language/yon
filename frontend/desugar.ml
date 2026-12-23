@@ -375,7 +375,7 @@ let path_not_known () =
   raise (Path_not_known
     "transport along a path whose line of types is not known at compile time \
      (for example a path received as a parameter). Transport along the path \
-     where it is built — x \xe2\x86\xa6 e with e := f <=> g, or transport(e, x) — or \
+     where it is built — x \xe2\x86\xa6 e with e := f <=> g — or \
      pass the equivalence's function instead.")
 
 (* the funs declared `is given`, and the phantom-typed calls being lowered *)
@@ -1014,7 +1014,7 @@ and desugar_expr (e0 : S.expr) : C.term =
       C.Var (Hashtbl.find Surface_ast.fusion_places x)
   | S.EVar (x, _) -> C.Var x
   | S.EApp ((S.EField _ as f), args, _) ->
-      (* x ↦ e.f: the field read off the point is a local, applied as one *)
+      (* e.f(x): the field read off the point is a local, applied as one *)
       incr sum_scrut_counter;
       let v = Printf.sprintf "__applied_field_%d" !sum_scrut_counter in
       C.App (C.Lam (v, C.TyPlace "unit", curry_apply (C.Var v) (List.map desugar_expr args)),
@@ -3738,6 +3738,19 @@ let read_equivalences (p : S.program) : S.program =
      && Hashtbl.length Surface_ast.univalence_sites = 0 then p else
   let rec read (e : S.expr) : S.expr option =
     match e with
+    (* a transport written with its bridge, that the types read back: along the inverse *)
+    | S.ECall ("transport", [p; x], l)
+      when Hashtbl.find_opt Surface_ast.transport_sites (site5 l) = Some false ->
+        let lp = S.location_of_expr p in
+        let equivalence = Hashtbl.mem Surface_ast.univalence_sites (site5 lp) in
+        let p' =
+          if equivalence then begin
+            Hashtbl.remove Surface_ast.univalence_sites (site5 lp);
+            let q = Method_sugar.map_expr read p in
+            Hashtbl.replace Surface_ast.univalence_sites (site5 lp) ();
+            S.ECall ("ua", [S.ECall ("__undo", [q], lp)], lp)
+          end else S.EPathBack (Method_sugar.map_expr read p, lp) in
+        Some (S.ECall ("transport", [p'; Method_sugar.map_expr read x], l))
     | S.ECall (n, [x], l) when Hashtbl.mem Surface_ast.transport_sites (site5 l) ->
         let along = S.EVar (n, l) in
         let along = if Hashtbl.find Surface_ast.transport_sites (site5 l) then along

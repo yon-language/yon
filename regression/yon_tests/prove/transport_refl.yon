@@ -1,6 +1,6 @@
 place Entry {
   fun main: Number {
-    x := transport(stay Number, 5)
+    x := 5 ↦ stay Number
     return x - 5
   }
 }

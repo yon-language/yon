@@ -10,7 +10,7 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
-194 entries: 103 with their proof, 88 with a draft or a
+194 entries: 106 with their proof, 85 with a draft or a
 proof to write, 3 that wait for the form that takes their place.
 
 ## A. Forms that are gone (grammar, E1003)
@@ -1244,19 +1244,19 @@ error[E1001]: Full as x
    = write: Full as p => p
 ```
 
-### NO-173 `arrow-into-call` · E1001 · grammar
+### NO-173 `arrow-into-call` · E2019 · checker
 
 - book: PROPOSAL: no page of the book says it (expression)
 - proof: `regression/canonical_forms/expression/dev_arrow_into_call`
 
 ```
-error[E1001]: write (a, y) ↦ add
+error[E2019]: `add` is a fun, and it is applied by writing its arguments, add(40, 2)
   --> Entry.yon:3:34
    |
  3 |   fun main: Number { return 40 ↦ add(2) }
    |                                  ^^^^^^
-   = why: the right of an arrow is a name; the arguments are the tuple on its left
-   = write: (40, 2) ↦ add
+   = why: the arrow carries a value along a bridge; a fun is called with all its arguments
+   = write: add(40, 2)
 ```
 
 ### NO-180 `quote-carrier` · E1003 · grammar
@@ -1748,7 +1748,7 @@ error[E2019]: the inverse of a path is written `back p`
 ### NO-091 `transport` · E2019 · checker
 
 - book: book 09-hott-types, «Paths as journeys»
-- draft: `regression/refusals/drafts/hott/dev_transport`
+- proof: `regression/canonical_forms/hott/dev_transport`
 
 ```
 error[E2019]: `transport` is not a fun of Yon
@@ -1808,7 +1808,7 @@ error[E2019]: `to_bool_dec` is not a fun of Yon
 ### NO-096 `apply-as-transport` · E2019 · checker
 
 - book: book 07-arrows, «`fun`: a plain computation»
-- draft: `regression/refusals/drafts/expression/dev_apply_as_transport`
+- proof: `regression/canonical_forms/expression/dev_apply_as_transport`
 
 ```
 error[E2019]: `↦` carries a value along a bridge: `add` is a fun
@@ -2445,11 +2445,11 @@ error[E2019]: `number` is not a layout
 ### NO-137 `field-fun-clash` · E2005 · checker
 
 - book: book 06-worlds-and-places, «A place is its structure»
-- draft: `regression/refusals/drafts/place/dev_field_fun_clash`
+- proof: `regression/canonical_forms/place/dev_field_fun_clash`
 
 ```
 error[E2005]: `value` is a field of Vote and a fun of Vote
-  --> Vote.yon:2:7
+  --> w/Vote.yon:2:7
    |
  2 |   fun value(v: Vote): Number { return 0 }
    |       ^^^^^^
@@ -2627,13 +2627,13 @@ error[E2001]: expected 1 arguments, got 2
 - proof: `regression/canonical_forms/expression/dev_inject_to_fun`
 
 ```
-error[E2001]: twice is a fun: it is applied with x ↦ twice
+error[E2001]: twice is a fun: it is applied by writing its arguments, twice(21)
   --> Entry.yon:3:29
    |
  3 |   fun main: Number { return 21 ↪ twice }
    |                             ^^
    = why: injection goes to an arm; the diagnostic shows application
-   = write: x ↦ twice
+   = write: twice(21)
 ```
 
 ### NO-175 `unknown` · E2001 · checker
@@ -2889,7 +2889,7 @@ Read from `frontend/error_codes.ml`.
 
 | code | variant | title | entries |
 |---|---|---|---|
-| E1001 | `Parse_syntax` | syntax error | 3 |
+| E1001 | `Parse_syntax` | syntax error | 2 |
 | E1002 | `Lex_bad_token` | lexical error | 2 |
 | E1003 | `Form_gone` | a form of the language that is gone: the message writes the new one | 88 |
 | E1004 | `Head_refused` | a modifier or a clause that the declaration does not take (`is given` on a proof fun, a constraint fun, a law, a carrier; `internal constraint`; `proof constraint`) | 7 |
@@ -2903,7 +2903,7 @@ Read from `frontend/error_codes.ml`.
 | E2016 | `Constraint_refuted` | a literal does not satisfy the constraint of the place it enters (a constraint fun, ExitCode, NonZero, the turns of iter) | 4 |
 | E2017 | `Law_outside_algebra` | a law lives outside an algebra (in a model, in a place with arms, in any other place) | 3 |
 | E2018 | `Algebra_carried` | an algebra has a carrier: the layout belongs to a model | 1 |
-| E2019 | `Writing_refused` | a writing the checker refuses by its type: the message writes the right one (a name that is gone, a second way to write a fun, a fun without arguments read with (), an effect without (), a name without its place, `::` inside one Space, a prefix of `::` that is not the place of the fun) | 30 |
+| E2019 | `Writing_refused` | a writing the checker refuses by its type: the message writes the right one (a name that is gone, a second way to write a fun, a fun without arguments read with (), an effect without (), a name without its place, `::` inside one Space, a prefix of `::` that is not the place of the fun) | 31 |
 | E2020 | `Place_not_positive` | a recursive place is not strictly positive | 1 |
 | E2021 | `Index_impure` | the index of a type reads a cell | 1 |
 | E2022 | `Reduction_unfinished` | a reduction of the kernel does not reach its normal form within the bound | 1 |

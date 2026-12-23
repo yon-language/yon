@@ -258,7 +258,7 @@ Spaces share one process:
 // w/Q.yon
 place Q {
   v Number
-  fun apply(f: Number -> Number, x: Number): Number { return x ↦ f }
+  fun apply(f: Number -> Number, x: Number): Number { return f(x) }
 }
 -->
 ```yon

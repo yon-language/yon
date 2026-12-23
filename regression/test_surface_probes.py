@@ -348,8 +348,8 @@ def test_binders_are_a_tuple_and_underscore_discards(tmp_path):
     assert _exit(tmp_path, src) == 42
 
 
-def test_the_two_arrows_apply_and_inject(tmp_path):
-    src = (program("test_surface_probes/test_the_two_arrows_apply_and_inject_1.yon"))
+def test_a_call_applies_and_the_arrow_injects(tmp_path):
+    src = (program("test_surface_probes/test_a_call_applies_and_the_arrow_injects_1.yon"))
     assert _exit(tmp_path, src) == 42
 
 
@@ -368,7 +368,7 @@ def test_an_application_to_an_arm_proposes_the_injection(tmp_path):
 
 def test_an_injection_to_a_fun_proposes_the_application(tmp_path):
     src = (program("test_surface_probes/test_an_injection_to_a_fun_proposes_the_application_1.yon"))
-    _refused(tmp_path, src, "E2001", "x ↦ inc")
+    _refused(tmp_path, src, "E2001", "is a fun: it is applied by writing its arguments, inc(")
 
 
 def test_a_qualified_arm_is_injected_with_the_arrow(tmp_path):
@@ -449,10 +449,10 @@ def test_plam_on_a_face_is_refused_too(tmp_path):
     _refused(tmp_path, src, "E1003", "written walk i => e")
 
 
-def test_an_arrow_into_a_call_is_refused_and_the_tuple_shown(tmp_path):
+def test_an_arrow_into_a_call_is_refused_and_the_call_shown(tmp_path):
     src = ("place Entry {\nfun add(a: Number, b: Number): Number { return a + b }\n"
            "fun main: Number { return 40 ↦ add(2) }\n}\n")
-    _refused(tmp_path, src, "E1001", "(a, y) ↦ add")
+    _refused(tmp_path, src, "E2019", "applied by writing its arguments, add(40, 2)")
 
 
 FUNS = (program("test_surface_probes/module_12.yon"))

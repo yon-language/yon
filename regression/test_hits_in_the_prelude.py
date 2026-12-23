@@ -89,7 +89,7 @@ def _up_to_case(lowered):
             "    return if s == \"abc\" then 3 else 0\n"
             "  }\n"
             "  fun domain(e: TextUpToCase): Number {\n"
-            f"    return match e {{ inj as s => {lowered} ↦ domain_of,\n"
+            f"    return match e {{ inj as s => domain_of({lowered}),\n"
             "                     quot as (a, b, prova) => prova through domain_of }\n"
             "  }\n"
             "  fun run: Number { return domain(\"AbC\" ↪ inj) }\n}\n"}
@@ -105,7 +105,7 @@ def test_lower_lowers_ascii_letters(tmp_path):
 
 def test_a_map_out_of_a_quotient_respects_the_relation(tmp_path):
     assert _exit(tmp_path, program("test_hits_in_the_prelude/test_a_map_out_of_a_quotient_respects_the_relation_1.yon"),
-                 _up_to_case("s ↦ TextUpToCase.lower")) == 3
+                 _up_to_case("TextUpToCase.lower(s)")) == 3
 
 
 def test_a_map_that_does_not_factor_through_the_relation_is_refused(tmp_path):
@@ -159,9 +159,9 @@ def test_the_suspension_of_boolean_is_the_circle_by_univalence(tmp_path):
     src = _entry(TO_CIRCLE +
                  "fun from_circle(s: S1): Suspension<Boolean> {\n"
                  "  return match s { base => north,\n"
-                 "    loop => walk i => concat(true ↦ merid, back (false ↦ merid)) at i }\n}\n"
+                 "    loop => walk i => concat(merid(true), back merid(false)) at i }\n}\n"
                  "fun eta(x: Suspension<Boolean>): from_circle(to_circle(x)) = x {\n"
-                 "  return match x { north => clear, south => false ↦ merid,\n"
+                 "  return match x { north => clear, south => merid(false),\n"
                  "    merid as b => walk i => walk j => clear }\n}\n"
                  "fun eps(x: S1): to_circle(from_circle(x)) = x {\n"
                  "  return match x { base => clear, loop => walk i => walk j => loop at i }\n}\n"
@@ -262,12 +262,12 @@ def test_a_term_parameter_may_name_a_fun_of_a_place_read_later(tmp_path):
 def _generic_up_to_case(lowered):
     return ("place Entry {\n"
             "  fun lower(s: Text): Text { return Text.lower(s) }\n"
-            "  fun same_case(a: Text, b: Text): Type { return a ↦ lower = b ↦ lower }\n"
+            "  fun same_case(a: Text, b: Text): Type { return lower(a) = lower(b) }\n"
             "  fun domain_of(s: Text): Number {\n"
             "    return if s == \"abc\" then 3 else 0\n"
             "  }\n"
             "  fun domain(e: Quotient<Text, same_case>): Number {\n"
-            f"    return match e {{ inj as s => {lowered} ↦ domain_of,\n"
+            f"    return match e {{ inj as s => domain_of({lowered}),\n"
             "                     quot as (a, b, prova) => prova through domain_of }\n"
             "  }\n"
             "  fun dentro(s: Text): Quotient<Text, same_case> { return s ↪ inj }\n"
@@ -275,7 +275,7 @@ def _generic_up_to_case(lowered):
 
 
 def test_the_generic_quotient_carries_a_true_relation(tmp_path):
-    assert _exit(tmp_path, _generic_up_to_case("s ↦ lower")) == 3
+    assert _exit(tmp_path, _generic_up_to_case("lower(s)")) == 3
 
 
 def test_a_map_out_of_the_generic_quotient_without_lower_is_refused(tmp_path):

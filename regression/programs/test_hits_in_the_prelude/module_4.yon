@@ -1,2 +1,2 @@
 place Persona { this > inl Cliente :U inr Utente
-  law glue ∀c : Codice, c ↦ Codice.cliente_di ↪ inl = c ↦ Codice.utente_di ↪ inr }
+  law glue ∀c : Codice, Codice.cliente_di(c) ↪ inl = Codice.utente_di(c) ↪ inr }

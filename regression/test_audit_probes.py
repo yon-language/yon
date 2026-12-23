@@ -1428,16 +1428,16 @@ def _ends_at_kernel(tmp_path, claim, what):
 
 
 def test_a_meridian_ends_at_the_south_pole(tmp_path):
-    _ends_at_kernel(tmp_path, "(m ↦ merid).end = Suspension.south", "the end of merid(0)")
+    _ends_at_kernel(tmp_path, "(merid(m)).end = Suspension.south", "the end of merid(0)")
 
 
 def test_a_meridian_starts_at_the_north_pole(tmp_path):
-    _ends_at_kernel(tmp_path, "(m ↦ merid).start = Suspension.north", "the start of merid(0)")
+    _ends_at_kernel(tmp_path, "(merid(m)).start = Suspension.north", "the start of merid(0)")
 
 
 def test_a_meridian_does_not_end_at_the_north_pole(tmp_path):
     rc, out = _build_kernel(tmp_path, _SUSP_kernel.format(
-        claim="(m ↦ merid).end = Suspension.north"))
+        claim="(merid(m)).end = Suspension.north"))
     assert rc != 0 and "E2001" in out, out
 
 
@@ -1445,7 +1445,7 @@ def test_a_meridian_does_not_end_at_the_north_pole(tmp_path):
                    reason="a composition on an active face is the side at its far end: the kernel "
                           "does not reduce hcomp over a cell yet")
 def test_a_composition_on_an_active_face_is_the_side_at_its_end(tmp_path):
-    claim = ("(walk i => hcomp Suspension [ i = I0 => walk j => (m ↦ merid) at j ] Suspension.north).start"
+    claim = ("(walk i => hcomp Suspension [ i = I0 => walk j => merid(m) at j ] Suspension.north).start"
              " = Suspension.south")
     _ends_at_kernel(tmp_path, claim, "hcomp at i = I0")
 
@@ -1866,7 +1866,7 @@ def test_transport_along_a_path_argument_applies_the_equivalence(tmp_path):
     _verdict("Fatal error: exception" not in out,
              f"the compiler crashed: {out.strip()[-160:]}")
     _verdict(rc == 0, f"the program is refused: {out.strip()[-200:]}")
-    _verdict(_run(tmp_path / "out")[0] == 11, "transport(succ <=> pred, 10) is not 11")
+    _verdict(_run(tmp_path / "out")[0] == 11, "10 ↦ (succ <=> pred) is not 11")
 
 
 @pytest.mark.skipif(not EVAL_frontend.exists(), reason="the interpreter is not built")
@@ -1882,7 +1882,7 @@ def test_the_interpreter_does_not_transport_by_identity(tmp_path):
         assert ("EVAL INCOMPLETE" in r.stdout + r.stderr
                 or "TYPE ERROR" in r.stdout + r.stderr), (r.stdout + r.stderr)[-400:]
     else:
-        assert int(m.group(1)) == 11, "transport(succ <=> pred, 10) evaluated to a value other than 11"
+        assert int(m.group(1)) == 11, "10 ↦ (succ <=> pred) evaluated to a value other than 11"
 
 
 # --- formatter: formatting never changes what the text says ---

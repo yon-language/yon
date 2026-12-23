@@ -14,7 +14,7 @@ internal fun helper(x: Number): Number { return x + 1 }
 
 fun main: Number {
   twice := fun(n: Number) => n * 2            // inline lambda
-  a := 10 ↦ double                           // application: 20
+  a := double(10)                             // application: 20
   b := twice(a) + helper(1)                   // 40 + 2 = 42
   return id(b)
 }
@@ -26,8 +26,8 @@ the function is generic, as if written with a type parameter. `fun double(x)` ab
 has `x: Number`, fixed by `x * 2`; `fun id(x) { return x }` is `fun id<T>(x: T): T`.
 Recursion is monomorphic. Type parameters use angle brackets (`fun id<A>(x: A): A`).
 
-**Lambdas and pipes.** `fun(x) => e` is the inline lambda. The pipe
-`a ↦ f` passes `a` as the argument of `f`; more arguments are a tuple, `(a, y) ↦ f`. Method
+**Lambdas.** `fun(x) => e` is the inline lambda. A fun is applied by writing its
+arguments, `f(a, y)`, and a field that holds a fun is applied the same way, `e.f(x)`. Method
 chaining also reads naturally: `recv.m(args)` is `m(recv, args)`. An inline
 lambda captures the locals in scope around it, at any nesting depth: a lambda
 written inside another sees both the enclosing lambda's parameters and the

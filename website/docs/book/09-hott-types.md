@@ -145,11 +145,11 @@ and `prelude/hit/Pushout.yon`:
 ```
 // prelude/hit/Quotient.yon
 place Quotient<A, r : (A, A) -> Type> { this > inj A
-  law quot ∀a : A ∀b : A, (a, b) ↦ r → a ↪ inj = b ↪ inj }
+  law quot ∀a : A ∀b : A, r(a, b) → a ↪ inj = b ↪ inj }
 
 // prelude/hit/Pushout.yon
 place Pushout<A, B, C, f : A -> B, g : A -> C> { this > inl B :U inr C
-  law glue ∀a : A, a ↦ f ↪ inl = a ↦ g ↪ inr }
+  law glue ∀a : A, f(a) ↪ inl = g(a) ↪ inr }
 ```
 
 The argument is the name of a fun of that type, as in `Pushout<Number, Number, Number, Frecce.uno,
@@ -163,10 +163,10 @@ A relation is a fun whose result is a type, and that type may be a path:
 ```yon
 place Entry {
   fun lower(s: Text): Text { return Text.concat(s, "") }
-  fun same_case(a: Text, b: Text): Type { return a ↦ lower = b ↦ lower }
+  fun same_case(a: Text, b: Text): Type { return lower(a) = lower(b) }
   fun domain_of(s: Text): Number { return Text.length(s) }
   fun domain(e: Quotient<Text, same_case>): Number {
-    return match e { inj as s => s ↦ lower ↦ domain_of,
+    return match e { inj as s => domain_of(lower(s)),
                      quot as (a, b, prova) => prova through domain_of }
   }
   fun main: Number { return 0 }

@@ -766,12 +766,12 @@ let test_tycheck_ua () =
 let test_tycheck_transport () =
   let src_known = {|
     fun transport_value(p: Number = Number, x: Number): Number {
-      return transport(p, x)
+      return x ↦ p
     }
   |} in
   let src_bare = {|
     fun transport_value(p: Path, x: Number): Number {
-      return transport(p, x)
+      return x ↦ p
     }
   |} in
   Printf.printf "\n=== Test 44: type-check transport primitive ===\n";

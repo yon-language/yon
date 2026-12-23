@@ -7,7 +7,7 @@ fun eta(a: Bool): bit2b(b2bit(a)) = a { return match a { tt => stay tt, ff => st
 fun eps(b: Bit): b2bit(bit2b(b)) = b { return match b { one => stay one, zero => stay zero } }
 fun main: Number {
   mut u := b2bit <=> bit2b by eta, eps
-  y := transport(u, tt)
+  y := tt ↦ u
   return match y { tt => 1, ff => 2 }
 }
 }

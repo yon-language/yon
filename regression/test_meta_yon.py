@@ -65,7 +65,7 @@ def _nat(tmp_path, proofs):
     (proj / "Entry.yon").write_text(
         "place Entry {\n"
         "  fun plus(a: Nat, b: Nat): Nat {\n"
-        "    return match a { zero => b, succ as n => (n, b) ↦ plus ↪ succ }\n  }\n"
+        "    return match a { zero => b, succ as n => plus(n, b) ↪ succ }\n  }\n"
         "  fun s_(n: Nat): Nat { return n ↪ succ }\n" + proofs +
         "  fun main: Number { return 0 }\n}\n")
     return subprocess.run([str(YONC), "--emit=mlir", str(proj), "-o", str(tmp_path / "o.mlir")],
@@ -230,8 +230,8 @@ def test_a_peak_with_a_wrong_source_is_refused(tmp_path):
 def test_a_critical_pair_with_a_wrong_valley_is_refused(tmp_path):
     # the same_inU peak closes through two steps: one of them alone does not meet
     _broken(tmp_path, "Peak.yon",
-            "sameU as (c, e) => (c, (e ↦ Step.tgt)) ↪ ifSame ↪ once,",
-            "sameU as (c, e) => (c, e ↦ Step.tgt, e ↦ Step.src) ↪ ite ↪ still,")
+            "sameU as (c, e) => (c, Step.tgt(e)) ↪ ifSame ↪ once,",
+            "sameU as (c, e) => (c, Step.tgt(e), Step.src(e)) ↪ ite ↪ still,")
 
 
 def test_different_arms_are_distinct(tmp_path):
@@ -263,11 +263,11 @@ SRC_OF_ARM = {
     "ifTrue": ("u{i}, v{i}", "yes, u{i}, v{i}"),
     "ifFalse": ("u{i}, v{i}", "no, u{i}, v{i}"),
     "ifSame": ("c{i}, w{i}", "c{i}, w{i}, w{i}"),
-    "inC": ("e{i}, u{i}, v{i}", "e{i} ↦ Step.src, u{i}, v{i}"),
-    "inU": ("c{i}, e{i}, v{i}", "c{i}, e{i} ↦ Step.src, v{i}"),
-    "inV": ("c{i}, u{i}, e{i}", "c{i}, u{i}, e{i} ↦ Step.src"),
+    "inC": ("e{i}, u{i}, v{i}", "Step.src(e{i}), u{i}, v{i}"),
+    "inU": ("c{i}, e{i}, v{i}", "c{i}, Step.src(e{i}), v{i}"),
+    "inV": ("c{i}, u{i}, e{i}", "c{i}, u{i}, Step.src(e{i})"),
 }
-TWO_STEPS = "d1: Step, d2: Step, q: (d1 ↦ Step.src) = (d2 ↦ Step.src)"
+TWO_STEPS = "d1: Step, d2: Step, q: Step.src(d1) = Step.src(d2)"
 FORGET = program("test_meta_yon/module_2.yon")
 
 
@@ -330,7 +330,7 @@ def _descent(first, second):
         "    return match d1 {\n"
         "      inC as (e, u, v) => match d2 {\n"
         f"        inC as (e2, u2, v2) => descend({first}, {second}, "
-        "ite_injective(e ↦ Step.src, u, v, e2 ↦ Step.src, u2, v2, q)),\n"
+        "ite_injective(Step.src(e), u, v, Step.src(e2), u2, v2, q)),\n"
         "        ifTrue as (a, b) => 0, ifFalse as (a, b) => 0, ifSame as (a, b) => 0,\n"
         "        inU as (a, b, c) => 0, inV as (a, b, c) => 0\n      },\n"
         "      ifTrue as (a, b) => 0, ifFalse as (a, b) => 0, ifSame as (a, b) => 0,\n"

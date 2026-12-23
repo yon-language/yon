@@ -87,5 +87,5 @@ def test_the_formatter_keeps_the_symbols(tmp_path):
     r = subprocess.run([str(FMT), str(src)], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     out = r.stdout
-    assert "1 ↦ i" in out and "1 ↪ Full" in out
+    assert "1 ↦ e" in out and "1 ↪ Full" in out
     assert "∧" in out and "→" in out and "∨" in out and "¬" in out

@@ -1,2 +1,2 @@
-fun m(x: Number): nord = sud { return x ↦ meridiano }
+fun m(x: Number): nord = sud { return meridiano(x) }
 fun run: Number { return 42 }

@@ -324,7 +324,7 @@ rule raw_token = parse
   | "&&"             { AMPAMP }
   | "||"             { PIPEPIPE }
   | "|->"            { glyph_only "|->" "\xe2\x86\xa6" }
-  | "\xe2\x86\xa6"   { MAPSTO }   (* ↦ : application *)
+  | "\xe2\x86\xa6"   { MAPSTO }   (* ↦ : the transport along a bridge *)
   | ">->"            { glyph_only ">->" "\xe2\x86\xaa" }
   | "\xe2\x86\xaa"   { INJ }      (* ↪ : injection into an arm *)
   | "|>"             { PIPEGT }   (* pipe-forward: x |> f means f(x) *)

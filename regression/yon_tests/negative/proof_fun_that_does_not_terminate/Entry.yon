@@ -1,6 +1,6 @@
 place Entry {
   fun plus(a: Nat, b: Nat): Nat {
-    return match a { zero => b, succ as n => (n, b) ↦ plus ↪ succ }
+    return match a { zero => b, succ as n => plus(n, b) ↪ succ }
   }
   fun s_(n: Nat): Nat { return n ↪ succ }
   proof fun giro(n: Nat): Nat { return giro(n) }

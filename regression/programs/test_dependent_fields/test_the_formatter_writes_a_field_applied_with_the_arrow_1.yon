@@ -1,6 +1,6 @@
 place Entry {
-fun round(e: Iso, x: Int64): (x ↦ e.forth ↦ e.left) = x {
-  return x ↦ e.left_law
+fun round(e: Iso, x: Int64): e.left(e.forth(x)) = x {
+  return e.left_law(x)
 }
-fun two(e: Iso): Int64 { return 41 ↦ e.forth ↦ e.left }
+fun two(e: Iso): Int64 { return e.left(e.forth(41)) }
 }

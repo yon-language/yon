@@ -3,10 +3,10 @@ place Move {
   this > still Term :U once Step
 
   fun start(m: Move): Term {
-    return match m { still as t => t, once as d => d ↦ Step.src }
+    return match m { still as t => t, once as d => Step.src(d) }
   }
   fun finish(m: Move): Term {
-    return match m { still as t => t, once as d => d ↦ Step.tgt }
+    return match m { still as t => t, once as d => Step.tgt(d) }
   }
   fun in_c(m: Move, u: Term, v: Term): Move {
     return match m { still as t => (t, u, v) ↪ ite ↪ still, once as d => (d, u, v) ↪ inC ↪ once }

@@ -1,6 +1,6 @@
 place Entry {
   fun main: Number {
-    y := transport(idEquiv(Number), 5)
+    y := 5 ↦ idEquiv(Number)
     return y - 5
   }
 }

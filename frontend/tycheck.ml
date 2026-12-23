@@ -2422,6 +2422,8 @@ let gone_name (name : string) : string option =
         Some "`for_every` is not a method of Yon: a stream is read with the statement `for every v in s { … }`"
     | "Text__equal" ->
         Some "`Text.equal` is a second way to write `==`: two values are equal when they are the same value"
+    | "transport" -> Some
+        "`transport` is not a fun of Yon: a value is carried along an equivalence, or a path between types, with x \xe2\x86\xa6 e"
     | "inv" -> Some "the inverse of a path is written `back p`"
     | "ap" -> Some "the image of a path through a fun is written `p through f`"
     | _ -> None
@@ -2462,20 +2464,49 @@ let is_arm_injection (env : Tyenv.env) (name : string) (loc : location) : bool =
   && Tyenv.lookup_fun env name = None
   && Tyenv.lookup_sum_constructor env name <> []
 
-(* Each arrow goes to its own kind of target: ↦ to a fun, ↪ to an arm. *)
-let arrow_refusal (env : Tyenv.env) (name : string) (loc : location) : string option =
+(* An argument as it is written in the text of a refusal; a long one is left out. *)
+let rec written (e : expr) : string =
+  match e with
+  | EVar (n, _) -> n
+  | ELit (LitNumber n, _) -> Printf.sprintf "%g" n
+  | EParen (a, _) -> written a
+  | EField (o, f, _) -> written o ^ "." ^ f
+  | _ -> "\xe2\x80\xa6"
+
+let applied_as_a_fun (shown : string) (args : expr list) : string =
+  Printf.sprintf "%s(%s)" shown (String.concat ", " (List.map written args))
+
+let no_bridge (shown : string) (kind : string) (args : expr list) : string =
+  Printf.sprintf "`\xe2\x86\xa6` carries a value along a bridge: `%s` is a %s, and it is applied by \
+                  writing its arguments, %s" shown kind (applied_as_a_fun shown args)
+
+(* a bridge: an equivalence, or a path between types *)
+let is_bridge (t : ty) : bool =
+  equiv_ends t <> None || (match t with TyId (TyUniverse _, _, _) -> true | _ -> false)
+
+(* Each arrow goes to its own kind of target: ↦ along a bridge, ↪ to an arm. *)
+let arrow_refusal (env : Tyenv.env) (name : string) (args : expr list) (loc : location)
+    : (Error_codes.code * string) option =
   let shown = Str.global_replace (Str.regexp_string "__") "." name in
   let is_arm =
     Tyenv.lookup_fun env name = None && Tyenv.lookup_var env name = None
     && (Tyenv.lookup_sum_constructor env name <> [] || qualified_arm_of env name <> None) in
   let is_fun = Tyenv.lookup_fun env name <> None || Tyenv.lookup_var env name <> None in
+  let bridge = match Tyenv.lookup_var env name, Tyenv.lookup_fun env name with
+    | Some t, _ -> is_bridge t
+    | None, Some fs -> fs.Tyenv.fs_params = [] && is_bridge fs.Tyenv.fs_return
+    | None, None -> false in
   match arrow_kind name loc with
+  | _ when name = "transport" -> None
+  | Some Surface_ast.Apply when is_fun && not bridge -> Some (Error_codes.Writing_refused, no_bridge shown "fun" args)
+  | Some Surface_ast.Apply when Hit_env.cell_of_place name <> None && not is_arm ->
+      Some (Error_codes.Writing_refused, no_bridge shown "cell" args)
   | Some Surface_ast.Apply when is_arm ->
-      Some (Printf.sprintf "%s is an arm: an injection is written x \xe2\x86\xaa %s" shown shown)
+      Some (Error_codes.Type_check, Printf.sprintf "%s is an arm: an injection is written x \xe2\x86\xaa %s" shown shown)
   | Some Surface_ast.Inject when is_fun ->
-      Some (Printf.sprintf "%s is a fun: it is applied with x \xe2\x86\xa6 %s" shown shown)
+      Some (Error_codes.Type_check, Printf.sprintf "%s is a fun: it is applied by writing its arguments, %s" shown (applied_as_a_fun shown args))
   | Some Surface_ast.Inject when not is_arm ->
-      Some (Printf.sprintf "%s is no arm of a coproduct" shown)
+      Some (Error_codes.Type_check, Printf.sprintf "%s is no arm of a coproduct" shown)
   | _ -> None
 
 (* ─── a parameter that uses a signature ───────────────────────────────────
@@ -2733,7 +2764,7 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
 
   | ECall (name, args, loc)
     when Tyenv.lookup_fun env name = None && Tyenv.lookup_var env name = None
-         && arrow_kind name loc = Some Surface_ast.Apply
+         && arrow_kind name loc = None
          && Hit_env.cell_of_place name <> None ->
       Hashtbl.replace Surface_ast.cell_sites (loc.file, loc.start_line, loc.start_col, name) ();
       infer_cell env ctx name args loc
@@ -2744,7 +2775,7 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
 
   | ECall (name, _, loc)
     when Tyenv.lookup_fun env name = None && Tyenv.lookup_var env name = None
-         && gone_name name <> None ->
+         && gone_name name <> None && arrow_kind name loc = None ->
       err_coded Error_codes.Writing_refused loc (Option.get (gone_name name))
 
   | ECall ("apply_move", args, loc) ->
@@ -2768,8 +2799,38 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
   | ECall (name, args, loc) when nullary_refusal env name args loc <> None ->
       err loc (Option.get (nullary_refusal env name args loc))
 
-  | ECall (name, _, loc) when arrow_refusal env name loc <> None ->
-      err loc (Option.get (arrow_refusal env name loc))
+  (* a ↦ add(y): the call of a fun that waits for one argument more *)
+  | ECall ("transport", ECall (f, ys, _) :: xs, loc)
+    when arrow_kind "transport" loc = Some Surface_ast.Apply
+         && (match Tyenv.lookup_fun env f with
+             | Some fs -> List.length fs.Tyenv.fs_params = List.length ys + List.length xs
+             | None -> false) ->
+      err_coded Error_codes.Writing_refused loc
+        (no_bridge (Str.global_replace (Str.regexp_string "__") "." f) "fun" (xs @ ys))
+
+  (* a bridge that a name gives, a path between types or a point of the program: the transport
+     along it *)
+  | ECall (name, [x], loc)
+    when arrow_kind name loc = Some Surface_ast.Apply && name <> "transport"
+         && arrow_refusal env name [x] loc = None
+         && (match Tyenv.lookup_var env name, Tyenv.lookup_fun env name with
+             | Some t, _ -> equiv_ends t = None && is_bridge t
+             | None, Some _ -> true
+             | None, None -> false) ->
+      Hashtbl.replace Surface_ast.arrow_sites
+        (loc.file, loc.start_line, loc.start_col, "transport") Surface_ast.Apply;
+      let call = ECall ("transport", [EVar (name, loc); x], loc) in
+      Hashtbl.replace Surface_ast.elaborated_calls (Surface_ast.span_of loc) call;
+      infer env ctx call
+
+  | ECall (name, args, loc) when arrow_refusal env name args loc <> None ->
+      (let (code, msg) = Option.get (arrow_refusal env name args loc) in err_coded code loc msg)
+
+  (* e.f(x), where f is a field of the place of e that holds a fun: the field applied *)
+  | ECall (name, (recv :: (_ :: _ as args)), loc) when field_holds_a_fun env ctx name recv loc ->
+      let call = EApp (EField (recv, name, loc), args, loc) in
+      Hashtbl.replace Surface_ast.elaborated_calls (Surface_ast.span_of loc) call;
+      infer env ctx call
 
   | ECall (name, _ :: _, loc)
     when qualified_arm_of env name <> None && Tyenv.lookup_fun env name = None
@@ -4424,6 +4485,20 @@ and scrutinee_has_cells env ctx x : bool =
   | Error _ -> false
 
 (* A cell is an arrow: applied, it is a path between its ends. *)
+(* `e.f(x)` is read with e as the first argument of f. Where f is no fun, and the place of e has a
+   field f that holds one, it is the field that is applied. *)
+and field_holds_a_fun env ctx name recv loc : bool =
+  Tyenv.lookup_fun env name = None && Tyenv.lookup_var env name = None
+  && arrow_kind name loc = None
+  && (let l = location_of_expr recv in
+      l.start_line = loc.start_line && l.start_col = loc.start_col)
+  && List.exists (fun (_, (pd : place_decl)) ->
+         List.exists (function FoField f -> f.fd_name = name | _ -> false) pd.pd_members)
+       env.Tyenv.places
+  && (match infer env ctx (EField (recv, name, loc)) with
+      | Ok (TyArrow _ | TyPi _) -> true
+      | _ -> false)
+
 and infer_cell env ctx name args loc : ty tc_result =
   let (sig_, cell) = Option.get (Hit_env.cell_of_place name) in
   let params = cell.Hit_env.hpc_params in
@@ -4973,8 +5048,8 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
       arm_mediatrice_err env place_name loc
   | ECall (name, args, loc), _ when nullary_refusal env name args loc <> None ->
       err loc (Option.get (nullary_refusal env name args loc))
-  | ECall (name, _, loc), _ when arrow_refusal env name loc <> None ->
-      err loc (Option.get (arrow_refusal env name loc))
+  | ECall (name, args, loc), _ when arrow_refusal env name args loc <> None ->
+      (let (code, msg) = Option.get (arrow_refusal env name args loc) in err_coded code loc msg)
   | ECall (name, args, loc), _ when is_arm_injection env name loc ->
       Hashtbl.replace Surface_ast.arm_call_sites (loc.file, loc.start_line, loc.start_col, name) ();
       check env ctx (EHITConstr (name, args, loc)) expected
@@ -5466,12 +5541,27 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
               let x_ty = match List.rev args with
                 | x :: _ -> admit_int_literal env ctx x x_ty a_ty
                 | [] -> x_ty in
+              let back () = match List.rev args with
+                | x :: _ when name = "transport" && arrow_kind name loc = Some Surface_ast.Apply ->
+                    Dispatcher.subtype env ctx
+                      ~sub:(admit_int_literal env ctx x x_ty b_ty) ~super:b_ty
+                | _ -> false in
               if Dispatcher.subtype env ctx ~sub:x_ty ~super:a_ty then ok b_ty
+              (* the type of the value says the way *)
+              else if back () then begin
+                Hashtbl.replace Surface_ast.transport_sites (Surface_ast.span_of loc) false;
+                ok a_ty
+              end
               else err loc (Printf.sprintf
                      "transport: the path runs from %s to %s, but the value has \
                       type %s"
                      (Tyenv.ty_to_string a_ty) (Tyenv.ty_to_string b_ty)
                      (Tyenv.ty_to_string x_ty))
+          | None when (match args, p_ty with
+                       | EField _ :: _, (TyArrow _ | TyPi _) -> true | _ -> false) ->
+              let e = List.hd args in
+              err_coded Error_codes.Writing_refused loc
+                (no_bridge (written e) "fun" (List.tl args))
           | None ->
               err loc (Printf.sprintf
                 "transport needs a path between types, Id(Type, A, B), whose \
@@ -7077,6 +7167,18 @@ let arm_name_clashes (p : program) : type_error list =
                                one arrow; rename one of them." pd.pd_name l l }
                  | _ -> None)
             | _ -> None) pd.pd_members
+    (* a name in a place means one thing: e.f is the field f, e.f(x) the field applied or the fun *)
+    | TopPlace pd ->
+        List.filter_map (function
+          | FoField f ->
+              (match List.find_opt (fun (h, n, _) -> h = pd.pd_name && n = f.fd_name) homed with
+               | Some (_, n, l) ->
+                   Some { err_loc = l; err_code = Error_codes.Arm_name_clash;
+                          err_msg = Printf.sprintf
+                            "`%s` is a field of %s and a fun of %s: a name in a place means one \
+                             thing; rename one of them" n pd.pd_name pd.pd_name }
+               | None -> None)
+          | _ -> None) pd.pd_members
     | _ -> []) p
 
 (* The library owns its place names: the prelude's (known by their site)

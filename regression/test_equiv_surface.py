@@ -81,7 +81,7 @@ def test_an_equivalence_is_the_path_between_its_types_where_a_path_is_asked(tmp_
     # fun whose type is a path between types returns one: the suspension of
     # Boolean is the circle, test_hits_in_the_prelude.py)
     top = _BOOL_BIT
-    body = ("  y := transport((b2bit <=> bit2b by eta, eps), tt)\n"
+    body = ("  y := tt ↦ (b2bit <=> bit2b by eta, eps)\n"
             "  return match y { one => 42, zero => 1 }")
     assert _exit(tmp_path, top, body) == 42
 
@@ -101,7 +101,7 @@ def test_a_value_of_neither_end_is_not_carried(tmp_path):
 
 
 @pytest.mark.parametrize("body,code,words", [
-    ("  y := transport(ua(succ <=> pred), 41)\n  return 42", "E1001",
+    ("  y := 41 ↦ ua(succ <=> pred)\n  return 42", "E1001",
      "ua(e) is not written: by univalence an equivalence is the path between its types"),
     ("  bridge := equiv(succ, pred, fun(a) => stay a, fun(b) => stay b)\n  return 42", "E1001",
      "equiv(f, g, eta, eps) is not written: an equivalence is f <=> g by eta, eps"),

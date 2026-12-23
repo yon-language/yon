@@ -1,5 +1,5 @@
 place Entry {
-  fun main: ExitCode {
+  fun main: Number {
     return 0
   }
 }

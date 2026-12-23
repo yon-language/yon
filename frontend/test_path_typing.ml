@@ -24,6 +24,9 @@ let check name cond =
 let () =
   Printf.printf "=== Path-operator precise typing (Task 0-A: concat / inv) ===\n\n";
   let dl = dummy_loc in
+  (* the bridge form x ↦ e: the parser leaves the arrow at the site of the transport *)
+  Hashtbl.replace Surface_ast.arrow_sites
+    (dl.file, dl.start_line, dl.start_col, "transport") Surface_ast.Apply;
   let ctx = Reduce.empty_ctx in
   let num = TyPrim "number" in
   let tt s = TyTermExpr (EVar (s, dl)) in
@@ -36,6 +39,7 @@ let () =
   let equiv_nt = Cubical_bindings.mk_equiv_ty num txt in  (* e : Equiv number text *)
   let env = Tyenv.add_vars Tyenv.empty
       [("a", num); ("b", num); ("c", num); ("x", num); ("s", txt); ("t", txt);
+       ("o", TyPrim "truth");
        ("p", pab); ("q", qbc); ("q2", qxc); ("pt", ptxt);
        ("f", TyArrow (num, num)); ("e", equiv_nt)] in
 
@@ -92,11 +96,18 @@ let () =
    | Ok other -> check (Printf.sprintf "transport: unexpected %s" (Tyenv.ty_to_string other)) false
    | Error e -> check (Printf.sprintf "transport: infer failed: %s" (Tycheck.error_to_string e)) false);
 
-  (* MISTYPED: transport(ua(e), s:text) — source must be number (A), reject *)
+  (* the type of the value says the way: a text goes back along the same bridge *)
   (match Tycheck.infer env ctx
            (ECall ("transport", [ECall ("ua", [EVar ("e", dl)], dl); EVar ("s", dl)], dl)) with
+   | Ok (TyPrim "number") -> check "s:text carried back along ua(e) : Number" true
+   | Ok other -> check (Printf.sprintf "transport back: unexpected %s" (Tyenv.ty_to_string other)) false
+   | Error e -> check (Printf.sprintf "transport back: infer failed: %s" (Tycheck.error_to_string e)) false);
+
+  (* MISTYPED: transport(ua(e), o:truth) — o is at neither end, reject *)
+  (match Tycheck.infer env ctx
+           (ECall ("transport", [ECall ("ua", [EVar ("e", dl)], dl); EVar ("o", dl)], dl)) with
    | Error _ ->
-       check "transport(ua(e), text-value) REJECTED (source != A)" true
+       check "transport(ua(e), truth-value) REJECTED (neither end)" true
    | Ok other ->
        check (Printf.sprintf "transport source-mismatch WRONGLY accepted: %s" (Tyenv.ty_to_string other)) false);
 

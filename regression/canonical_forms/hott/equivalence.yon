@@ -6,6 +6,6 @@ place Entry {
     y := 41 ↦ bridge
     undone := undo(bridge)
     z := y ↦ undone
-    return if transport(bridge, 1) == 2 && y == 42 && z == 41 then 42 else 1
+    return if (1 ↦ bridge) == 2 && y == 42 && z == 41 then 42 else 1
   }
 }

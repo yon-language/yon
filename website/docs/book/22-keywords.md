@@ -572,7 +572,7 @@ place Entry {
 #### `over`
 
 A word of the refused form `in sequence over`. `place P over X` is refused: a family over X is a place with a
-projection to X, written as a field or a fun, and its fibres are said in the laws (`d ↦ src = t`).
+projection to X, written as a field or a fun, and its fibres are said in the laws (`src(d) = t`).
 `this <` is the mono and does not take its place.
 
 ## Worlds of errors
@@ -970,7 +970,7 @@ selects it (`hcomp_face_active`). The Kan operation that makes the cubical struc
 #### `hit`
 
 A form of the kernel, refused on the surface: a nullary arm is its name, an injection `x ↪ Arm`, a cell
-`giro` or `x ↦ meridiano`.
+`giro` or `meridiano(x)`.
 
 #### `hit_elim`
 

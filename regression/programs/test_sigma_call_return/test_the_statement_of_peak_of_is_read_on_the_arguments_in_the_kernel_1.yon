@@ -1,12 +1,12 @@
-  proof fun left_of(d1: Step, d2: Step, s: Σp : Peak, (p ↦ Peak.left = d1) ∧ (p ↦ Peak.right = d2)): fst(s) ↦ Peak.left = d1 {
+  proof fun left_of(d1: Step, d2: Step, s: Σp : Peak, (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)): Peak.left(fst(s)) = d1 {
     return fst(snd(s))
   }
-  proof fun right_of(d1: Step, d2: Step, s: Σp : Peak, (p ↦ Peak.left = d1) ∧ (p ↦ Peak.right = d2)): fst(s) ↦ Peak.right = d2 {
+  proof fun right_of(d1: Step, d2: Step, s: Σp : Peak, (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)): Peak.right(fst(s)) = d2 {
     return snd(snd(s))
   }
-  proof fun read(e: Step, f: Step, s: Σr : Peak, (r ↦ Peak.left = e) ∧ (r ↦ Peak.right = f)): fst(s) ↦ Peak.left = e {
+  proof fun read(e: Step, f: Step, s: Σr : Peak, (Peak.left(r) = e) ∧ (Peak.right(r) = f)): Peak.left(fst(s)) = e {
     return left_of(e, f, s)
   }
-  proof fun read_right(e: Step, f: Step, s: Σr : Peak, (r ↦ Peak.left = e) ∧ (r ↦ Peak.right = f)): fst(s) ↦ Peak.right = f {
+  proof fun read_right(e: Step, f: Step, s: Σr : Peak, (Peak.left(r) = e) ∧ (Peak.right(r) = f)): Peak.right(fst(s)) = f {
     return right_of(e, f, s)
   }

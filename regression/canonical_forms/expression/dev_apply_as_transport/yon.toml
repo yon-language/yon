@@ -2,4 +2,4 @@
 name = "dev_apply_as_transport"
 
 [runtime]
-backend = "separate"
+backend = "memory"

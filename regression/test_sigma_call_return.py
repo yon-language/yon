@@ -350,9 +350,9 @@ def test_the_argument_in_a_branch_is_not_the_payload(tmp_path):
     _kernel_refusal(_on_the_kernel(tmp_path, body), body, "fun bad")
 
 
-STATED = "Σp : Peak, (p ↦ Peak.left = d1) ∧ (p ↦ Peak.right = d2)"
+STATED = "Σp : Peak, (Peak.left(p) = d1) ∧ (Peak.right(p) = d2)"
 READ = (program("test_sigma_call_return/module_8.yon"))
-AT_ARGS = "s: Σr : Peak, (r ↦ Peak.left = e) ∧ (r ↦ Peak.right = f)"
+AT_ARGS = "s: Σr : Peak, (Peak.left(r) = e) ∧ (Peak.right(r) = f)"
 
 
 def test_the_statement_of_peak_of_is_read_on_the_arguments_in_the_kernel(tmp_path):

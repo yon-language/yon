@@ -309,7 +309,7 @@ let mut_sites : (string * int * int, unit) Hashtbl.t = Hashtbl.create 32
    resolved. A bare point rides bare_point_sites, which already carries it. *)
 let arm_coproduct_sites : (string * int * int, string) Hashtbl.t = Hashtbl.create 32
 
-(* The arrows, by site and name: application ↦, injection ↪, the old pipe refused. *)
+(* The arrows, by site and name: the transport along a bridge ↦, the injection ↪. *)
 type arrow_kind = Apply | Inject
 let arrow_sites : (string * int * int * string, arrow_kind) Hashtbl.t = Hashtbl.create 32
 let arm_call_sites : (string * int * int * string, unit) Hashtbl.t = Hashtbl.create 32
@@ -641,6 +641,12 @@ let bind_count = ref 0
    value is the type the checker gave the conditional. Keyed by span. *)
 let cond_bind_sites : (string * int * int * int * int, ty) Hashtbl.t = Hashtbl.create 16
 
+let span_of (l : location) = (l.file, l.start_line, l.start_col, l.end_line, l.end_col)
+
+(* A call the checker has read again: the fun it reaches, with the arguments
+   that the model adds, by the full span of the call. *)
+let elaborated_calls : (string * int * int * int * int, expr) Hashtbl.t = Hashtbl.create 8
+
 (* Canonical NAME of a Tarski code term (for carrier lookup, pretty-printing,
  * El_<name> mangling). Simple codes are variables, exactly the old string;
  * applied codes (ECall / ERefl) get a readable synthesized name. *)
@@ -656,18 +662,16 @@ let rec ty_term_to_name (e : expr) : string =
   | ERefl (t, _) -> "stay " ^ ty_term_to_name t
   | EPathBack (t, _) -> "back " ^ ty_term_to_name t
   | EPathThrough (p, f, _) -> ty_term_to_name p ^ " through " ^ ty_term_to_name f
+  (* a call read as the application of a field: the application *)
+  | ECall (_, _, l) when (match Hashtbl.find_opt elaborated_calls (span_of l) with
+                          | Some (EApp _) -> true | _ -> false) ->
+      ty_term_to_name (Hashtbl.find elaborated_calls (span_of l))
   | ECall (f, args, _) ->
       f ^ "(" ^ String.concat "," (List.map ty_term_to_name args) ^ ")"
   | EField (o, f, _) -> ty_term_to_name o ^ "." ^ f
-  (* x ↦ e.f, a field read off a point applied: written as it is written *)
-  | EApp (EField _, _ :: _, _) ->
-      let rec chain = function
-        | EApp ((EField _ as h), [a], _) -> chain a ^ " \xe2\x86\xa6 " ^ ty_term_to_name h
-        | EApp ((EField _ as h), args, _) ->
-            "(" ^ String.concat ", " (List.map ty_term_to_name args) ^ ") \xe2\x86\xa6 "
-            ^ ty_term_to_name h
-        | a -> ty_term_to_name a in
-      "(" ^ chain e ^ ")"
+  (* e.f(x), a field that holds a fun applied: written as it is written *)
+  | EApp ((EField _ as h), args, _) ->
+      ty_term_to_name h ^ "(" ^ String.concat ", " (List.map ty_term_to_name args) ^ ")"
   | _ -> "_code"
 
 (* ─── Declarations ─────────────────────────────────────────────────── *)
@@ -1278,7 +1282,6 @@ let undo_lambda_unknowns (mark : int list) : unit =
 (* ─── the signatures and the funs that use them ─────────────────────────── *)
 
 let site_of (l : location) = (l.file, l.start_line, l.start_col)
-let span_of (l : location) = (l.file, l.start_line, l.start_col, l.end_line, l.end_col)
 
 (* The algebras an algebra is a subobject of (`this < B`), nearest first, and
    the operations each declares once its signature is read whole. *)
@@ -1325,9 +1328,6 @@ let bounded_funs : (string, bounded_fun) Hashtbl.t = Hashtbl.create 8
 
 let bound_param (t : string) (member : string) : string = "__" ^ t ^ "__" ^ member
 
-(* A call the checker has read again: the fun it reaches, with the arguments
-   that the model adds, by the full span of the call. *)
-let elaborated_calls : (string * int * int * int * int, expr) Hashtbl.t = Hashtbl.create 8
 (* The source and the target of a composite of two funs, `compose f with g`, by its span: the
    types the checker read, which the lowering gives to the composite. *)
 let composite_ends : (string * int * int * int * int, ty * ty) Hashtbl.t = Hashtbl.create 8
@@ -1357,6 +1357,15 @@ let location_of_expr (e : expr) : location =
   | EPathAbs (_, _, l) -> l
   | EHITConstr (_, _, l) -> l
 
+(* A call written with the dot, r.f(x): it is read with r as the first argument, and it starts
+   where r starts; f(r, x) starts at f. *)
+let dot_call (name : string) (args : expr list) (l : location) : (expr * expr list) option =
+  match args with
+  | r :: rest when name <> "" && name.[0] <> '_' && l.start_line > 0 ->
+      let lr = location_of_expr r in
+      if lr.start_line = l.start_line && lr.start_col = l.start_col then Some (r, rest) else None
+  | _ -> None
+
 (* The transports written as an application, `x ↦ e` with e an equivalence: the
    site of the arrow, and whether it runs forth (from the source of e) or back. *)
 let transport_sites : (string * int * int * int * int, bool) Hashtbl.t = Hashtbl.create 8
@@ -1375,6 +1384,8 @@ let elaborated_call (name : string) (args : expr list) (l : location) : expr opt
   match Hashtbl.find_opt elaborated_calls (span_of l) with
   | Some (ECall (n, full, _)) as found
     when n <> name || List.length full <> List.length args -> found
+  (* a field that holds a fun, called: the application of the field *)
+  | Some (EApp _) as found -> found
   | _ -> None
 
 (* The tables the parser fills and the formatter reads, emptied before a reading that stands alone

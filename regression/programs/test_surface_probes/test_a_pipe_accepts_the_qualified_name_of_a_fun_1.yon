@@ -1,4 +1,4 @@
 fun run: Number {
   o := Account.prova
-  return o ↦ Account.saldo
+  return Account.saldo(o)
 }

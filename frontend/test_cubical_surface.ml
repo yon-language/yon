@@ -78,6 +78,9 @@ let () =
        check (Printf.sprintf "refl(number): infer failed: %s"
                 (Tycheck.error_to_string e)) false);
 
+  (* the bridge form x ↦ e: the parser leaves the arrow at the site of the transport *)
+  Hashtbl.replace Surface_ast.arrow_sites
+    (dl.file, dl.start_line, dl.start_col, "transport") Surface_ast.Apply;
   let transport_refl =
     ECall ("transport", [ERefl (EVar ("number", dl), dl); ELit (LitNumber 5.0, dl)], dl) in
   (match Tycheck.infer env ctx transport_refl with

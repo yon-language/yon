@@ -1,3 +1,3 @@
-  fun peak_of(d1: Number, d2: Number): Σp : Peak, (p ↦ Peak.left = d1) ∧ (p ↦ Peak.right = d2) {
+  fun peak_of(d1: Number, d2: Number): Σp : Peak, (Peak.left(p) = d1) ∧ (Peak.right(p) = d2) {
     return pair((d1, d2) ↪ mk, pair(stay d1, stay d2))
   }

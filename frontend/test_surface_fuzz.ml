@@ -128,7 +128,7 @@ and gen_cubical d =
     | 3 -> Printf.sprintf "(%s through %s)" (gen_cubical (d-1)) cubfn_pool.(Random.int 3)
     | 4 -> Printf.sprintf "stay %s" (num ())
     | 5 -> Printf.sprintf "(%s).start" (gen_cubical (d-1))
-    | 6 -> Printf.sprintf "transport((%s <=> %s), %s)"
+    | 6 -> Printf.sprintf "(%s |-> (%s <=> %s))"
              cubfn_pool.(Random.int 3) cubfn_pool.(Random.int 3) (num ())
     | _ -> Printf.sprintf "match S1.base { base => %s, loop => walk i => %s }"
              (num ()) (num ())

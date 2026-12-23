@@ -142,28 +142,23 @@
      | _ -> ());
     e
 
-  (* a ↦ f, a ↪ Arm: the left side enters as the first argument, a tuple spreads. The
-     checker knows whether the name is a fun or an arm, and holds each arrow to its own. *)
+  (* a ↦ e carries a value along the bridge e, an equivalence or a path between types: a name is
+     read by its type, any other expression is the transport itself. a ↪ Arm is an injection, a
+     tuple spreads. The checker holds each arrow to its own kind of target. *)
   let arrow kind a b (loc : location) =
     let lhs = tuple_components a in
     let call =
       match b with
       | ERefl (EVar ("__plainly__", _), _) ->
           form_gone "`clear` takes no argument: the trivial path on a value is stay a, and clear alone closes a proof by computation"
-      | ECall (name, _, _) ->
-          (* the right of an arrow is a name: its arguments are the tuple on the left *)
-          let shown = Str.global_replace (Str.regexp_string "__") "." name in
-          let sym = match kind with
-            | Surface_ast.Inject -> "\xe2\x86\xaa"
-            | _ -> "\xe2\x86\xa6" in
-          failwith (Printf.sprintf
-            "the right of an arrow is a name: write (a, y) %s %s, not a %s %s(y)" sym shown sym shown)
       | EVar (name, _) -> ECall (name, lhs, loc)
       | EField (EVar (obj, _), fld, _) when dot_is_module obj -> dot_call_expr obj fld lhs loc
-      (* x ↦ e.forth: a field read off a point is applied *)
-      | EField (_, _, _) when kind = Surface_ast.Apply -> EApp (b, lhs, loc)
-      | _ when kind = Surface_ast.Apply ->
-          failwith "[parser] the right of \xe2\x86\xa6 is a name or a field read off a point: x \xe2\x86\xa6 f, x \xe2\x86\xa6 e.f"
+      | _ when kind = Surface_ast.Apply -> ECall ("transport", b :: lhs, loc)
+      | ECall (name, _, _) ->
+          (* the right of an injection is a name: its arguments are the tuple on the left *)
+          let shown = Str.global_replace (Str.regexp_string "__") "." name in
+          failwith (Printf.sprintf
+            "the right of an arrow is a name: write (a, y) \xe2\x86\xaa %s, not a \xe2\x86\xaa %s(y)" shown shown)
       | _ -> failwith "[parser] the right of an arrow must be a name" in
     (match call with
      | ECall (n, _, _) ->

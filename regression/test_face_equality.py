@@ -183,6 +183,6 @@ def test_an_instance_of_an_algebra_on_i64_is_no_int64_outside_its_house(tmp_path
 
 
 def test_the_identity_equivalence_of_a_place_is_on_the_place_not_on_its_carrier(tmp_path):
-    body = ("  c := transport(idEquiv(Celsius), Celsius.degrees(5))\n"
+    body = ("  c := Celsius.degrees(5) ↦ idEquiv(Celsius)\n"
             "  return if Celsius.reading(c) == 5 then 42 else 1")
     assert _exit(tmp_path, body) == 42

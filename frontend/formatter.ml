@@ -139,7 +139,8 @@ and fmt_expr (e : expr) : string =
        | EVar _ | EField _ | EParen _ | ECall _ | EApp _ -> fmt_expr o ^ "." ^ f
        | _ -> "(" ^ fmt_expr o ^ ")." ^ f)
   | ECall (name, args, l)
-    when Hashtbl.mem Surface_ast.arrow_sites (l.file, l.start_line, l.start_col, name) ->
+    when name <> "transport"
+         && Hashtbl.mem Surface_ast.arrow_sites (l.file, l.start_line, l.start_col, name) ->
       (* an arrow: application, or injection into an arm *)
       let sym = match Hashtbl.find Surface_ast.arrow_sites (l.file, l.start_line, l.start_col, name) with
         | Surface_ast.Apply -> "\xe2\x86\xa6"
@@ -150,6 +151,12 @@ and fmt_expr (e : expr) : string =
            fmt_expr a ^ " " ^ sym ^ " " ^ target
        | [a] -> "(" ^ fmt_expr a ^ ") " ^ sym ^ " " ^ target
        | _ -> "(" ^ String.concat ", " (List.map fmt_expr args) ^ ") " ^ sym ^ " " ^ target)
+  | ECall ("transport", [e; x], l)
+    when Hashtbl.mem Surface_ast.arrow_sites (l.file, l.start_line, l.start_col, "transport") ->
+      let side = function
+        | (ELit _ | EVar _ | ECall _ | EField _ | EParen _) as a -> fmt_expr a
+        | a -> "(" ^ fmt_expr a ^ ")" in
+      side x ^ " \xe2\x86\xa6 " ^ side e
   | ECall ("equiv", [f; g; eta; eps], _) ->
       (* an equivalence: its laws closed by computation, or given by two funs *)
       let closes v = function
@@ -174,6 +181,9 @@ and fmt_expr (e : expr) : string =
       Printf.sprintf "%s %s %s" (fmt_expr a) (List.assoc name connectives) (fmt_expr b)
   | ECall (name, [a], _) when List.mem_assoc name negations ->
       List.assoc name negations ^ fmt_expr a
+  | ECall (name, args, l) when Surface_ast.dot_call name args l <> None ->
+      let (recv, rest) = Option.get (Surface_ast.dot_call name args l) in
+      Printf.sprintf "%s.%s(%s)" (fmt_expr recv) name (String.concat ", " (List.map fmt_expr rest))
   | ECall (name, args, _) ->
       (* Undo the parser's normalization, to reprint the surface syntax the
        * user wrote:
@@ -247,14 +257,6 @@ and fmt_expr (e : expr) : string =
   | EWireTo (sp, _) -> "wire to space " ^ sp
   | EReductionLam (ps, body, p, _) ->
       Printf.sprintf "reduction(%s) => %s of %s" (lam_params ps) (fmt_expr body) p
-  | EApp ((EField _ as head), args, _) ->
-      (* x ↦ e.f: a field read off a point, applied *)
-      let target = fmt_expr head in
-      (match args with
-       | [(ELit _ | EVar _ | ECall _ | EField _ | EParen _ | EApp (EField _, _, _)) as a] ->
-           fmt_expr a ^ " \xe2\x86\xa6 " ^ target
-       | [a] -> "(" ^ fmt_expr a ^ ") \xe2\x86\xa6 " ^ target
-       | _ -> "(" ^ String.concat ", " (List.map fmt_expr args) ^ ") \xe2\x86\xa6 " ^ target)
   | EApp (head, args, _) ->
       Printf.sprintf "%s(%s)" (fmt_expr head) (String.concat ", " (List.map fmt_expr args))
   | EIn (e, ctx, _) -> fmt_expr e ^ " in " ^ ctx
