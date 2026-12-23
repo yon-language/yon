@@ -1,4 +1,4 @@
 place Square {
-  side := Number
+  side Number
   fun area(s: Square): Number { return s.side * s.side }
 }

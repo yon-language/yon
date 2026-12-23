@@ -33,25 +33,15 @@ meaningless outside the heap that minted it.
 ## Equality for free
 
 The consequence that pays for itself: **same content ⟺ same slot**. Equality
-of arbitrarily large values is one number comparison. This is the entire
-implementation of `Text.equal` in the runtime:
-
-```c
-double yon_rt_string_equal(double a_id_d, double b_id_d) {
-    uint32_t sa = (uint32_t)a_id_d, sb = (uint32_t)b_id_d;
-    /* Content-addressed: same slot <=> same bytes. */
-    return (sa == sb) ? 1.0 : 0.0;
-}
-```
-
-And it holds *by construction*, whatever route built the value:
+of arbitrarily large values is one number comparison: `a == b` on two texts
+compiles to one compare of the two handles, with no call to the runtime. And it holds *by construction*, whatever route built the value:
 
 <!-- yon-gate: exit 42 -->
 ```yon
 fun main: Number {
   a := "ab"
   b := Text.concat("a", "b")     // built by a different route
-  same := Text.equal(a, b)       // 1.0: same content, same slot
+  same := a == b                 // same content, same slot
   return if same then 42 else 0
 }
 ```

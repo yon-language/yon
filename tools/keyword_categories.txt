@@ -55,7 +55,6 @@ word	I1	hott
 word	if	control
 word	import	storage
 word	in	word
-word	ind_path	hott
 word	induct	hott
 word	internal	storage
 word	is	word

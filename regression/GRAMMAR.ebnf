@@ -39,9 +39,15 @@ typed_quantifier ::= quantifier_kw IDENT COLON IDENT
 quantifier_kw ::= FORALL
                 | EXISTS
 
-topos_prop_decl ::= PROP_KW IDENT LPAREN param_list RPAREN EQ expr
-                  | PROP_KW IDENT LPAREN param_list RPAREN EQ
-                    typed_quantifiers LPAREN expr RPAREN
+prop_defines ::= COLONEQ
+               | EQ
+
+prop_body_follows ::= COMMA
+                    | LPAREN
+
+topos_prop_decl ::= PROP_KW IDENT LPAREN param_list RPAREN prop_defines expr
+                  | PROP_KW IDENT LPAREN param_list RPAREN prop_defines
+                    typed_quantifiers prop_body_follows expr
                   | PROP_KW IDENT LPAREN param_list RPAREN
 
 topos_morphisms_opt ::= morphism_decl+?
@@ -150,7 +156,6 @@ place_member_no_on_error ::= field_or_cell
                            | nat_transform_decl
 
 field_decl ::= IDENT type_expr
-             | IDENT COLONEQ type_expr
 
 cell_decl ::= CELL IDENT FROM expr TO expr
 
@@ -591,7 +596,7 @@ other_atom ::= prefixed_atom_1
              | FST LPAREN expr RPAREN
              | SND LPAREN expr RPAREN
              | INDUCT LPAREN expr COMMA expr RPAREN
-             | IND_PATH LPAREN expr COMMA expr COMMA expr RPAREN
+             | IND_PATH LPAREN expr_list RPAREN
              | QUOTE LPAREN IDENT COMMA expr RPAREN
              | EL_MATCH LPAREN expr COMMA expr COMMA expr RPAREN
              | HIT_ELIM LPAREN expr COMMA LBRACKET (hit_branch (COMMA

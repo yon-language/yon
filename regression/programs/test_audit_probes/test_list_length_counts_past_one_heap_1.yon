@@ -1,5 +1,5 @@
 place Entry {}
 fun main(): Number {
-  _a := IO.print_num(List.length(Sequence.range(200000)))
+  _a := IO.print_num(List.length(List.range(200000)))
   return 0
 }

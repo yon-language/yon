@@ -33,7 +33,7 @@ _HELLO = program("test_text_concat/module_1.yon")
 
 
 def test_the_sum_of_two_strings_known_only_at_run_time_is_their_concatenation(tmp_path):
-    body = '  return if Text.equal(hello + hello, "hellohello") && Text.length(hello) == 5 then 42 else 1'
+    body = '  return if hello + hello == "hellohello" && Text.length(hello) == 5 then 42 else 1'
     assert _exit(tmp_path, _HELLO, body) == 42
 
 
@@ -42,7 +42,7 @@ def test_the_empty_string_is_the_unit_of_the_concatenation(tmp_path):
     body = ('  a := none + hello\n'
             '  b := hello + none\n'
             '  c := none + none\n'
-            '  return if Text.equal(a, "hello") && Text.equal(b, "hello")'
+            '  return if a == "hello" && b == "hello"'
             ' && Text.length(c) == 0 then 42 else 1')
     assert _exit(tmp_path, top, body) == 42
 
@@ -60,7 +60,7 @@ def test_a_long_string_concatenates_whole(tmp_path):
 def test_a_concatenation_in_a_loop_keeps_every_piece(tmp_path):
     body = ('  mut s := ""\n'
             '  for every x in List.cons(1, List.cons(2, List.cons(3, List.empty))) { s <- s + "ab" }\n'
-            '  return if Text.equal(s, "ababab") then 42 else 1')
+            '  return if s == "ababab" then 42 else 1')
     assert _exit(tmp_path, "", body) == 42
 
 
@@ -69,7 +69,7 @@ def test_a_lambda_whose_parameter_is_text_by_its_use_concatenates(tmp_path):
     # is text once the program is checked
     body = ('  twice := fun(a) => a + a\n'
             '  join := fun(a, b) => a + b\n'
-            '  return if Text.equal(twice(hello), "hellohello")'
+            '  return if twice(hello) == "hellohello"'
             ' && Text.length(join(hello, twice(hello))) == 15 then 42 else 1')
     assert _exit(tmp_path, _HELLO, body) == 42
 
@@ -78,7 +78,7 @@ def test_a_lambda_on_a_place_of_text_concatenates(tmp_path):
     name = {"Name": program("test_text_concat/test_a_lambda_on_a_place_of_text_concatenates_1.yon")}
     top = program("test_text_concat/test_a_lambda_on_a_place_of_text_concatenates_2.yon")
     body = ('  twice := fun(a) => a + a\n'
-            '  return if Text.equal(Name.spelled(twice(hello)), "hellohello") then 42 else 1')
+            '  return if Name.spelled(twice(hello)) == "hellohello" then 42 else 1')
     assert _exit(tmp_path, top, body, name) == 42
 
 

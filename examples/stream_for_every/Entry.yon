@@ -1,7 +1,6 @@
 place Entry {
-// for_every: the stream method. Each value is handed to the function;
-// the drain stops on its own at the structural close of the produce.
-// (Lists keep the `for every x in xs` statement; streams use the method.)
+// A stream is read with the statement `for every`: each value runs the body once,
+// and the drain stops on its own when the produce ends.
 fun display(v: Number): Number visits Output {
   _p := IO.print_num(v)
   return 0
@@ -11,7 +10,9 @@ fun main(): Number visits Output {
     emit 5
     emit 2
   }
-  s.for_every(display)
+  for every v in s {
+    display(v)
+  }
   return 0
 }
 }

@@ -70,9 +70,6 @@ UNITS = _units()
 KNOWN_DEFECTS = {
     "examples/false_coherence.yon": "yonfmt writes 1.0 as 1",
     "prelude": "yonfmt writes the negative literal -n as 0 - n",
-    "examples/kw_paths": "yonfmt writes ind_path(0, d, p) as induct(d, p), and the 0 that was written is lost",
-    "regression/yon_tests/runtime/j_computes.yon":
-        "yonfmt writes ind_path(0, d, p) as induct(d, p), and the 0 that was written is lost",
     "regression/canonical_forms/algebra/model": "yonfmt drops `uses algebra` from a place declared by its arms",
 }
 

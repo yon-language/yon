@@ -164,7 +164,7 @@ fun main: Number {
 ```
 
 Equality of whole trees is one comparison, the same trick as
-`Text.equal`, at any depth.
+`==` on `Text`, at any depth.
 
 ## VoyagerList: storage that heals
 

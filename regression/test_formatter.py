@@ -24,14 +24,6 @@ LSP = ROOT / "frontend" / "_build" / "default" / "yon_lsp.exe"
 
 CANONICAL = ROOT / "regression" / "canonical_forms"
 
-# Two accepted fixtures use a form the formatter does not write, and that leaves the language: the
-# operation at top level and the binding at top level. They leave the corpus with their forms.
-UNCOVERED = {
-    CANONICAL / "algebra" / "standalone_op.yon": "an operation at top level (a form that leaves)",
-    CANONICAL / "binding" / "canonical.yon": "a binding at top level (a form that leaves)",
-}
-
-
 def _refused_by_the_parser(f: Path) -> bool:
     """A file of a refusal proof the parser refuses on purpose (its .expect: reject_clean, E1xxx):
     a text that does not parse cannot be formatted."""
@@ -50,13 +42,10 @@ def _refused_by_the_parser(f: Path) -> bool:
 # that formats again fails the run, and its entry must go with the defect.
 DECIMAL = "yonfmt writes 1.0 as 1"
 NEGATIVE = "yonfmt writes the negative literal -n as 0 - n"
-MOTIVE = "yonfmt writes ind_path(0, d, p) as induct(d, p), and the 0 that was written is lost"
 USES = "yonfmt drops `uses algebra` from a place declared by its arms"
 KNOWN_DEFECTS = {
     ROOT / "examples" / "false_coherence.yon": DECIMAL,
     ROOT / "prelude" / "heap" / "FnvHeap.yon": NEGATIVE,
-    ROOT / "examples" / "kw_paths" / "Entry.yon": MOTIVE,
-    ROOT / "regression" / "yon_tests" / "runtime" / "j_computes.yon": MOTIVE,
     CANONICAL / "algebra" / "model" / "Coin.yon": USES,
 }
 
@@ -67,7 +56,7 @@ CORPUS = sorted(
                 + list((ROOT / "selfhost").rglob("*.yon"))
                 + list((ROOT / "meta").rglob("*.yon"))
                 + list(CANONICAL.rglob("*.yon")))
-    if f not in UNCOVERED and not _refused_by_the_parser(f)
+    if not _refused_by_the_parser(f)
 )
 
 
@@ -106,7 +95,6 @@ def test_formatter_is_idempotent_on_corpus(tmp_path):
 DEFECT_PROGRAMS = [
     ("decimal_literal.yon", "x + 1.0", DECIMAL),
     ("negative_literal.yon", "-3750763034362895579", NEGATIVE),
-    ("ind_path_motive.yon", "ind_path(0, diag,", MOTIVE),
     ("uses_algebra_on_arms.yon", "place Coin uses algebra Turn {", USES),
 ]
 
@@ -125,7 +113,7 @@ def test_formatter_keeps_what_was_written(tmp_path, name, kept, defect):
 
 @pytest.mark.skipif(not FMT.exists(), reason="yonfmt not built")
 @pytest.mark.parametrize("name,kept", [
-    ("heyting_literal.yon", "heyting(5, 0)")])
+    ("heyting_literal.yon", "heyting(5, 0)"), ("path_induction.yon", "induct(diag,")])
 def test_formatter_writes_the_form_of_the_source(tmp_path, name, kept):
     f = tmp_path / name
     f.write_text(program("test_formatter/" + name))

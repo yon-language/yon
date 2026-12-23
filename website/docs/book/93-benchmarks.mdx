@@ -77,7 +77,7 @@ exact nanoseconds are this machine's, and yours will differ in the constants, no
 
 | Operation | Apple M1 |
 |---|--:|
-| `Text.equal` (1-char and 32,768-char) | below floor |
+| `==` on `Text` (1-char and 32,768-char) | below floor |
 | `MerkleTree.equal` (two equal trees) | below floor |
 | `VoyagerList.seal` (Golay encode) | below floor |
 | `Vec.push` | below floor |
@@ -100,7 +100,7 @@ printing noise. Five of them, the two string and the Merkle equalities, the Gola
 vector push, came out with a baseline-subtracted net at or below zero: the operation costs less than
 the run-to-run variance of its baseline, so subprocess timing cannot resolve it. These are
 sub-nanosecond. The in-process gate (`regression/bench/eq_constant`) is finer and does resolve
-`Text.equal`, at about 1 ns, and the same 1 ns at 1 and at 32,768 characters. Equality is flat in
+`==` on `Text`, at about 1 ns, and the same 1 ns at 1 and at 32,768 characters. Equality is flat in
 the size of the value; it is just faster than this harness can see from outside.
 
 The heavier numbers tell their own truth, and the gaps between them are the proof. `Arena.get`
@@ -253,7 +253,7 @@ except a union or an intersection of two equal sets, which the FNV heap answers 
 ## Equality is flat in the size of the value
 
 The headline of the content-addressed heap is that equality does not grow with the data. The
-`eq_constant` benchmark builds strings of 1, 1024, and 32,768 characters and times `Text.equal`
+`eq_constant` benchmark builds strings of 1, 1024, and 32,768 characters and times `==` on `Text`
 at each, net of the loop baseline:
 
 | Text length | per-call |

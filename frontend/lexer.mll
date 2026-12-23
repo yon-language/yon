@@ -68,7 +68,7 @@
       "law", LAW;
       "uses", USES;
       "algebra", ALGEBRA;
-      "fold", FOLD;             (* names the fold function, e.g. fold "sum_f64" *)
+      "fold", FOLD;             (* s.fold(init, f); refused as a clause of a reduction *)
 
       (* The explicit vocabulary of category theory, exposed directly in the
          surface language. A `topos` is a category rich enough to do logic

@@ -40,7 +40,6 @@ place Text carried by text uses algebra Monoid {
   fun char_at(s: Text, i: Number): Number is given
   fun concat(a: Text, b: Text): Text is given
   fun from_char(c: Number): Text is given
-  fun equal(a: Text, b: Text): Boolean is given
   fun substring(s: Text, start: Number, len: Number): Text is given
   /* `pos`, not `from` nor `at`: both are words of the language, which take
      precedence over the names of the prelude, as `drop` and `repeat` do. */
@@ -55,14 +54,13 @@ place Text carried by text uses algebra Monoid {
 
   fun starts_with(s: Text, p: Text): Boolean {
     return if Text.length(p) > Text.length(s) then false
-           else Text.equal(Text.substring(s, 0, Text.length(p)), p)
+           else Text.substring(s, 0, Text.length(p)) == p
   }
 
   fun ends_with(s: Text, p: Text): Boolean {
     return if Text.length(p) > Text.length(s) then false
-           else Text.equal(
-             Text.substring(s, Text.length(s) - Text.length(p),
-                            Text.length(p)), p)
+           else Text.substring(s, Text.length(s) - Text.length(p),
+                               Text.length(p)) == p
   }
 
   /* ─── Extraction ─────────────────────────────────────────────── [T] ─── */

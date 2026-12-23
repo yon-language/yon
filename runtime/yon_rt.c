@@ -7480,12 +7480,6 @@ double yon_rt_string_concat(double a_id_d, double b_id_d) {
     return (double)slot;
 }
 
-double yon_rt_string_equal(double a_id_d, double b_id_d) {
-    uint32_t sa = (uint32_t)a_id_d, sb = (uint32_t)b_id_d;
-    /* Content-addressed: same slot ⟺ same bytes. */
-    return (sa == sb) ? 1.0 : 0.0;
-}
-
 double yon_rt_string_char_at(double str_id_d, double idx_d) {
     ds_ensure_init();
     uint32_t slot = (uint32_t)str_id_d;

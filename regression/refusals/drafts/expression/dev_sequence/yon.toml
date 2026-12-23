@@ -1,5 +1,0 @@
-[package]
-name = "dev_sequence"
-
-[runtime]
-backend = "separate"

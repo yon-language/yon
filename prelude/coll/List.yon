@@ -54,4 +54,14 @@ place List<V> {
   fun filter<V>(l: List<V>, f: V -> Boolean): List<V> {
     return reverse(filter_onto(l, f, empty))
   }
+  /* 0, 1, …, n - 1 */
+  fun range(n: Number): List<Number> {
+    mut r := empty
+    mut i := n
+    while i > 0 do {
+      i <- i - 1
+      r <- (i, r) ↪ Cons
+    }
+    return r
+  }
 }

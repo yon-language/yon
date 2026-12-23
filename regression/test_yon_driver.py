@@ -74,4 +74,4 @@ def test_roadmap_commands_fail_honestly(cmd):
 
 def test_unknown_command_fails():
     r = _yon("frobnicate")
-    assert r.returncode == 2 and "unknown command" in r.stderr
+    assert r.returncode == 64 and "unknown command" in r.stderr

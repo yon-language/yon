@@ -140,7 +140,7 @@ TOKEN	REFL
 TOKEN	PAIR
 TOKEN	FST
 TOKEN	SND
-TOKEN	IND_PATH
+TOKEN	IND_PATH	refused=by every production of parser.mly
 TOKEN	EL
 TOKEN	QUOTE
 TOKEN	EL_MATCH
@@ -298,7 +298,7 @@ KEYWORD	refl	REFL
 KEYWORD	pair	PAIR
 KEYWORD	fst	FST
 KEYWORD	snd	SND
-KEYWORD	ind_path	IND_PATH
+KEYWORD	ind_path	IND_PATH	refused=by every production of parser.mly
 KEYWORD	El	EL
 KEYWORD	quote	QUOTE
 KEYWORD	el_match	EL_MATCH

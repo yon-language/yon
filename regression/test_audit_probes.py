@@ -168,7 +168,7 @@ def test_an_xrelmap_is_keyed_by_lattice_points(tmp_path):
 
 
 # --- a name is defined: x := e -------------------------------------------------
-# `:=` reads "is defined as", the same symbol as a field's `side := Number`:
+# `:=` reads "is defined as":
 # x equals e by definition for its whole scope. `holds` is no word of the
 # language, so it is free as a name.
 
@@ -941,7 +941,7 @@ _ENTRY_RESOLVED_desugar = (program("test_audit_probes/module_16.yon"))
 def _circle_desugar(indent):
     # line 5 of this file: the call `seven(s)` sits at the same (line, col) as
     # `sq.area()` in Entry.yon when indent is two spaces.
-    return ("place Circle {\n  r := Number\n"
+    return ("place Circle {\n  r Number\n"
             "  fun area(c: Circle): Number { return c.r * c.r * 3 }\n"
             "  fun k(s: Square): Number {\n"
             f"{indent}return seven(s) + 0 }}\n"
@@ -2254,7 +2254,7 @@ fun used(m: Generated<Number>): Number {
 fun main: Number {
   m := Generated.gen(Generated.gen(Generated.generated_by(plus, HashSet.empty), 3), 5)
   before := used(m)
-  mut r := List.reverse(Sequence.range(%d))
+  mut r := List.reverse(List.range(%d))
   after := used(m)
   return if before == after then 1 else 0
 }

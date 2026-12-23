@@ -973,7 +973,6 @@ double yon_rt_io_print_num(double x);
 double yon_rt_string_from_int(double n);
 double yon_rt_string_length(double str_id);
 double yon_rt_string_concat(double a_id, double b_id);
-double yon_rt_string_equal(double a_id, double b_id);
 double yon_rt_string_char_at(double str_id, double idx);
 double yon_rt_string_print(double str_id);
 double yon_rt_time_now_ms(void);

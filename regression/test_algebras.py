@@ -171,15 +171,15 @@ def test_a_law_with_its_statement_is_not_asked_of_the_named_algebra(tmp_path):
     assert _run(exe).returncode == 42
 
 
-def test_a_standalone_operation_that_names_an_unknown_algebra_is_refused(tmp_path):
-    src = "operation twice(a: Number): Number uses algebra Additivee\n"
+def test_an_operation_that_names_an_unknown_algebra_is_refused(tmp_path):
+    src = "place Twice { operation twice(a: Number): Number uses algebra Additivee }\n"
     rc, out, _ = _build(tmp_path, {"Twice": src}, "  return 42")
     assert rc != 0 and "E2102" in out and "Additivee is no algebra" in out, out
 
 
-def test_a_standalone_operation_that_names_an_algebra_passes(tmp_path):
-    src = "operation twice(a: Number): Number uses algebra Additive\n"
-    rc, out, exe = _build(tmp_path, {"Twice": src}, "  return 42")
+def test_an_operation_that_names_an_algebra_passes(tmp_path):
+    src = "place Twice { operation twice(a: Number): Number uses algebra Additive }\n"
+    rc, out, exe = _build(tmp_path, {"Twice": src}, "  return 42", objects=["Twice"])
     assert rc == 0, out
     assert _run(exe).returncode == 42
 

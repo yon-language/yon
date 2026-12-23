@@ -95,7 +95,6 @@ let wires_fun (fd : S.fun_decl) : (string * S.location) list =
 let wires_topdecl (td : S.top_decl) : (string * S.location) list =
   match td with
   | S.TopFun fd -> wires_fun fd
-  | S.TopLet (_, e, _) -> wires_expr e
   | S.TopReduction rd ->
       List.concat_map (function
           | S.RcOn (_, _, body, _) -> List.concat_map wires_stmt body

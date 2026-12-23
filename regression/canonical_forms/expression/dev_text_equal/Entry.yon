@@ -1,0 +1,6 @@
+place Entry {
+  fun main: Number {
+    same := Text.equal("ciao", "mondo")
+    return 0
+  }
+}

@@ -1367,8 +1367,7 @@ and desugar_expr (e0 : S.expr) : C.term =
             let suffix = String.sub name (idx + 2) (String.length name - idx - 2) in
             let is_method = (suffix = "map" || suffix = "filter"
                           || suffix = "fold" || suffix = "take"
-                          || suffix = "sum_take" || suffix = "to_stream"
-                          || suffix = "for_every") in
+                          || suffix = "sum_take" || suffix = "to_stream") in
             let is_lower = String.length prefix > 0
               && let c = prefix.[0] in c >= 'a' && c <= 'z'
             in
@@ -1387,7 +1386,6 @@ and desugar_expr (e0 : S.expr) : C.term =
         | "map" -> ("__stream_map", wrap_fn 1 args)
         | "filter" -> ("__stream_filter", wrap_fn 1 args)
         | "fold" -> ("__stream_fold", wrap_fn 2 args)
-        | "for_every" -> ("__stream_for_every", args)
         (* iterate/take/sum_take map to bare stream
          * builtins; to_stream is a semantic no-op (the list is already a
          * stream). *)
@@ -1395,8 +1393,6 @@ and desugar_expr (e0 : S.expr) : C.term =
         | "take" -> ("__stream_take", args)
         | "sum_take" -> ("__stream_sum_take", args)
         | "to_stream" -> ("__stream_to_stream", args)
-        (* Backward-compat: Sequence.X e Stream.X surface syntax. *)
-        | "Sequence__fold" -> ("List__fold_left", args)
         (* Wire: the cross-Space channel family. Surface Wire.X maps to
            the runtime Stream__X symbols (the C runtime keeps the Stream__
            names). The Stream.X
@@ -2861,7 +2857,7 @@ let v1_try_hoist_stmt (st : S.stmt) : S.stmt list option =
   match st with
   | S.SReturn (e, l) -> let (pre, e') = v1_hoist_expr e in wrap pre (S.SReturn (e', l))
   | S.SLet (x, e, l) -> let (pre, e') = v1_hoist_expr e in wrap pre (S.SLet (x, e', l))
-  | S.SCall (name, args, l) when name <> "fold" && name <> "for_every" ->
+  | S.SCall (name, args, l) when name <> "fold" ->
       let (ps, args') = List.split (List.map v1_hoist_operand args) in
       wrap (List.concat ps) (S.SCall (name, args', l))
   | _ -> None
@@ -2893,13 +2889,6 @@ let rec v1_lower_stmt (st : S.stmt) : S.stmt list =
   | S.SScope (b, r, loc) -> [S.SScope (body b, r, loc)]
   | S.SProduce (b, loc) -> [S.SProduce (body b, loc)]
   | S.SForces (stg, c, b, loc) -> [S.SForces (stg, c, body b, loc)]
-  | S.SCall ("for_every", [S.EVar (recv, _); f], loc)
-    when Hashtbl.mem S.stream_method_table (loc.S.start_line, loc.S.start_col) ->
-      v1_lower_stream_for_every recv f loc
-  | S.SLet (x, S.ECall ("for_every", [S.EVar (recv, _); f], eloc), loc)
-    when Hashtbl.mem S.stream_method_table (eloc.S.start_line, eloc.S.start_col) ->
-      v1_lower_stream_for_every recv f loc
-      @ [S.SLet (x, v1_num 0.0, loc)]
   | S.SCall ("fold", [S.EVar (recv, _); init; f], loc)
     when Hashtbl.mem S.stream_method_table (loc.S.start_line, loc.S.start_col) ->
       fst (v1_lower_stream_fold recv init f loc)
@@ -3010,27 +2999,6 @@ and v1_lower_foreach_stream x e b loc =
       :: b
       @ [ S.SLet (v1_fresh "adv",
                   v1_call "__cell_set" [S.EVar (cur, l); recv ()], loc) ],
-      loc) ]
-
-and v1_lower_stream_for_every recv f loc =
-  (* s.for_every(f): drain the stream, calling f on each value. The
-     lambda is bound once to a name (the let-position lifting handles
-     both inline and named forms); state, if any, threads through fold
-     instead: capture-and-mutate is not closure semantics we offer. *)
-  let fn = v1_fresh "fe_f" in
-  let w = v1_fresh "fe_w" in
-  let cur = v1_fresh "fe_cur" in
-  let l = S.dummy_loc in
-  let getcur () = v1_call "__cell_get" [S.EVar (cur, l)] in
-  let recvw () = v1_call "Wire__recv" [S.EVar (w, l)] in
-  [ S.SLet (fn, f, loc);
-    S.SLet (w, S.EVar (recv, l), loc);
-    S.SLet (cur, v1_call "__cell_make" [recvw ()], loc);
-    S.SWhile (
-      S.EBinop (S.OpNeq, getcur (), v1_num 4294967295.0, l),
-      [ S.SLet (v1_fresh "fe_r", S.ECall (fn, [getcur ()], l), loc);
-        S.SLet (v1_fresh "adv",
-                v1_call "__cell_set" [S.EVar (cur, l); recvw ()], loc) ],
       loc) ]
 
 and v1_lower_stream_fold recv init f loc =
@@ -3495,7 +3463,6 @@ let rec process_top_decl (res : desugar_result) (td : S.top_decl) : desugar_resu
         ctx = Reduce.declare_reduction res.ctx core_rd;
         reductions_surface = (rd.S.rd_name, rd) :: res.reductions_surface }
   | S.TopOperation _ -> res
-  | S.TopLet _ -> res
   | S.TopGeomMorphism gm ->
       (* Thesis #3 bridge + Opzione 1: a geometric morphism IS a directed
        * inclusion cell, and its witness is extracted from the body of f^*
@@ -3886,7 +3853,7 @@ let acting_houses =
 let pure_houses =
   [ "LatticePoint"; "XRelFrame"; "Vec"; "HashMap"; "Route"; "HashSet"; "XSet"; "XRelSet";
     "XRelMap"; "XSimplex"; "XTower"; "MerkleTree"; "Leech"; "VoyagerList"; "Math"; "Bits";
-    "Number"; "Text"; "Args"; "Crypto"; "Stream"; "Sequence" ]
+    "Number"; "Text"; "Args"; "Crypto"; "Stream" ]
 
 let acting_methods : string list Lazy.t = lazy
   ("fold" (* it may consume a wire *) :: "awaits" ::

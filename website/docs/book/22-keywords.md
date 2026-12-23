@@ -27,7 +27,7 @@ A Yon program is a list of these.
 
 #### `place`
 
-An object living in a world. A place is declared in one of two shapes, both inside `place Name { ... }`. As a **product**: named fields (`side := Number`, or the bare `side Number`), plus operations (mediated arrows, listed inline with the fields); instances are built with `P ⟨ field value ⟩`. As a **coproduct**: a `this >` clause naming the arms it is the sum of (`place Tree { this > Leaf Number :U Node Tree Tree }`). Inside a Space directory, one place per file, the file's basename is the place name; the world is inferred from the project layout. There is no surface `world` keyword: a world is declared in `yon.toml` (`[world.Name]`), and a Space is a directory under the project root, not a surface declaration. The `space` token survives only inside `wire to space S` (see `wire`).
+An object living in a world. A place is declared in one of two shapes, both inside `place Name { ... }`. As a **product**: named fields (`side Number`), plus operations (mediated arrows, listed inline with the fields); instances are built with `P ⟨ field value ⟩`. As a **coproduct**: a `this >` clause naming the arms it is the sum of (`place Tree { this > Leaf Number :U Node Tree Tree }`). Inside a Space directory, one place per file, the file's basename is the place name; the world is inferred from the project layout. There is no surface `world` keyword: a world is declared in `yon.toml` (`[world.Name]`), and a Space is a directory under the project root, not a surface declaration. The `space` token survives only inside `wire to space S` (see `wire`).
 
 #### `this`
 
@@ -37,7 +37,7 @@ Heads the coproduct clause of a block place: `this > A :U B` declares the place 
 
 #### `import`
 
-Brings a module or a qualified symbol into scope: `import "x/rates"`, `import q as a`. Multi-file by nature; see the chapter on projects and packages.
+Brings a module or a qualified symbol into scope: `import "x/rates"`, `import Bank::deposit`. An import is not renamed (E1003). Multi-file by nature; see the chapter on projects and packages.
 
 #### `internal`
 
@@ -230,7 +230,7 @@ place Entry {
 
 #### `produce`
 
-The producer block: `produce { ... }` opens a local channel, a `Wire<T>` (the same mechanism as the Wire between Spaces), the body emits into it, and the value of the block is the channel. Channels are consumed with the methods: `s.fold(init, fun(acc, v) => ...)` accumulates (state threads through the parameters), `s.for_every(f)` runs a function on each value. The close is structural: when the block ends, nobody can write any more, so the channel closes itself and the drain stops on its own. Lists keep the `for every x in xs` statement; channels use the methods.
+The producer block: `produce { ... }` opens a local channel, a `Wire<T>` (the same mechanism as the Wire between Spaces), the body emits into it, and the value of the block is the channel. A channel is read with the statement `for every v in s { }`, or with `s.fold(init, fun(acc, v) => ...)`, which accumulates (state threads through the parameters). The close is structural: when the block ends, nobody can write any more, so the channel closes itself and the drain stops on its own.
 
 #### `emit`
 
@@ -345,7 +345,7 @@ Inside a view declaration: `show f` exposes the field, `show f = e` a derived va
 
 #### `as`
 
-The aliasing word: `import q as a`, `show f as "label"`.
+The word that names what an arm carries, `Cons as (k, t) =>`, and the label of a view, `show f as "label"`. Refused (E1003) in an import: the place before `::` already tells two funs apart.
 
 <CodeWindow file="kw_view_show/"
             run="yonc kw_view_show/ -o view_show && ./view_show; echo $?"
@@ -513,7 +513,7 @@ topos Bank where {
   
   morphism tag(s: State): Number
   morphism lift(s: State): Number
-  prop is_overdrawn(s: State) = s.balance < 0
+  prop is_overdrawn(s: State) := s.balance < 0
 }
 // Entry.yon
 place Entry {
@@ -762,7 +762,7 @@ A reserved word that appears in the surface only as the target of a wire, `wire 
 
 #### `spawn`
 
-`spawn { ... }` forks one isolated replica that runs the body in a separate OS process; `spawn in N parallel { ... }` forks N of them, which run on real cores at once. The value of a `spawn` block is the collection channel, a `Wire<T>`: every `emit` in the body contributes one element, and the parent drains it with the channel methods (`.fold`, `.for_every`). The replicas are isolated by construction (each gets its own heap), so the collection is unordered; an order-independent fold over it is deterministic.
+`spawn { ... }` forks one isolated replica that runs the body in a separate OS process; `spawn in N parallel { ... }` forks N of them, which run on real cores at once. The value of a `spawn` block is the collection channel, a `Wire<T>`: every `emit` in the body contributes one element, and the parent drains it with `for every` or `.fold`. The replicas are isolated by construction (each gets its own heap), so the collection is unordered; an order-independent fold over it is deterministic.
 
 #### `promote`
 
@@ -944,11 +944,11 @@ The second half of the old `carry x along e`, refused with it (see `carry`): the
 
 #### `ind_path`
 
-The J eliminator, the one tool of path induction: to prove something about every path, prove it on `refl`. `ind_path(C, d, p)` computes `d(basepoint)` when the path is `refl` in evidence at the call site. A J stuck on a non-trivial path is rejected at compile time, loudly: the runtime never identifies `loop` with `refl`, so the circle stays a circle.
+Refused (E1003): path induction is written `induct(d, p)`.
 
 #### `induct`
 
-`induct(d, p)` is path induction with the motive left implicit, sugar for `ind_path(0, d, p)`. It fires the same computation rule, `induct(d, refl(a)) = d(a)`, and carries the same operational boundary: a J stuck on a non-`refl` path is still rejected. The motive is omitted the way `match` omits the eliminator motive — Yon's eliminators compute, they do not carry a full dependent motive; the raw `ind_path(C, d, p)` stays available when you want to write it.
+Path induction, the J eliminator: to prove something about every path, prove it on the trivial one. `induct(d, p)` computes `d(a)` when the path is the trivial one at `a`, in evidence at the call site; on any other path it is rejected at compile time, loudly: the runtime never identifies `loop` with the trivial path, so the circle stays a circle. The motive is not written, as `match` does not write the motive of an eliminator.
 
 #### `Type`
 
@@ -961,7 +961,7 @@ The universe of types (`Type_1`, `Type_2`, ... for the levels). A universe-typed
 fun universe_taker(t: Type): Number { return 7 }
 fun main: Number {
   r := clear 7                          // a path value, let-bound
-  moved := ind_path(0, diag, clear 7)   // J computes diag(7) = 42
+  moved := induct(diag, clear 7)   // J computes diag(7) = 42
   return moved
 }`}
 </CodeWindow>

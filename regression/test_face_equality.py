@@ -144,8 +144,8 @@ def test_a_place_on_text_has_its_literals_and_its_concatenation(tmp_path):
     # two Names concatenate to a Name, at run time
     top = (program("test_face_equality/test_a_place_on_text_has_its_literals_and_its_concatenation_1.yon"))
     body = ('  both := hello + hello\n'
-            '  return if Text.equal(Name.spelled(both), "hellohello")'
-            ' && Text.equal(Name.spelled(twice(hello)), "hellohello") then 42 else 1')
+            '  return if Name.spelled(both) == "hellohello"'
+            ' && Name.spelled(twice(hello)) == "hellohello" then 42 else 1')
     rc, out, exe = _faces(tmp_path, _NAME, body, top)
     assert rc == 0, out
     assert subprocess.run([str(exe)], capture_output=True, timeout=30).returncode == 42

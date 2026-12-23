@@ -732,19 +732,6 @@ let stdlib_signatures : (string * (string * Surface_ast.ty list * Surface_ast.ty
       "take",     [tnum; tnum], tlist tnum;
       "sum_take", [tnum; tnum], tnum;
     ];
-    (* Sequence.* per pipeline deforestata.
-     * Internally: a Sequence is a "lazy iterator" over a list. The map/filter/fold
-     * ops are recognized as a complete pattern by emit_mlir and lowered to a
-     * single scf.while with no intermediate buffers. f/p/g are top-level
-     * function names (tunk = placeholder), NOT first-class functions. *)
-    "Sequence", [
-      "from_list", [tlist tunk], tnum;
-      "map",       [tnum; tunk], tnum;
-      "filter",    [tnum; tunk], tnum;
-      "fold",      [tnum; tnum; tunk], tnum;
-      (* generate [0, 1, ..., n-1] as stream. *)
-      "range",     [tnum], tnum;
-    ];
   ]
 
 (* Lookup a stdlib operation by its qualified name (e.g., "List__cons"). 

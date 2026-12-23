@@ -16,12 +16,12 @@ fun main(): Number {
   ok_msg := if Text.length(msg) == 10 then 1 else 0
 
   /* content-addressing: same literal, same slot -> equal as values */
-  ok_eq := if Text.equal("yon", lit) then 1 else 0
+  ok_eq := if "yon" == lit then 1 else 0
 
   /* the file path is finally a literal */
   _wr := File.write_text("/tmp/yon_lit.txt", msg)
   readback := File.read_text("/tmp/yon_lit.txt")
-  ok_io := if Text.equal(readback, msg) then 1 else 0
+  ok_io := if readback == msg then 1 else 0
 
   ok_env := if Env.has("PATH") then 1 else 0
 

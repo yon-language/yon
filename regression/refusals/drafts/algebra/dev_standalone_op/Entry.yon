@@ -1,4 +1,0 @@
-operation twice(a: Number): Number uses algebra Additive
-place Entry {
-  fun main: Number { return 42 }
-}

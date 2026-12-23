@@ -12,7 +12,7 @@ fun main(): Number {
   answer := 42
   greeting := "ciao"
   who := Text.concat(greeting, " mondo")       // strings are values
-  same := Text.equal("ciao", greeting)         // literals are interned
+  same := "ciao" == greeting                   // literals are interned
   wait := 2500                                 // a duration is just a number (ms)
   when same { _p := Text.print(who) }
   return Text.length(who) + (wait / 250) + answer    // 10 + 10 + 42 = 62
@@ -23,17 +23,16 @@ This program exits with 62 and prints `ciao mondo`. Walking through it:
 
 **Bindings.** `x := e` defines `x` as `e`, with no keyword. `:=` reads "is
 defined as", as in mathematics: a definition, not an assignment, valid for the
-whole scope of `x`. It is the same symbol that defines a field of a place
-(`side := Number`).
+whole scope of `x`.
 
 **Numbers.** `Number` is an IEEE double. Arithmetic is the usual
 `+ - * / %`.
 
 **Strings.** `Text` is the place of a string literal, and the place whose
-functions (`concat`, `equal`, `length`, `print`, ...) act on those
+functions (`concat`, `length`, `print`, ...) act on those
 values. At runtime a string is a handle into the content-addressed heap, and
 literals are **interned**, the same literal is the same value, which is why
-`Text.equal("ciao", greeting)` holds: equality is equality of content.
+`"ciao" == greeting` holds: equality is equality of content.
 A string that crosses to another process, as the argument of a call or on a
 `Wire<T>`, crosses by copy: its bytes travel and the receiver interns them in
 its own heap (chapter 17).

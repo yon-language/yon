@@ -224,9 +224,8 @@ let symbols_of_program (prog : Surface_ast.program) : symbol list =
     | Surface_ast.TopImport (s, loc) ->
         Some { s_name = s; s_kind = 2 (* Module *);
                s_detail = "import"; s_loc = loc }
-    | Surface_ast.TopImportSym (m, n, alias, loc) ->
-        let nm = match alias with Some a -> a | None -> n in
-        Some { s_name = nm; s_kind = 2 (* Module *);
+    | Surface_ast.TopImportSym (m, n, loc) ->
+        Some { s_name = n; s_kind = 2 (* Module *);
                s_detail = Printf.sprintf "import %s::%s" m n; s_loc = loc }
     | Surface_ast.TopImportFrom (m, n, sp, loc) ->
         Some { s_name = n; s_kind = 2 (* Module *);
@@ -352,9 +351,8 @@ let completions_of_program (prog : Surface_ast.program) : (string * int) list =
     | Surface_ast.TopFun fn -> Some (fn.Surface_ast.fn_name, 3)
     | Surface_ast.TopPlace pd -> Some (pd.Surface_ast.pd_name, 7)
     | Surface_ast.TopWorld wd -> Some (wd.Surface_ast.wd_name, 7)
-    | Surface_ast.TopImportSym (m, n, alias, _) ->
-        (* the local usable name: the alias, or the qualified m::n *)
-        Some ((match alias with Some a -> a | None -> m ^ "::" ^ n), 3)
+    | Surface_ast.TopImportSym (m, n, _) ->
+        Some (m ^ "::" ^ n, 3)
     | Surface_ast.TopImportFrom (m, n, _, _) ->
         Some (m ^ "::" ^ n, 3)
     | _ -> None) prog in

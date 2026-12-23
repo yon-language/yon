@@ -62,7 +62,7 @@ place State { balance Number }
 
 // w/Topos.yon
 topos Bank where {
-  prop is_overdrawn(s: State) = s.balance < 0
+  prop is_overdrawn(s: State) := s.balance < 0
 }
 
 // Entry.yon

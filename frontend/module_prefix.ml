@@ -359,22 +359,19 @@ let resolve_aliases (decls : S.top_decl list) : S.top_decl list =
           Some fn.S.fn_name
       | _ -> None) decls
   in
-  (* Conflict detection (4c): a selective import WITHOUT alias whose local name
-   * collides with a locally-defined function is ambiguous — require an alias. *)
+  (* A selective import whose name is also the name of a fun of this file is ambiguous. *)
   List.iter (function
-    | S.TopImportSym (m, name, None, _) when List.mem name local_funs ->
+    | S.TopImportSym (m, name, _) when List.mem name local_funs ->
         Printf.eprintf
           "import error: '%s' is ambiguous — it is defined locally and also \
            imported from '%s'.\n\
-           \      use an alias: import %s::%s as <alias>\n"
-          name m m name;
+           \      give the fun of this file another name\n"
+          name m;
         exit 5
     | _ -> ()) decls;
   let alias_map =
     List.filter_map (function
-      | S.TopImportSym (m, name, alias_opt, _) ->
-          let local = match alias_opt with Some a -> a | None -> name in
-          Some (local, qualify m name)
+      | S.TopImportSym (m, name, _) -> Some (name, qualify m name)
       | _ -> None) decls
   in
   if alias_map = [] then decls

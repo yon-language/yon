@@ -1,0 +1,6 @@
+base := 40
+place Entry {
+  fun main: Number {
+    return 0
+  }
+}

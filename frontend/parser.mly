@@ -217,7 +217,7 @@
 %token ON_ERROR
 /* Distributed semantics has no policy keywords: it is declared with
  * geomorph and the reduction's `fold` clause. */
-%token FOLD  /* explicit fold name, e.g. fold "sum_f64" */
+%token FOLD  /* s.fold(init, f); refused as a clause of a reduction */
 
 /* First-class topos constructs. */
 /* MORPHISM_KW: one line per morphism of a topos, and the word of the
@@ -347,9 +347,9 @@ top_decl:
   | fnd = functor_decl                { fnd }
   | IMPORT s = STR_LIT                 { TopImport (s, mk_loc $startpos $endpos) }
   | IMPORT q = QIDENT                  { let (m,n) = split_qident q in
-                                         TopImportSym (m, n, None, mk_loc $startpos $endpos) }
-  | IMPORT q = QIDENT AS a = IDENT     { let (m,n) = split_qident q in
-                                         TopImportSym (m, n, Some a, mk_loc $startpos $endpos) }
+                                         TopImportSym (m, n, mk_loc $startpos $endpos) }
+  | IMPORT QIDENT AS IDENT
+    { form_gone "an import is not renamed: the place before `::` already tells two funs apart" }
   | IMPORT q = QIDENT FROM sp = IDENT  { let (m,n) = split_qident q in
                                          TopImportFrom (m, n, sp, mk_loc $startpos $endpos) }
   | t = place_decl                    { t }
@@ -357,9 +357,10 @@ top_decl:
   | md = move_decl                    { TopMove md }
   | vd = view_decl                    { TopView vd }
   | rd = reduction_decl               { TopReduction rd }
-  | od = standalone_op                { TopOperation od }
+  | standalone_op
+    { form_gone "an operation lives inside a place: a file is a place, and an operation belongs to the place it acts on" }
   | gm = geom_morphism_decl           { TopGeomMorphism gm }
-  | ld = top_let                      { ld }
+  | t = top_let                       { t }
 
   | td = topos_decl                   { TopTopos td }
   | mp = morph_decl                   { TopMorph mp }
@@ -455,12 +456,20 @@ quantifier_kw:
   | FORALL   { Forall }
   | EXISTS   { Exists }
 
+prop_defines:
+  | COLONEQ { () }
+  | EQ      { form_gone "a prop is defined with `:=`: `:=` defines, and `=` is a path" }
+
+prop_body_follows:
+  | COMMA   { () }
+  | LPAREN  { form_gone "the body of a quantifier follows a comma: \xe2\x88\x83 y : T, e, as in the statement of a law" }
+
 topos_prop_decl:
   (* no return type: `prop` already implies proposition, so writing it
      would only repeat it. *)
   | PROP_KW name = IDENT
     LPAREN params = param_list RPAREN
-    EQ body = expr
+    prop_defines body = expr
     { { pr_name = name;
         pr_params = List.map (fun p -> (p.param_name, p.param_ty)) params;
         pr_quants = [];
@@ -469,7 +478,7 @@ topos_prop_decl:
   (* with quantifiers, each carrying its type: `∀y : T` *)
   | PROP_KW name = IDENT
     LPAREN params = param_list RPAREN
-    EQ q = typed_quantifiers LPAREN body = expr RPAREN
+    prop_defines q = typed_quantifiers prop_body_follows body = expr
     { { pr_name = name;
         pr_params = List.map (fun p -> (p.param_name, p.param_ty)) params;
         pr_quants = q;
@@ -660,8 +669,8 @@ geom_morphism_item:
    that defines a field (`side := Number`). x equals e by definition for its
    whole scope. */
 top_let:
-  | name = IDENT COLONEQ e = expr
-    { TopLet (name, e, mk_loc $startpos $endpos) }
+  | IDENT COLONEQ expr
+    { form_gone "a binding lives inside a fun: a value shared by the funs of a place is a fun without arguments of that place" }
 
 /* ─── Place declaration ─────────────────────────────────────────────── */
 
@@ -934,12 +943,6 @@ field_decl:
   | name = IDENT t = type_expr
     { { fd_name = name; fd_ty = t;
         fd_loc = mk_loc $startpos $endpos } }
-  (* `side := number` — the explicit "has a field" binder. Same field, the
-     `:=` just makes the product component read as a definition and removes any
-     ambiguity with a bare arm name. *)
-  | name = IDENT COLONEQ t = type_expr
-    { { fd_name = name; fd_ty = t;
-        fd_loc = mk_loc $startpos $endpos } }
 
 (* A custom cell inside a place.
  *   cell <name> from <src> to <tgt>
@@ -1031,8 +1034,8 @@ functor_laws:
   | l = functor_law rest = functor_laws       { l :: rest }
 
 standalone_op:
-  | o = operation_decl                    { o }
-  | o = bare_operation                    { o }
+  | operation_decl                        { () }
+  | bare_operation                        { () }
 
 return_type_decl:
   | COLON t = type_expr                   { t }
@@ -2090,13 +2093,12 @@ other_atom:
     { EFst (e, mk_loc $startpos $endpos) }
   | SND LPAREN e = expr RPAREN
     { ESnd (e, mk_loc $startpos $endpos) }
-  (* `induct(d, p)` = path induction with the operational placeholder motive
-     (`match` omits the HIT motive the same way). Desugars to ind_path(0, d, p);
-     the raw `ind_path(C, d, p)` below stays available in the lower stratum. *)
+  (* `induct(d, p)` is path induction; its motive is not written, as `match` does not write
+     the motive of an eliminator. *)
   | INDUCT LPAREN d = expr COMMA p = expr RPAREN
     { let l = mk_loc $startpos $endpos in EJ (ELit (LitNumber 0.0, l), d, p, l) }
-  | IND_PATH LPAREN c = expr COMMA d = expr COMMA p = expr RPAREN
-    { EJ (c, d, p, mk_loc $startpos $endpos) }
+  | IND_PATH LPAREN expr_list RPAREN
+    { form_gone "`ind_path` is not a fun of Yon: path induction is written induct(d, p)" }
   | QUOTE LPAREN c = IDENT COMMA a = expr RPAREN
     { EQuote (TyTermExpr (EVar (c, mk_loc $startpos $endpos)), a, mk_loc $startpos $endpos) }
   | EL_MATCH LPAREN t = expr COMMA r = expr COMMA b = expr RPAREN

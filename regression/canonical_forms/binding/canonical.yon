@@ -1,4 +1,3 @@
-greeting := 10
 place Entry {
   fun main: Number {
     x := 42

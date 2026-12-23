@@ -96,7 +96,6 @@ let top acc (d : S.top_decl) : unit =
       Option.iter (fun_body acc) gm.S.gm_push
   | S.TopMorph mp -> Option.iter (fun_body acc) mp.S.mp_on_object
   | S.TopFunctor ft -> expr acc ft.S.ft_body
-  | S.TopLet (_, e, _) -> expr acc e
   | S.TopView vw ->
       List.iter (function S.VShowAs (_, e) -> expr acc e
                         | S.VShowSimple _ | S.VShowLabel _ -> ()) vw.S.vw_items

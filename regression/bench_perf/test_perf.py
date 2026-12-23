@@ -69,7 +69,7 @@ PROGRAMS = sorted(set(OPS) | set(BASE_N))
 #   v = 1445: the payload the program stores and reads back (Vec.get, List.head,
 #             HashMap.get, MerkleTree.label of node2(1445, ...)), or the data
 #             word VoyagerList.open recovers from a codeword with 2 bit errors;
-#   v = 7:    equality_big adds 7 per Text.equal(big, big);
+#   v = 7:    equality_big adds 7 per big == big;
 #   v = 1:    an equality/lookup that holds adds 1;
 #   golay_seal: VoyagerList.seal(1445), the extended-Golay codeword of 1445.
 # Pinned as measured; a sanity anchor independent of the encoder basis: it is 24

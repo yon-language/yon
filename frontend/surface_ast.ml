@@ -32,7 +32,7 @@ let dummy_loc = { start_line = 0; start_col = 0; end_line = 0; end_col = 0; file
    the drain lowering over the list walk. *)
 let stream_foreach_table : (int * int, unit) Hashtbl.t = Hashtbl.create 16
 
-(* Same mechanism for the stream METHOD calls (s.fold / s.for_every):
+(* Same mechanism for the stream METHOD calls (s.fold):
    sites whose receiver types as a stream take the drain lowering. *)
 let stream_method_table : (int * int, unit) Hashtbl.t = Hashtbl.create 16
 
@@ -1088,7 +1088,6 @@ type top_decl =
   | TopMove of move_decl
   | TopView of view_decl
   | TopReduction of reduction_decl
-  | TopLet of string * expr * location
   | TopOperation of operation_decl                    (* top-level operation outside place *)
   | TopGeomMorphism of geom_morphism_decl
   | TopReductionCompose of reduction_compose_decl     (* R = R1 . R2 *)
@@ -1097,7 +1096,7 @@ type top_decl =
   | TopNatTransform of nat_transform_decl
   | TopFunctor of functor_decl
   | TopImport of string * location                    (* import "path-or-dep" *)
-  | TopImportSym of string * string * string option * location
+  | TopImportSym of string * string * location
       (* import mod::name [as alias]: module, name, optional local alias *)
   | TopImportFrom of string * string * string * location
       (* import mod::name from Space: module, name, Space — cross-package RPC *)

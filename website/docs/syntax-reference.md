@@ -50,7 +50,7 @@ lexes as `NUM_LIT 2` followed by the identifier `s`. Currency literals
 
 A string is a value of the place `Text`, carried by `text`. At runtime a string is a
 handle into the content-addressed heap; literals are interned, so the same
-literal is the same value and `Text.equal` compares content:
+literal is the same value and `==` compares content:
 
 <!-- yon-gate: fragment -->
 ```yon
@@ -155,7 +155,7 @@ functions, a function has one type.
 | `f(args) in S` | ✓ | Call in a Space context (`apply_move ... in S`, morph dispatch) |
 | `P ⟨ field value ⟩` | ✓ | The mediatrice: the value of the place its fields give, **no `=`** between field and value; it makes nothing, two values with the same fields are the same value. (`new` and `verify` are retired, and a law-verified place is indicated like any other) |
 | [`clear(t)`](/book/keywords#clear), `pair(a,b)`, `fst(p)`, `snd(p)` | ✓ | HoTT introduction forms. `clear` is the reflexivity proof: the path that needs no argument, because the two ends are definitionally the same |
-| [`ind_path(C, d, p)`](/book/keywords#ind_path) | ✓ | The J eliminator: computes `d(basepoint)` when `p` is [`clear`](/book/keywords#clear) in evidence at the call site; a J stuck on a non-reflexive path is rejected at compile time (the runtime never decides path equality) |
+| [`induct(d, p)`](/book/keywords#induct) | ✓ | Path induction: computes `d(a)` when `p` is [`clear`](/book/keywords#clear) in evidence at the call site; a J stuck on a non-reflexive path is rejected at compile time (the runtime never decides path equality) |
 | [`walk i => e`](/book/keywords#walk) | ✓ | Path abstraction over a dimension `i`; the face system for the compositions is written `i = I0 => walk j => e` / `i = I1 => walk j => e` |
 | `f <=> g`, `f <=> g by eta, eps` | ✓ | **An equivalence** between the types of `f`, a two-way bridge: `f` forth, `g` back. Without `by` its two laws, `g(f(a)) = a` and `f(g(b)) = b`, close by computation; with `by` they are two funs of proof, `eta` and `eps`, checked against those statements. `undo(e)` is the equivalence read the other way |
 | `x ↦ e` (e an equivalence) | ✓ | **The transport**: the application of the equivalence to `x`. The type of `x` says the way: from the source of `e` forth, from its target back; on an equivalence `A ≃ A` it runs forth, and back is `x ↦ u` with `u := undo(e)` |
@@ -228,7 +228,7 @@ never by its operands, so the reading is never ambiguous:
 | `while c do { }` | ✓ | General loop |
 | `scope { }` | ✓ | **Hermetic block** (see below) |
 | `produce { }` / `emit e` | ✓ | Producer block / emit into the nearest `produce` or `spawn`, or into the active handler |
-| `spawn { }` / `spawn in N parallel { }` | ✓ | Fork one or N isolated process replicas; each `emit e` contributes to the block's collection stream, drained by the parent with `.fold` / `.for_every`. `spawn_index` (0..N-1) is in scope in the body. Scaling measured in Appendix D |
+| `spawn { }` / `spawn in N parallel { }` | ✓ | Fork one or N isolated process replicas; each `emit e` contributes to the block's collection stream, drained by the parent with `for every` or `.fold`. `spawn_index` (0..N-1) is in scope in the body. Scaling measured in Appendix D |
 | `forces stage cond { }` | ✓ | Kripke–Joyal forcing block at a stage |
 | `for every x in e { }` | ✓ | Iteration over a List or a stream, one element after the other |
 | `forever { }` | ✓ | Infinite loop (`while present`); typically paired with effects inside |
@@ -395,8 +395,8 @@ place Coin { this > Heads :U Tails }
 // w/Topos.yon
 topos where {
   morphism plus(a: Int64, b: Int64): Int64       // the site's generators
-  prop is_overdrawn(s: State) = s.balance < 0
-  prop some_other(x: Coin) = ∃y : Coin (x ≠ y)
+  prop is_overdrawn(s: State) := s.balance < 0
+  prop some_other(x: Coin) := ∃y : Coin, x ≠ y
 }
 ```
 

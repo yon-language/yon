@@ -1,0 +1,8 @@
+[package]
+name = "dev_apply_move"
+
+[world.W]
+spaces = ["w"]
+
+[runtime]
+backend = "memory"

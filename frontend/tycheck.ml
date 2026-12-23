@@ -2391,6 +2391,18 @@ let nullary_decl_refusal (fn : fun_decl) : type_error list =
       "a pure fun without arguments is declared without (): fun %s: T" base)
   else []
 
+(* The names that left the language, with the way to write what they said. *)
+let gone_name (name : string) : string option =
+  if String.starts_with ~prefix:"Sequence__" name then
+    Some "`Sequence` is not a place of Yon: a sequence is a List, and its funs are those of List \
+          (List.map, List.filter, List.fold_left, List.range)"
+  else match name with
+    | "for_every" ->
+        Some "`for_every` is not a method of Yon: a stream is read with the statement `for every v in s { … }`"
+    | "Text__equal" ->
+        Some "`Text.equal` is a second way to write `==`: two values are equal when they are the same value"
+    | _ -> None
+
 (* The two places of a declared move, where the name is not a fun nor a variable. *)
 let move_ends (env : Tyenv.env) (name : string) : (string * string) option =
   if Tyenv.lookup_fun env name <> None || Tyenv.lookup_var env name <> None then None
@@ -2706,6 +2718,10 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
   | EHITElim (EVar ("__match", _), branches, x, loc)
     when scrutinee_has_cells env ctx x ->
       cell_match env ctx branches x loc None
+
+  | ECall (name, _, loc)
+    when Tyenv.lookup_fun env name = None && gone_name name <> None ->
+      err_coded Error_codes.Writing_refused loc (Option.get (gone_name name))
 
   | ECall ("apply_move", args, loc) ->
       let m = match args with EVar (m, _) :: _ -> m | _ -> "M" in
@@ -3698,12 +3714,10 @@ got %s" (Tyenv.ty_to_string other)))
         | "map" -> ("__stream_map", args)
         | "filter" -> ("__stream_filter", args)
         | "fold" -> ("__stream_fold", args)
-        | "for_every" -> ("__stream_for_every", args)
         | "iterate" -> ("__stream_iterate", args)
         | "take" -> ("__stream_take", args)
         | "sum_take" -> ("__stream_sum_take", args)
         | "to_stream" -> ("__stream_to_stream", args)
-        | "Sequence__fold" -> ("List__fold_left", args)
         | _ -> (name, args)
       in
       (* Special-case: apply_move's first argument is a move name (not
@@ -3733,7 +3747,7 @@ got %s" (Tyenv.ty_to_string other)))
          accumulator: state threads through the lambda's parameters, so
          no closure capture is involved. *)
       let* () =
-        if (name = "__stream_for_every" || name = "__stream_fold")
+        if name = "__stream_fold"
            && args <> [] then begin
           let* recv_ty = infer env ctx (List.hd args) in
           (match recv_ty with
@@ -3741,8 +3755,6 @@ got %s" (Tyenv.ty_to_string other)))
                Hashtbl.replace stream_method_table
                  (loc.start_line, loc.start_col) ();
                ok ()
-           | _ when name = "__stream_for_every" ->
-               err loc "for_every is the stream method; lists use the `for every x in xs` statement"
            | _ -> ok ())
         end else ok ()
       in
@@ -3763,7 +3775,6 @@ got %s" (Tyenv.ty_to_string other)))
        * argument (the type check on it is skipped). *)
       let is_seq_with_fun_arg =
         name = "__stream_map" || name = "__stream_filter" || name = "__stream_fold"
-        || name = "__stream_for_every"
       in
       if is_apply_move then begin
         match args with
@@ -6099,8 +6110,12 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
            mob_site env ~crossing:false t e loc;
            ok env)
 
+  | SCall (name, _, loc)
+    when Tyenv.lookup_fun env name = None && gone_name name <> None ->
+      err_coded Error_codes.Writing_refused loc (Option.get (gone_name name))
+
   | SCall (name, args, loc)
-    when not (List.mem name ["for_every"; "fold"])
+    when name <> "fold"
          && not (Hashtbl.mem !value_sites (loc.file, loc.start_line, loc.start_col))
          && Tyenv.is_pure_expr { env with Tyenv.cells = [] } (ECall (name, args, loc)) ->
       (* a pure fun called as a statement: its value is computed and thrown away *)
@@ -6110,15 +6125,14 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
         (Str.global_replace (Str.regexp_string "__") "." name))
 
   | SCall (name, args, loc) ->
-      (* Stream method in STATEMENT position: s.for_every(f) / s.fold(init, f).
+      (* Stream method in STATEMENT position: s.fold(init, f).
          In the unified form the receiver is the FIRST argument (parser:
-         recv.f(args) = f(recv, args) for a value receiver), so for_every(s, f)
-         and fold(s, init, f). If the receiver types as a stream, register the
+         recv.f(args) = f(recv, args) for a value receiver), so
+         fold(s, init, f). If the receiver types as a stream, register the
          site for the drain lowering and skip the normal call resolution (the
          lambda argument is checked loosely, like the fused pipelines do). *)
       let stream_method =
-        if name = "for_every" then Some ("__for_every", 2)
-        else if name = "fold" then Some ("__fold", 3)
+        if name = "fold" then Some ("__fold", 3)
         else None
       in
       (match stream_method with
@@ -6133,8 +6147,6 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
                           | "__fold", _recv :: init :: _ -> infer env ctx init
                           | _ -> ok (TyPrim "number")) in
                 ok env
-            | _ when suf = "__for_every" ->
-                err loc "for_every is the stream method; lists use the `for every x in xs` statement"
             | _ ->
                 (* list receiver with fold: the fused pipeline path *)
                 let arg_tys_result = List.fold_left
@@ -6836,7 +6848,6 @@ let register_decl (env : Tyenv.env) (td : top_decl) : Tyenv.env =
   | TopImport _ -> env   (* import resolved physically pre-parse; no-op here *)
   | TopImportSym _ -> env   (* selective import: handled in 4b *)
   | TopImportFrom _ -> env   (* cross-Space import: handled at lowering *)
-  | TopLet _ -> env
   | TopGeomMorphism gm ->
       (* The morphism's type is El(code) = El(src) -> El(tgt), derived from its
          CaTT code; register the name as a typed arrow so call sites are checked
@@ -7427,9 +7438,6 @@ let rec check_decl (env : Tyenv.env) (ctx : Reduce.ctx) (td : top_decl) : unit t
   | TopImport _ -> ok ()   (* import resolved physically pre-parse; no-op here *)
   | TopImportSym _ -> ok ()   (* selective import: handled in 4b *)
   | TopImportFrom _ -> ok ()   (* cross-Space import: handled at lowering *)
-  | TopLet (_, e, _) ->
-      let* _ = infer env ctx e in
-      ok ()
   | TopGeomMorphism gm ->
       (* type-check the optional pull/push functions if present.
        * Lawfulness (adjunction pull-push, left exactness of pull) is
@@ -8136,7 +8144,7 @@ and check_type_well_formed (env : Tyenv.env) (t : ty) (loc : location) : unit tc
    * `fun f(R: Space): ...` and `fun g(m: Map): ...` without having to register
    * them with `place`. *)
   let runtime_builtin = ["Map"; "HashSet"; "HashMap"; "HSH";
-                         "List"; "Stream"; "Sequence"; "Wire"; "XSet"; "XRelSet"; "XRelMap"; "XSimplex"; "XTower"; "MerkleTree";
+                         "List"; "Stream"; "Wire"; "XSet"; "XRelSet"; "XRelMap"; "XSimplex"; "XTower"; "MerkleTree";
                          "VoyagerList"; "Text"; "Buffer"] in
   match t with
   | TyPrim n | TyPrimIn (n, _) ->

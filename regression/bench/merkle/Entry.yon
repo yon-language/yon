@@ -49,7 +49,7 @@ place Entry {
     return 0
   }
 }
-// BENCHMARK — MerkleTree.equal is O(1) content-address compare, like Text.equal.
+// BENCHMARK — MerkleTree.equal is O(1) content-address compare, like == on Text.
 // node2/leaf hash-cons their content into an integer label; equal(t1,t2) compares
 // the two labels (one integer compare), so two trees built from the SAME parts
 // cost the same to compare regardless of how big the tree is. Method: time 1e6

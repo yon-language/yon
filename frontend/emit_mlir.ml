@@ -516,7 +516,6 @@ let stdlib_registry : (string * (string list * string)) list = [
   "Text__from_int", (["f64"], "f64");
   "Text__length",   (["f64"], "f64");
   "Text__concat",   (["f64"; "f64"], "f64");
-  "Text__equal",    (["f64"; "f64"], "i1");
   "Text__char_at",  (["f64"; "f64"], "f64");
   "Text__print",    (["f64"], "f64");
 
@@ -3776,16 +3775,6 @@ let rec emit_term (e : emitter)
       let v = fresh_ssa e in
       emit_line e (Printf.sprintf "%s = func.call @yon_rt_string_concat(%s, %s) : (f64, f64) -> f64" v va vb);
       (v, "f64")
-  | C.App (C.App (C.Var "Text__equal", a), b) ->
-      let (va, _) = emit_term e env funcs a in
-      let (vb, _) = emit_term e env funcs b in
-      let v = fresh_ssa e in
-      emit_line e (Printf.sprintf "%s = func.call @yon_rt_string_equal(%s, %s) : (f64, f64) -> f64" v va vb);
-      let bv = fresh_ssa e in
-      emit_line e (Printf.sprintf "%s = arith.constant 0.0 : f64" bv);
-      let cv = fresh_ssa e in
-      emit_line e (Printf.sprintf "%s = arith.cmpf une, %s, %s : f64" cv v bv);
-      (cv, "i1")
   | C.App (C.App (C.Var "Text__char_at", a), b) ->
       let (va, _) = emit_term e env funcs a in
       let (vb, _) = emit_term e env funcs b in
@@ -7097,7 +7086,6 @@ let emit_program (dr : Desugar.desugar_result) : string =
   emit_line e "func.func private @yon_rt_string_from_int(f64) -> f64";
   emit_line e "func.func private @yon_rt_string_length(f64) -> f64";
   emit_line e "func.func private @yon_rt_string_concat(f64, f64) -> f64";
-  emit_line e "func.func private @yon_rt_string_equal(f64, f64) -> f64";
   emit_line e "func.func private @yon_rt_string_char_at(f64, f64) -> f64";
   emit_line e "func.func private @yon_rt_string_print(f64) -> f64";
   emit_line e "func.func private @yon_rt_string_parse_number(f64) -> f64";

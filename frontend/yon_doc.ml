@@ -110,8 +110,7 @@ let gen (title : string) (prog : S.program) : string =
   line "";
   let imports = List.filter_map (function
     | S.TopImport (s, _) -> Some (Printf.sprintf "- package `%s`" s)
-    | S.TopImportSym (m, n, Some a, _) -> Some (Printf.sprintf "- `%s::%s` as `%s`" m n a)
-    | S.TopImportSym (m, n, None, _) -> Some (Printf.sprintf "- `%s::%s`" m n)
+    | S.TopImportSym (m, n, _) -> Some (Printf.sprintf "- `%s::%s`" m n)
     | S.TopImportFrom (m, n, sp, _) ->
         Some (Printf.sprintf "- `%s::%s` from Space `%s` (cross-Space)" m n sp)
     | _ -> None) prog in

@@ -70,7 +70,7 @@ function Heap() {
               correction and the Co<sub>0</sub>/M<sub>24</sub> orbit operations live.
             </p>
             <div className={styles.stat}>
-              <b>Text.equal</b>: ~1 ns at 1 char and at 32,768 chars (Apple M1). Three orders of
+              <b>== on Text</b>: ~1 ns at 1 char and at 32,768 chars (Apple M1). Three orders of
               magnitude of size, the same per-comparison time.
               <Link className={styles.statLink} to="/book/benchmarks">
                 Benchmarks

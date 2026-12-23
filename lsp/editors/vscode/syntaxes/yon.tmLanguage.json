@@ -79,7 +79,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.other.hott.yon",
-          "match": "\\b(back|clear|el_match|fst|I0|I1|ind_path|induct|pair|quote|refl|snd|walk)\\b"
+          "match": "\\b(back|clear|el_match|fst|I0|I1|induct|pair|quote|refl|snd|walk)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",

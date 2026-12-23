@@ -67,6 +67,8 @@ REFUSED = {
     "maps": ("move/dev_maps_to", "`maps to` is not a clause"),
     "converts": ("move/dev_converts_to", "`converts to` is not a clause"),
     "aggregates": ("move/dev_aggregates_to", "`aggregates to` is not a clause"),
+    "requires": ("move/dev_requires", "`requires` is not a clause of a move"),
+    "ind_path": ("hott/dev_ind_path", "`ind_path` is not a fun of Yon"),
     "along": ("hott/dev_old_carry", "carry x along e is not written"),
 }
 

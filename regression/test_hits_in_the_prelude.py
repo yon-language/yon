@@ -86,7 +86,7 @@ def _up_to_case(lowered):
     return {"TextUpToCase": program("test_hits_in_the_prelude/_up_to_case_1.yon"),
             "Uso": "place Uso {\n"
             "  fun domain_of(s: Text): Number {\n"
-            "    return if Text.equal(s, \"abc\") then 3 else 0\n"
+            "    return if s == \"abc\" then 3 else 0\n"
             "  }\n"
             "  fun domain(e: TextUpToCase): Number {\n"
             f"    return match e {{ inj as s => {lowered} ↦ domain_of,\n"
@@ -264,7 +264,7 @@ def _generic_up_to_case(lowered):
             "  fun lower(s: Text): Text { return Text.lower(s) }\n"
             "  fun same_case(a: Text, b: Text): Type { return a ↦ lower = b ↦ lower }\n"
             "  fun domain_of(s: Text): Number {\n"
-            "    return if Text.equal(s, \"abc\") then 3 else 0\n"
+            "    return if s == \"abc\" then 3 else 0\n"
             "  }\n"
             "  fun domain(e: Quotient<Text, same_case>): Number {\n"
             f"    return match e {{ inj as s => {lowered} ↦ domain_of,\n"

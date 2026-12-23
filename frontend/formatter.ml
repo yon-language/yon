@@ -627,10 +627,7 @@ let fmt_top (f : fmt) (td : top_decl) : unit =
    | TopSpace sd -> fmt_space f sd
    | TopMove mv -> fmt_move f mv
    | TopImport (s, _) -> line f (Printf.sprintf "import \"%s\"" s)
-   | TopImportSym (m, name, alias, _) ->
-       (match alias with
-        | Some a -> line f (Printf.sprintf "import %s::%s as %s" m name a)
-        | None   -> line f (Printf.sprintf "import %s::%s" m name))
+   | TopImportSym (m, name, _) -> line f (Printf.sprintf "import %s::%s" m name)
    | TopImportFrom (m, name, sp, _) ->
        line f (Printf.sprintf "import %s::%s from %s" m name sp)
    | TopGeomMorphism gm ->
@@ -676,11 +673,11 @@ let fmt_top (f : fmt) (td : top_decl) : unit =
            (List.map (fun (n, t) -> n ^ ": " ^ fmt_ty t) pr.pr_params) in
          let body = match pr.pr_body_opt with
            | Some e when pr.pr_quants <> [] ->
-               " = " ^ String.concat " " (List.map (fun (k, x, t) ->
+               " := " ^ String.concat " " (List.map (fun (k, x, t) ->
                    (match k with Forall -> "\xe2\x88\x80" | Exists -> "\xe2\x88\x83")
                    ^ x ^ " : " ^ fmt_ty t) pr.pr_quants)
-               ^ " (" ^ fmt_statement e ^ ")"
-           | Some e -> " = " ^ fmt_expr e | None -> "" in
+               ^ ", " ^ fmt_statement e
+           | Some e -> " := " ^ fmt_expr e | None -> "" in
          line f (Printf.sprintf "prop %s(%s)%s" pr.pr_name params body))
          td.tp_props;
        f.indent <- f.indent - 1;

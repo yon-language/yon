@@ -36,16 +36,15 @@ key however they were built. `Vec` (described below) and `XSet` change in
 place today: they are neither values nor cells, a gap the design closes
 (chapter 14).
 
-A sequence is finite and pure, and it is a list: `Sequence.from_list` and `Sequence.range` give
-one, and `map`, `filter` and `fold` are funs of the prelude, written in Yon, that take any function
-value. A `Stream<T>` is infinite
+A sequence is finite and pure, and it is a list: `List.range(n)` gives the numbers from 0 to n - 1, and `map`, `filter` and
+`fold_left` are funs of the prelude, written in Yon, that take any function value. A `Stream<T>` is infinite
 and pure, an unfold (`Stream.iterate`, read with `take`):
 
 <!-- yon-gate: exit 42 -->
 ```yon
 fun main(): Number {
   l := List.cons(1, List.cons(2, List.cons(3, List.empty)))
-  s := Sequence.from_list(l).map(fun(x) => x * 2).fold(0, fun(a, b) => a + b)
+  s := l.map(fun(x) => x * 2).fold(0, fun(a, b) => a + b)
   return s + 30                    // 12 + 30 = 42
 }
 ```
@@ -54,10 +53,13 @@ fun main(): Number {
 
 <!-- yon-gate: fragment -->
 ```yon
-_w := File.write_text("/tmp/out.txt", "ciao")
-readback := File.read_text("/tmp/out.txt")
-home := Env.get("HOME")
-n := Args.count(0)
+fun main(): Number {
+  _w := File.write_text("/tmp/out.txt", "ciao")
+  readback := File.read_text("/tmp/out.txt")
+  home := Env.get("HOME")
+  n := Args.count(0)
+  return Text.length(readback)     // 4
+}
 ```
 
 Failure is a value: string-producing operations return the `0.0` handle when
@@ -71,8 +73,8 @@ are genuinely zero-argument (`HashMap.empty`, `VoyagerList.empty()`).
 `Math` is complete (`sqrt` to `tanh`, `gcd`/`lcm`, `pi`, `e`); `Bits` covers
 the bitwise toolbox including 64-bit variants and `popcount`; `Time.now_ms/ns`
 and `Random.seed/int/range` do what they say; `Crypto.fnv1a`/`hash_int` give
-deterministic hashing (FNV-1a, the same the compiler uses for capability
-hashes).
+deterministic hashing (FNV-1a, the hash that names a capability,
+chapter 20).
 
 ## Maps, bits, sealed storage
 

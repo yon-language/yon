@@ -32,9 +32,7 @@ hand. Pairs are the Σ introduction with `fst`/`snd`
 projections. The runnable path fragment is wider than that one witness, though:
 the *journey vocabulary* in the next section (`back`, `concat`, `through`, `<=>`,
 `↦`, and the `match` eliminator) compiles and computes. Path
-induction is `induct(d, p)`; the bare J eliminator `ind_path(C, d, p)` stays a
-proof-layer construct in the lower stratum, and `match` is the eliminator you
-actually run.
+induction is `induct(d, p)`, and `match` is the eliminator of a place with cells.
 
 A proof reads the same way. `coherence` claims `f(a)` and `a` are the same, and
 bare `clear` supplies the trivial reason — the compiler checks that the two sides

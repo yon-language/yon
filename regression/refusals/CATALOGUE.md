@@ -575,7 +575,7 @@ error[E1003]: a fun lives inside a place
 ### NO-041 `prop-eq` · E1003 · grammar
 
 - book: book 22-keywords, «Bindings and mutation», `:=`
-- draft: `regression/refusals/drafts/topos/dev_prop_eq`
+- proof: `regression/canonical_forms/topos/dev_prop_eq`
 
 ```
 error[E1003]: a prop is defined with `:=`
@@ -605,7 +605,7 @@ error[E1003]: a file is not imported
 ### NO-043 `import-as` · E1003 · grammar
 
 - book: book 16-projects-and-packages, «Importing»
-- draft: `regression/refusals/drafts/binding/dev_import_as`
+- proof: `regression/canonical_forms/binding/dev_import_as`
 
 ```
 error[E1003]: an import is not renamed
@@ -631,7 +631,7 @@ error[E1003]: a place takes no number between `< >`
 ### NO-045 `heyting-one` · E1003 · grammar
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
-- draft: `regression/refusals/drafts/expression/dev_heyting_one`
+- proof: `regression/canonical_forms/expression/dev_heyting_one`
 
 ```
 error[E1003]: `heyting(v)` takes its mask
@@ -822,7 +822,7 @@ error[E1003]: a law needs its statement
 ### NO-058 `reduction-fold` · E1003 · grammar
 
 - book: book 07-arrows, «`reduction`: what the operations mean»
-- draft: `regression/refusals/drafts/reduction/dev_reduction_fold`
+- proof: `regression/canonical_forms/reduction/dev_reduction_fold`
 
 ```
 error[E1003]: a reduction takes no `fold "…"`
@@ -923,7 +923,7 @@ error[E1003]: a field is not changed in place
 ### NO-065 `toplevel-bind` · E1003 · grammar
 
 - book: book 03-values-and-bindings, «Bindings are immutable.»
-- draft: `regression/refusals/drafts/binding/dev_toplevel_bind`
+- proof: `regression/canonical_forms/binding/dev_toplevel_bind`
 
 ```
 error[E1003]: a binding lives inside a fun
@@ -975,7 +975,7 @@ error[E1003]: an arm does not carry a path
 ### NO-091 `ind-path` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
-- draft: `regression/refusals/drafts/hott/dev_ind_path`
+- proof: `regression/canonical_forms/hott/dev_ind_path`
 
 ```
 error[E1003]: `ind_path` is not a fun of Yon
@@ -990,7 +990,7 @@ error[E1003]: `ind_path` is not a fun of Yon
 ### NO-144 `standalone-op` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «A place is its structure»
-- draft: `regression/refusals/drafts/algebra/dev_standalone_op`
+- proof: `regression/canonical_forms/algebra/dev_standalone_op`
 
 ```
 error[E1003]: an operation lives inside a place
@@ -1091,7 +1091,7 @@ error[E1003]: after `where` comes a Boolean test: `n = 5` is a type
 ### NO-153 `prop-quantifier-parens` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
-- draft: `regression/refusals/drafts/topos/dev_prop_quantifier_parens`
+- proof: `regression/canonical_forms/topos/dev_prop_quantifier_parens`
 
 ```
 error[E1003]: the body of a quantifier follows a comma
@@ -1502,7 +1502,7 @@ error[E2019]: `List.empty` is a second way to write `Nil`
 ### NO-077 `text-equal` · E2019 · checker
 
 - book: book 13-content-addressed-heap, «Equality for free»
-- draft: `regression/refusals/drafts/expression/dev_text_equal`
+- proof: `regression/canonical_forms/expression/dev_text_equal`
 
 ```
 error[E2019]: `Text.equal` is a second way to write `==`
@@ -1532,7 +1532,7 @@ error[E2019]: `Text.print` is not a fun of Yon
 ### NO-079 `apply-move` · E2019 · checker
 
 - book: book 07-arrows, «`move`: the only way content crosses»
-- draft: `regression/refusals/drafts/move/dev_apply_move`
+- proof: `regression/canonical_forms/move/dev_apply_move`
 
 ```
 error[E2019]: `apply_move` is a second way to apply a move
@@ -1607,7 +1607,7 @@ error[E2019]: `VoyagerList.append` is not a fun of Yon
 ### NO-084 `sequence` · E2019 · checker
 
 - book: book 12-standard-library, «Collections and streams»
-- draft: `regression/refusals/drafts/expression/dev_sequence`
+- proof: `regression/canonical_forms/expression/dev_sequence`
 
 ```
 error[E2019]: `Sequence` is not a place of Yon
@@ -1622,7 +1622,7 @@ error[E2019]: `Sequence` is not a place of Yon
 ### NO-085 `for-every-method` · E2019 · checker
 
 - book: book 17-how-spaces-talk, «The channel»
-- draft: `regression/refusals/drafts/for_every/dev_for_every_method`
+- proof: `regression/canonical_forms/for_every/dev_for_every_method`
 
 ```
 error[E2019]: `for_every` is not a method of Yon

@@ -7,7 +7,7 @@ place Entry {
   fun main(): Number visits Output {
     big := build("x", 15)
     mut acc := 0
-    iter 10000000 do { acc <- acc + (if Text.equal(big, big) then 7 else 0) }
+    iter 10000000 do { acc <- acc + (if big == big then 7 else 0) }
     _p := Output.print(Text.from_int(acc))
     return 0
   }
