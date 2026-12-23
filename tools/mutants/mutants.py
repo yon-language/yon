@@ -135,6 +135,8 @@ MUTANTS = [
     O("int64_of_literal", "frontend/surface_ast.ml", "Surface_ast.int64_of_literal",
       r"^let int64_of_literal ", "if Float.is_integer v then Some (Int64.of_float v) else None",
       "the constants given to the solver read through a double"),
+    O("folds_alike", "frontend/naturality_symcheck.ml", "Naturality_symcheck.folds_alike",
+      r"^let folds_alike ", "true", "every constant folded as a double"),
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),

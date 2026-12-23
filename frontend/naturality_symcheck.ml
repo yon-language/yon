@@ -120,11 +120,19 @@ let try_inline_fun (fun_idx : (string * S.fun_decl) list)
 
 (* Constant folding + elementary algebra simplifications.
  * Rule:
- *   c1 OP c2 -> eval (se entrambi LitNumber)
+ *   c1 OP c2 -> its value, where Int64 and Number agree on it (folds_alike)
  *   e - 0 -> e
  *   e * 1 -> e
  *   1 * e -> e
  * Iterated to a fixed point (normalize, below). *)
+(* The terms carry no type, and the two carriers compute apart: 7 / 2 is 3 at Int64 and 3.5 at
+   Number, and past 2^53 a double rounds where an Int64 does not. An operation is folded where both
+   give one value: an operand with a fraction is a Number; between integers, the operands and the
+   result are integers that a double names. *)
+let folds_alike (a : float) (b : float) (v : float) : bool =
+  not (Float.is_integer a && Float.is_integer b)
+  || List.for_all S.names_one_integer [a; b; v]
+
 let rec normalize_step (e : S.expr) : S.expr =
   match e with
   | S.EBinop (op, l, r, loc) ->
@@ -138,7 +146,7 @@ let rec normalize_step (e : S.expr) : S.expr =
              | S.OpMul -> a *. b
              | S.OpDiv when b <> 0.0 -> a /. b
              | _ -> Float.nan) in
-           if Float.is_nan v then S.EBinop (op, l', r', loc)
+           if Float.is_nan v || not (folds_alike a b v) then S.EBinop (op, l', r', loc)
            else S.ELit (S.LitNumber v, loc)
        (* only the identities that hold bit for bit on IEEE doubles: e - 0,
           e * 1, 1 * e. Not e + 0 (-0 + 0 is +0) nor e * 0 (NaN * 0 is NaN,

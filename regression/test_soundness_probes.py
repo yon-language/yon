@@ -337,6 +337,23 @@ def test_a_square_between_two_integers_with_one_double_is_refuted(tmp_path, righ
     assert _clean_rejection(rc, out, "E2101", "naturality of Eta", "is refuted"), out
 
 
+@pytest.mark.parametrize("left,right", [("input + 6 / 2", "input + 3"), ("input + 2 * 3", "input + 6")])
+def test_a_square_folds_the_constants_on_which_the_carriers_agree(tmp_path, left, right):
+    rc, out = _square(tmp_path, left, right)
+    assert rc == 0, out
+
+
+@pytest.mark.parametrize("left,right,code,verdict", [
+    # 7 / 2 is 3 at Int64: the sum is input + 6
+    ("input + 7 / 2 * 2", "input + 7", "E2102", "is not certified"),
+    # 2^53 + 1 is 2^53 as a double
+    (f"input + ({_BIG} + 1)", f"input + {_BIG}", "E2101", "is refuted"),
+])
+def test_a_square_on_int64_does_not_fold_as_a_double(tmp_path, left, right, code, verdict):
+    rc, out = _square(tmp_path, left, right)
+    assert _clean_rejection(rc, out, code, "naturality of Eta", verdict), out
+
+
 def test_a_law_past_2_53_is_certified(tmp_path):
     rc, out = _monoid(tmp_path, _NEXT, _NEXT)
     assert rc == 0, out
