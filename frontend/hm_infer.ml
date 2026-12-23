@@ -399,7 +399,6 @@ let generalized (taken : string -> bool) (sigma : subst) (fn : fun_decl) (sch : 
 let parameter_errors : (location * string) list ref = ref []
 
 let infer_program (p : program) : program =
-  reset_metavars ();
   parameter_errors := [];
   Hashtbl.reset param_names;
   open_world := true;

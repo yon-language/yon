@@ -2698,6 +2698,14 @@ let rec indices_of (env : Tyenv.env) (loc : location) (t : ty) : unit tc_result 
   | TyChannel a -> each [a]
   | _ -> ok ()
 
+(* The type of the point [arm] of the coproduct [c], written at [loc]. A point of a generic
+   coproduct is a point of one instance of it: its parameters are unknowns of this place, which
+   the use fixes. *)
+let type_of_point (env : Tyenv.env) (arm : string) (c : string) (loc : location) : ty =
+  match Tyenv.named_sum_params env c with
+  | [] -> TyUser c
+  | ps -> TyApp (c, List.map (fun v -> Ty_subst.call_unknown arm v loc) ps)
+
 let rec infer (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
   let before = !Surface_ast.bind_count in
   let r = Result.map deref_lambda_unknown (infer_node env ctx e) in
@@ -2915,7 +2923,7 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
       Hashtbl.replace Surface_ast.qualified_arm_sites (site_of loc) (c, arm);
       (match Hashtbl.find_opt Surface_ast.fusion_places c with
        | Some prim -> ok (TyPrim prim)
-       | None -> ok (TyUser c))
+       | None -> ok (type_of_point env arm c loc))
 
   | ECall (name, args, loc)
     when Tyenv.lookup_fun env name = None
@@ -3456,21 +3464,21 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                 | Some prim ->
                     (* fused coproduct: the point IS a literal of the carrier *)
                     ok (TyPrim prim)
-                | None -> ok (TyUser sum_name))
+                | None ->
+                    ok (type_of_point env x sum_name loc))
            | [] ->
            match Tyenv.lookup_morph_decl env x with
            | Some mp -> ok (TyMorphHandle (Some mp.mp_source, Some mp.mp_target))
            | None ->
            match Tyenv.lookup_fun env x with
            | Some fs ->
-               (* a generic function named as a value has no instance yet:
-                  its type parameters are open where it is used. Sound
-                  because its body was checked with them abstract. *)
+               (* a generic function named as a value is a value at one instance: its type
+                  parameters are unknowns of this site, which the use fixes, as those of a call *)
                let fs =
                  let tvs = List.concat_map (fun (_, t) -> Ty_subst.type_vars t)
                              fs.fs_params @ Ty_subst.type_vars fs.fs_return in
                  if tvs = [] then fs else
-                 let m = List.map (fun v -> (v, TyPrim "unknown")) tvs in
+                 let m = List.map (fun v -> (v, Ty_subst.call_unknown x v loc)) tvs in
                  { fs with fs_params = List.map (fun (n, t) -> (n, Ty_subst.subst_type_vars m t)) fs.fs_params;
                            fs_return = Ty_subst.subst_type_vars m fs.fs_return } in
                if fs.fs_params = [] then ok fs.fs_return
@@ -4458,6 +4466,7 @@ and check_cells env ctx (pd : place_decl) : unit tc_result =
                  else TyApp (pd.pd_name, List.map (fun p -> TyVar p) ps) in
                let rec is_arm_end = function
                  | EParen (a, _) -> is_arm_end a
+                 | EField (EVar (c, _), _, _) -> c = pd.pd_name
                  | ECall (n, _, l) ->
                      Hashtbl.find_opt arrow_sites (l.file, l.start_line, l.start_col, n)
                      = Some Inject
@@ -4921,6 +4930,9 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
          arrow a bare point takes, whichever other coproducts list it too *)
       let c = Option.get (named_coproduct_of_ty env expected) in
       Hashtbl.replace bare_point_sites (site_of loc) (x, c);
+      (match expected with
+       | TyApp _ -> ignore (flows_into env ctx ~sub:(type_of_point env x c loc) ~super:expected)
+       | _ -> ());
       ok ()
   (* the result of a relation: the type of a path between two terms of one type *)
   (* a place named where a type is expected is its code *)
@@ -5917,10 +5929,11 @@ and check_op_call (env : Tyenv.env) (ctx : Reduce.ctx)
 
 (* The right end of a path is read at the carrier its left end gives, so that its literals are
    admitted there as those of the left end are: an integer at Int64 is the integer its digits
-   name, on both sides. What the two ends must share is judged where the path is used. *)
+   name, on both sides. The two ends are points of one type: an unknown of one is fixed by the
+   other. Whether they agree is judged where the path is used. *)
 and read_right_end (env : Tyenv.env) (ctx : Reduce.ctx) (carrier : ty) (TyTermExpr y : ty_term) : unit =
   match infer env ctx y with
-  | Ok t -> ignore (admit_int_literal env ctx y t carrier)
+  | Ok t -> ignore (flows_into env ctx ~sub:(admit_int_literal env ctx y t carrier) ~super:carrier)
   | Error _ -> ()
 
 (* The carrier of a path in the type of a field, read off its left endpoint once
@@ -9742,7 +9755,11 @@ let elaborate_id_sugar (p : program) : program =
        a type at the endpoint is a point of the universe *)
     let rec resolve_ty env (t : ty) : ty =
       match t with
-      | TyId (TyMetaVar s, (TyTermExpr x as tx), ty_r) when s = same_sentinel ->
+      (* a carrier with an unknown in it was read by an earlier elaboration, whose unknowns are
+         gone: it is read again *)
+      | TyId (c, (TyTermExpr x as tx), ty_r)
+        when c = TyMetaVar same_sentinel || List.exists (fun n -> n >= 0) (Ty_subst.free_metavars c) ->
+          let s = same_sentinel in
           let carrier =
             match infer env ctx x, x with
             | Ok c, _ -> c
@@ -9807,11 +9824,12 @@ let check_program (p : program) : check_result =
      Idempotent, so it is also safe to run at the start of desugar_program. *)
   (* Lower Same / bare clear first so every check path (LSP, driver, project) sees
      kernel Id / refl. Idempotent on already-lowered programs. *)
+  (* the unknowns of a statement are made while its ends are read, and fixed by its proof *)
+  Ty_subst.reset_metavars ();
   let p = elaborate_id_sugar p in
   let p = Method_sugar.normalize_program p in
   reset_scheme_env ();  (* let-poly schemes reset *)
   collect_wire_knowledge p;
-  Ty_subst.reset_metavars ();
   (* Pass 0: infer world parameters for unannotated places. *)
   match infer_place_worlds p with
   | Error e ->
