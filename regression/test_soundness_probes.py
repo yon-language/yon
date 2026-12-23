@@ -278,6 +278,28 @@ def test_the_ring_refuses_two_constants_with_one_double(tmp_path, left, right):
     assert _clean_rejection(rc, out, "E2001", "type mismatch: expected Id_Word64"), out
 
 
+@pytest.mark.parametrize("left,right", [
+    ("a + a * a", "a * a + a"),
+    ("(a + a) * a", "a * a + a * a"),
+    (f"a * {_W % 3} + a", f"a * {_W % 4}"),
+    ("Word64.sub(a, a)", _W % 0),
+])
+def test_an_identity_of_the_ring_is_proved_on_the_words(tmp_path, left, right):
+    rc, out = _statement(tmp_path, "Word64", left, right, f"stay ({left})")
+    assert rc == 0, out
+
+
+@pytest.mark.parametrize("left,right", [
+    ("a + a", "a"),
+    ("(a + a) * a", "a * a"),
+    (f"a * {_W % 3} + a", f"a * {_W % 5}"),
+    ("Word64.sub(a, a)", _W % 1),
+])
+def test_what_is_no_identity_of_the_ring_is_refused_on_the_words(tmp_path, left, right):
+    rc, out = _statement(tmp_path, "Word64", left, right, f"stay ({left})")
+    assert _clean_rejection(rc, out, "E2001", "type mismatch: expected Id_Word64"), out
+
+
 @pytest.mark.parametrize("carrier,left,right,proof", [
     ("Int64", f"a + {_NEXT}", f"a + {_NEXT}", f"a + {_NEXT}"),
     ("Int64", f"a + {_NEXT}", f"a + {_NEXT}", None),
