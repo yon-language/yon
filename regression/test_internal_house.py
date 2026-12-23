@@ -114,3 +114,27 @@ def test_the_old_carrier_form_is_refused_with_the_new_one(tmp_path, header, new)
 def test_an_internal_place_without_a_carrier_is_refused(tmp_path):
     rc, out = _header(tmp_path, "internal place Word")
     assert rc != 0 and "E1001" in out and "internal place Word has no carrier" in out, out
+
+
+def _of_a_module(tmp_path, fun):
+    """A program that calls `lib::<fun>`; `shown` reaches the internal `helper` from inside."""
+    (tmp_path / "lib.yon").write_text(
+        "internal fun helper(x: Number): Number { return x + 1 }\n"
+        "fun shown(x: Number): Number { return helper(x) }\n")
+    main = tmp_path / "main.yon"
+    main.write_text(f'import "./lib.yon"\nfun main: Number {{ return lib::{fun}(1) }}\n')
+    r = subprocess.run([str(YONC), str(main), "-o", str(tmp_path / "exe")],
+                       capture_output=True, text=True, timeout=180)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_inside_its_module_an_internal_fun_is_reached(tmp_path):
+    rc, out = _of_a_module(tmp_path, "shown")
+    assert rc == 0, out
+    assert subprocess.run([str(tmp_path / "exe")], timeout=30).returncode == 2
+
+
+def test_outside_its_module_an_internal_fun_is_not_reached(tmp_path):
+    rc, out = _of_a_module(tmp_path, "helper")
+    assert rc != 0 and "[E2026]" in out, out
+    assert "lib::helper is internal to lib: it is part of how lib is built" in out, out

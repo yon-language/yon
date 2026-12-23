@@ -1,0 +1,5 @@
+place Scatola {
+  valore Number
+  internal fun vuota: Scatola { return Scatola ⟨ valore 0 ⟩ }
+  fun nuova: Scatola { return vuota }
+}

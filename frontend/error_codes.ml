@@ -58,6 +58,7 @@ type code =
   | Value_discarded
   | Abstract_holds_state
   | Name_reserved
+  | Internal_reached
   | Law_refuted
   | Law_uncertified
   (* E3xxx Space semantics *)
@@ -107,6 +108,7 @@ let id : code -> string = function
   | Value_discarded     -> "E2023"
   | Abstract_holds_state -> "E2024"
   | Name_reserved       -> "E2025"
+  | Internal_reached    -> "E2026"
   | Law_refuted         -> "E2101"
   | Law_uncertified     -> "E2102"
   | Union_arms_cross_space -> "E3003"
@@ -129,7 +131,7 @@ let severity : code -> severity = function
   | Stream_read_twice
   | Name_rebound | Constraint_refuted | Law_outside_algebra | Algebra_carried
   | Writing_refused | Place_not_positive | Index_impure | Reduction_unfinished
-  | Value_discarded | Abstract_holds_state | Name_reserved
+  | Value_discarded | Abstract_holds_state | Name_reserved | Internal_reached
   | Arm_coproduct_unnamed | Arm_name_clash | Library_name_taken
   | Given_outside_prelude | Write_to_value | Heap_allocates | Proof_rule
   | Error_undeclared
@@ -150,7 +152,7 @@ let cli_prefix : code -> string = function
   | Stream_read_twice
   | Name_rebound | Constraint_refuted | Law_outside_algebra | Algebra_carried
   | Writing_refused | Place_not_positive | Index_impure | Reduction_unfinished
-  | Value_discarded | Abstract_holds_state | Name_reserved -> "TYPE ERROR"
+  | Value_discarded | Abstract_holds_state | Name_reserved | Internal_reached -> "TYPE ERROR"
   | Type_check                   -> "TYPE ERROR"
   | Return_not_in_tail           -> "TYPE ERROR"
   | Effect_unhandled             -> "TYPE ERROR"
@@ -186,6 +188,7 @@ let title : code -> string = function
   | Value_discarded     -> "a value computed or indicated and thrown away"
   | Abstract_holds_state -> "an abstract Space holds state (a wire end, an initialization that outlives a call): the state belongs to the concrete Space that imports it"
   | Name_reserved -> "a name of the program is one the compiler or the runtime makes: it begins with __ or yon_rt_, or it is the qualified name of a fun of a house"
+  | Internal_reached -> "an internal fun is used outside its house: it is how the house is built, and no arrow of its interface"
   | Type_check          -> "type error"
   | Return_not_in_tail  -> "a return stands at the end of its body"
   | Effect_unhandled    -> "an operation is called that no reduction handles"
@@ -250,7 +253,7 @@ let all : code list =
     Error_undeclared; Escape_missing; Escape_needless; Stream_read_twice;
     Name_rebound; Constraint_refuted; Law_outside_algebra; Algebra_carried;
     Writing_refused; Place_not_positive; Index_impure; Reduction_unfinished;
-    Value_discarded; Abstract_holds_state; Name_reserved;
+    Value_discarded; Abstract_holds_state; Name_reserved; Internal_reached;
     Law_refuted;
     Law_uncertified;
     Union_arms_cross_space; Drop_still_live; Drop_unknown_space; Wire_boundary;

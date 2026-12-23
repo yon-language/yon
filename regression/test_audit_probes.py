@@ -2522,7 +2522,7 @@ def test_a_collection_offers_get_and_keeps_value_to_itself(tmp_path, call):
     how `get` is built, internal to its house. Outside, the face is `get`."""
     entry = f"place Entry {{}}\nfun main: Number {{\n  return {call}\n}}\n"
     rc, out = _compile(_project(tmp_path, entry), tmp_path / "out")
-    assert _clean_rejection(rc, out, 'E2001', 'is internal to') and "is internal to" in out, out[-400:]
+    assert _clean_rejection(rc, out, 'E2026', 'is internal to') and "is internal to" in out, out[-400:]
 
 
 # A function with a body is never replaced by a primitive: a primitive binds

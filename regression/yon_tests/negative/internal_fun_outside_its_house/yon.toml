@@ -1,0 +1,8 @@
+[package]
+name = "internal_fun_outside_its_house"
+
+[world.W]
+objects = ["Scatola"]
+
+[runtime]
+backend = "memory"

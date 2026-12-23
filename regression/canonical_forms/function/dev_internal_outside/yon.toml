@@ -1,0 +1,8 @@
+[package]
+name = "dev_internal_outside"
+
+[world.W]
+objects = ["Scatola"]
+
+[runtime]
+backend = "memory"

@@ -167,10 +167,12 @@ let check_visibility (internals : string list) (decls : S.top_decl list) : unit 
         let owner = module_of fn.S.fn_name in  (* the module this fun belongs to, if any *)
         List.iter (fun used ->
           if List.mem used internals && module_of used <> owner then begin
-            Printf.eprintf
-              "visibility error: '%s' is internal to its module and cannot be \
-               used from outside.\n" used;
-            exit 6
+            let home = Option.value ~default:"" (module_of used) in
+            prerr_endline (Error_codes.to_cli
+              (Error_codes.make ~range:fn.S.fn_loc Error_codes.Internal_reached
+                 (Printf.sprintf "%s is internal to %s: it is part of how %s is built, reachable \
+                                  only from the funs of %s" used home home home)));
+            exit 3
           end) (List.concat_map refs_in_stmt fn.S.fn_body)
     | _ -> ()) decls
 

@@ -211,7 +211,7 @@ def test_outside_the_heap_a_handle_is_not_its_word(tmp_path):
 
 def test_outside_the_heap_no_word_becomes_a_value(tmp_path):
     rc, out, _ = _build(tmp_path, "  return FnvHeap.value_of(Word64.zero)\n")
-    assert rc != 0 and "E2001" in out, out
+    assert rc != 0 and "E2026" in out, out
     assert ("FnvHeap.value_of is internal to FnvHeap: it is part of how FnvHeap is "
             "built, reachable only from the funs of FnvHeap") in out, out
 

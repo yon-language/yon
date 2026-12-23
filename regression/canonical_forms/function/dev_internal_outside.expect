@@ -1,0 +1,4 @@
+status: reject_clean
+exit: 1
+code: E2026
+match: Scatola.vuota is internal to Scatola

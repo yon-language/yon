@@ -5630,7 +5630,7 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
       let h = Hashtbl.find internal_homes name in
       let base = let lp = String.length h + 2 in
         String.sub name lp (String.length name - lp) in
-      err loc (Printf.sprintf
+      err_coded Error_codes.Internal_reached loc (Printf.sprintf
         "%s.%s is internal to %s: it is part of how %s is built, reachable \
          only from the funs of %s"
         h base h h h)
