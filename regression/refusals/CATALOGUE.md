@@ -10,6 +10,9 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
+193 entries: 97 with their proof, 93 with a draft or a
+proof to write, 3 that wait for the form that takes their place.
+
 ## A. Forms that are gone (grammar, E1003)
 
 ### NO-001 `and` · E1003 · grammar
@@ -339,7 +342,7 @@ error[E1003]: inside `< >` a path is written in parentheses
 ### NO-023 `inline-sum` · E1003 · grammar
 
 - book: book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»
-- draft: `regression/refusals/drafts/coproduct/dev_inline_sum`
+- proof: `regression/canonical_forms/coproduct/dev_inline_sum`
 
 ```
 error[E1003]: a sum has a name: `A | B` is not a type
@@ -354,7 +357,7 @@ error[E1003]: a sum has a name: `A | B` is not a type
 ### NO-024 `on-error-sum` · E1003 · grammar
 
 - book: book 05-functions-and-effects, «Failure is a coproduct: `on error`»
-- draft: `regression/refusals/drafts/error/dev_on_error_sum`
+- proof: `regression/canonical_forms/error/dev_on_error_sum`
 
 ```
 error[E1003]: `on error` names one place
@@ -516,6 +519,7 @@ error[E1003]: `promote` is not a word of Yon
 
 - book: book 12-standard-library, «Collections and streams»
 - draft: `regression/refusals/drafts/for_every/dev_fold_method`
+- waits for: the channel of a spawn read with `for every`
 
 ```
 error[E1003]: `.fold(…)` is not a method of Yon
@@ -591,6 +595,7 @@ error[E1003]: a prop is defined with `:=`
 
 - book: book 16-projects-and-packages, «Importing»
 - draft: `regression/refusals/drafts/binding/dev_import_file`
+- waits for: the import of an abstract Space
 
 ```
 error[E1003]: a file is not imported
@@ -1017,6 +1022,7 @@ error[E1003]: a functor declares no law
 
 - book: book 22-keywords, «Cubical composition and universe codes»
 - draft: `regression/refusals/drafts/hott/dev_el_type`
+- waits for: the reading of a family as a type, `p: Fam(x)`
 
 ```
 error[E1003]: `El` is a form of the kernel
@@ -1025,7 +1031,7 @@ error[E1003]: `El` is a form of the kernel
  5 |   fun useEl(e: El(Carrier)): Number { return 0 }
    |                ^^
    = why: the codes of the universe stay inside the kernel
-   = write: this form has no successor
+   = write: p: Fam(x), the family itself as the type
 ```
 
 ### NO-148 `handle-type` · E1003 · grammar

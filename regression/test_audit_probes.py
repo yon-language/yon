@@ -974,9 +974,6 @@ def test_a_method_resolution_with_distinct_positions(tmp_path):
 
 # ─── a let-bound lambda is a binding like any other ────────────────────────
 
-_SUM_DECL_desugar = program("test_audit_probes/module_17.yon")
-
-
 @pytest.mark.xfail(strict=True, raises=ProbeOutcome,
                    reason="a local binding shadows a top-level function of the same name inside a match arm")
 def test_a_let_bound_lambda_wins_over_a_top_level_homonym_in_a_match_arm(tmp_path):

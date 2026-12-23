@@ -115,6 +115,7 @@ place_decl ::= INTERNAL? place_kw IDENT place_params carrier_and_is
 over_clause ::= OVER IDENT
 
 on_error_clause ::= ON_ERROR IDENT
+                  | ON_ERROR IDENT PIPE
 
 field_or_cell ::= field_decl
                 | cell_decl
@@ -263,9 +264,8 @@ arrow_domain ::= TYPE_KW
                | EL LPAREN expr RPAREN
                | named_type
                | IDENT IN
-               | IDENT PIPE variant (PIPE variant)*
+               | IDENT PIPE
                | IDENT LPAREN (type_expr (COMMA type_expr)*)? RPAREN PIPE
-                 variant (PIPE variant)*
                | HEYT_INT_KW LT NUM_LIT GT
                | MOVE FROM
                | MORPH_KW FROM
@@ -283,10 +283,6 @@ hit_branch ::= IDENT FATARROW expr
 
 pat_field ::= IDENT
             | IDENT AS IDENT
-
-variant ::= IDENT
-          | BOOL_LIT
-          | IDENT LPAREN (type_expr (COMMA type_expr)*)? RPAREN
 
 arm ::= IDENT named_type*
       | BOOL_LIT

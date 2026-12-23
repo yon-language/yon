@@ -1,6 +1,6 @@
 place Entry {
   fun ignored(s: A | B(Number)): Number { return 0 }
-  fun main: ExitCode {
+  fun main: Number {
     return 0
   }
 }

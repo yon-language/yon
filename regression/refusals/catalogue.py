@@ -8,7 +8,8 @@ the right form is written, the page of the book, and the refusal proofs: program
 purpose. A proof is a folder of regression/canonical_forms/ (it is run by
 regression/test_canonical_forms.py), or, while the compiler does not refuse the form yet, a draft
 generated in regression/refusals/drafts/ from the entry. An entry whose proof cannot be written yet
-says why (`proof_pending`). The state of an entry is read off the suite: a code in NO_PRODUCER of
+says why (`proof_pending`). A form that stays until the form that takes its place is in the
+language says which one (`waits`), and is counted apart. The state of an entry is read off the suite: a code in NO_PRODUCER of
 regression/test_error_codes.py is registered and produced by no step yet.
 
 This file is the source of the entries; regression/refusals/CATALOGUE.md and the drafts are
@@ -366,10 +367,9 @@ E(id="inline-sum",
   why="every sum is a place with a name and its arms, where its match is written once",
   write="place S { this > A :U B Number }",
   book="book 06-worlds-and-places, «Coproducts: the injection is an arrow of the sum»",
-  proofs=[],
+  proofs=["coproduct/dev_inline_sum"],
   at_file="Entry.yon",
-  at="A | B(Number)",
-  draft={"Entry.yon": "place Entry {\n  fun ignored(s: A | B(Number)): Number { return 0 }\n  fun main: ExitCode {\n    return 0\n  }\n}\n", "yon.toml": "[package]\nname = \"dev_inline_sum\"\n\n[runtime]\nbackend = \"separate\"\n"})
+  at="A | B(Number)")
 E(id="on-error-sum",
   section="A",
   construct="error",
@@ -380,10 +380,9 @@ E(id="on-error-sum",
   why="two errors together are a place with a name, whose arms are the errors",
   write="place KFailed { this < Error  this > DomainError :U Overflow }, then `on error KFailed`",
   book="book 05-functions-and-effects, «Failure is a coproduct: `on error`»",
-  proofs=[],
+  proofs=["error/dev_on_error_sum"],
   at_file="Entry.yon",
-  at="| Overflow",
-  draft={"Entry.yon": "place Entry {\n  fun k(x: Number) on error DomainError | Overflow: Number { return x }\n  fun main: ExitCode {\n    return 0\n  }\n}\n", "yon.toml": "[package]\nname = \"dev_on_error_sum\"\n\n[runtime]\nbackend = \"separate\"\n"})
+  at="| Overflow")
 E(id="at",
   section="A",
   construct="hott",
@@ -557,6 +556,7 @@ E(id="fold-method",
   why="the fold is written one way, `fold a { … }`; `List.fold_left` is a fun written with it",
   write="t := List.fold_left(xs, 0, fun(a: Number, v: Number) => a)",
   book="book 12-standard-library, «Collections and streams»",
+  waits="the channel of a spawn read with `for every`",
   proofs=[],
   at_file="Entry.yon",
   at=".fold",
@@ -625,6 +625,7 @@ E(id="import-file",
   why="a place of the same Space is called with the dot; an import names a fun of another Space",
   write="Rates.n(x), with no import (rates.yon is the place Rates of this Space)",
   book="book 16-projects-and-packages, «Importing»",
+  waits="the import of an abstract Space",
   proofs=[],
   at_file="Entry.yon",
   at="\"rates\"",
@@ -2062,8 +2063,9 @@ E(id="el-type",
   code="E1003",
   msg="`El` is a form of the kernel",
   why="the codes of the universe stay inside the kernel",
-  write="this form has no successor",
+  write="p: Fam(x), the family itself as the type",
   book="book 22-keywords, «Cubical composition and universe codes»",
+  waits="the reading of a family as a type, `p: Fam(x)`",
   proofs=[],
   at_file="Entry.yon",
   at="El(Carrier)",
@@ -2786,6 +2788,10 @@ def render(codes, unproduced) -> str:
          "`regression/canonical_forms/`, or a draft in `regression/refusals/drafts/` while the compiler does",
          "not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of",
          "`regression/test_error_codes.py`.", ""]
+    waiting = sum(1 for e in ENTRIES if e.get("waits"))
+    proven = sum(1 for e in ENTRIES if e["proofs"] and not e.get("waits"))
+    L += [f"{len(ENTRIES)} entries: {proven} with their proof, {len(ENTRIES) - proven - waiting} with a draft or a",
+          f"proof to write, {waiting} that wait for the form that takes their place.", ""]
     for s in SECTIONS:
         L += [f"## {SECTIONS[s]}", ""]
         for i, e in enumerate(ENTRIES, 1):
@@ -2803,6 +2809,8 @@ def render(codes, unproduced) -> str:
                 L.append(f"- draft: `regression/refusals/drafts/{e['construct']}/{e['dev']}`")
             if e.get("proof_pending"):
                 L.append(f"- proof to write: {e['proof_pending']}")
+            if e.get("waits"):
+                L.append(f"- waits for: {e['waits']}")
             if e["code"] in unproduced:
                 L.append("- state: the code is registered and no step produces it yet")
             L += ["", "```", block(e), "```", ""]

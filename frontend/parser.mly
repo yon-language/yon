@@ -30,6 +30,9 @@
   let handle_lambda_gone w = form_gone (Printf.sprintf
     "`%s(\xe2\x80\xa6) => \xe2\x80\xa6` is not a value of Yon: an arrow without a name is a fun, fun(x: P) => e" w)
 
+  let inline_sum_gone () = form_gone
+    "a sum has a name: `A | B` is not a type, it is a place with its arms, place S { this > A :U B Number }"
+
   let handle_type_gone t = form_gone (Printf.sprintf
     "`%s` is not a type: the type of an arrow from P to Q is P -> Q" t)
 
@@ -860,6 +863,8 @@ over_clause:
  * the morph body clauses: `on` stays free as a user name. *)
 on_error_clause:
   | ON_ERROR e = IDENT  { e }
+  | ON_ERROR IDENT PIPE
+    { form_gone "`on error` names one place: two errors together are a place with a name, place K { this < Error  this > A :U B }" }
 
 field_or_cell:
   | f = field_decl                          { FoField f }
@@ -883,8 +888,7 @@ place_member_list:
       (members, variants, clauses, n_arrows) }
 
 (* `this > A :U B :U ...` — the coproduct clause. It names the arms this place
-   is the sum of; each arm is a variant (an existing place, optionally with a
-   payload). Reuses the `variant` grammar shared with `inductive`. *)
+   is the sum of; each arm is a name, or an existing place, with its payload. *)
 variant_clause:
   | THIS GT vs = separated_nonempty_list(COLON_U, arm) ARMS_END   { vs }
 
@@ -1236,11 +1240,10 @@ arrow_domain:
   | t = named_type { t }
   | IDENT IN
     { form_gone "`T in A, B` is not a type: a currency is a place, not an annotation on a type" }
-  | first = IDENT PIPE rest = separated_nonempty_list(PIPE, variant)
-    { TySum ({v_name = first; v_args = []} :: rest) }
-  | name = IDENT LPAREN args = separated_list(COMMA, type_expr) RPAREN
-    PIPE rest = separated_nonempty_list(PIPE, variant)
-    { TySum ({v_name = name; v_args = args} :: rest) }
+  | IDENT PIPE
+    { inline_sum_gone () }
+  | IDENT LPAREN separated_list(COMMA, type_expr) RPAREN PIPE
+    { inline_sum_gone () }
   | HEYT_INT_KW LT n = NUM_LIT GT
     { TyHeytInt (int_of_float n) }
   (* A move, a functor and a view are arrows with a name, not types of a parameter. *)
@@ -1299,18 +1302,9 @@ pat_field:
   | f = IDENT AS b = IDENT { (f, b) }
 
 
-variant:
-  | name = IDENT
-    { { v_name = name; v_args = [] } }
-  (* the literals as ARM NAMES (prelude Boolean: `this > true :U false`).
-     One name only — the tt/ff translation layer is dead. *)
-  | b = BOOL_LIT
-    { { v_name = (if b then "true" else "false"); v_args = [] } }
-  | name = IDENT LPAREN args = separated_list(COMMA, type_expr) RPAREN
-    { { v_name = name; v_args = args } }
-
 arm:
-  (* an arm is a name and its payload, as a field is a name and a type *)
+  (* an arm is a name and its payload, as a field is a name and a type; the two values of
+     Boolean are arms by name, `this > true :U false` *)
   | name = IDENT args = list(named_type)
     { { v_name = name; v_args = args } }
   | b = BOOL_LIT
@@ -1331,9 +1325,8 @@ arm:
         name name (String.concat " " (List.map show first))) }
 
 (* A named sum type is a coproduct place: `place Tree { this > Leaf :U Node(Tree, Tree) }`
-   (see place_decl, whose pd_arms carry the `this >` clause). The
-   `variant` grammar above is shared with that clause; a constructor argument that
-   names the type being defined (Tree) is a plain type_expr (TyUser "Tree"), so
+   (see place_decl, whose pd_arms carry the `this >` clause). A constructor argument
+   that names the type being defined (Tree) is a plain type_expr (TyUser "Tree"), so
    recursion is expressible. There is no separate `inductive`/`place X = ...` form. *)
 
 (* No stream_modifier / stream_mod_list: BUFFER/DROP would be inert. *)
@@ -1809,9 +1802,7 @@ equiv_expr:
 
 bor_expr:
   | e1 = bor_expr PIPE e2 = operand(bhor_expr)
-    { (* Classic bitwise OR on a number. The collision with TySum variants
-       * (`A | B`) is only in type expressions, where value expressions do not
-       * apply. *)
+    { (* Classic bitwise OR on a number. *)
       ECall ("__bor", [e1; e2], mk_loc $startpos $endpos) }
   | e = bhor_expr { e }
 

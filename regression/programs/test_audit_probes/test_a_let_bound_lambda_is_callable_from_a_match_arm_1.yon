@@ -1,6 +1,6 @@
 place Entry {}
+place Slot { this > Box Number :U Empty }
 fun main: Number {
   sq := fun(x: Number) => x * x
   return match (3 ↪ Box) { Box as v => sq(v), Empty => 0 }
 }
-fun declares(s: (Box(Number) | Empty)): Number { return 0 }
