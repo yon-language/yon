@@ -9,7 +9,7 @@ place Entry {
  *   step 2 -> H_2 = {0, 1, 2, 3}
  * levels = 3; 3 is in H_2 (true), so:
  * return levels*10 + (3 in H_2 ? 1 : 0) = 3*10 + 1 = 31. */
-fun main(): Number {
+fun main: Number {
   s0 := Route.empty(0)
   s1 := Route.step(s0, 1, 0)
   s2 := Route.step(s1, 2, 0)

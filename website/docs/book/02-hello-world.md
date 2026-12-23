@@ -38,7 +38,7 @@ Printing takes one call:
 
 <!-- yon-gate: exit 0 -->
 ```yon
-fun main: Number {
+fun main(): Number {
   _p := Text.print("ciao, mondo")
   return 0
 }

@@ -51,7 +51,7 @@ _SEEN = (
 def test_the_right_side_is_read_only_when_it_decides(tmp_path, expr, value, reads):
     r = _run(tmp_path, (
         "place Entry {\n"
-        f"fun main: Number {{ return if {expr} then 42 else 7 }}\n"
+        f"fun main(): Number {{ return if {expr} then 42 else 7 }}\n"
         + _SEEN + "}\n"))
     assert r.returncode == (42 if value else 7), r.stderr
     assert r.stdout.count("read") == reads, r.stdout

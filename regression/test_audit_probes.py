@@ -714,7 +714,7 @@ def _cross_space_call_lowering(tmp_path, offset):
     (tmp_path / "shifter.yon").write_text(
         "place Entry {\n"
         f"  fun shift(x: Number): Number {{ return x - {offset} }}\n"
-        "  fun main(): Number { return 0 }\n}\n")
+        "  fun main: Number { return 0 }\n}\n")
     (tmp_path / "client.yon").write_text(
         program("test_audit_probes/_cross_space_call_lowering_1.yon"))
     for src, out in (("shifter.yon", "Shifter_srv"), ("client.yon", "client")):
@@ -738,7 +738,7 @@ def test_an_imported_function_has_the_signature_of_its_own_module(tmp_path, orde
     if order == "beta_first":
         imports.reverse()
     (tmp_path / "client.yon").write_text(
-        "".join(imports) + "place Entry {\n  fun main: Number {\n"
+        "".join(imports) + "place Entry {\n  fun main(): Number {\n"
         "    return stats(1) + other(3)\n  }\n}\n")
     rc, out = _compile(tmp_path / "client.yon", tmp_path / "client", cwd=tmp_path)
     assert rc == 0, out
@@ -892,7 +892,7 @@ def _floor_program_desugar(form):
             "  _p := IO.print_num(if got == want and 1 / got == 1 / want then 1 else 0)\n"
             "  _q := IO.print_num(got)\n"
             "  return 0\n}\n"
-            "fun main: Number {\n" + calls + "\n  return 0\n}\n")
+            "fun main(): Number {\n" + calls + "\n  return 0\n}\n")
 
 
 def _floor_disagreements_desugar(tmp_path, form):
@@ -2253,7 +2253,7 @@ fun plus(a: Number, b: Number): Number { return a + b }
 fun used(m: Generated<Number>): Number {
   return match Land.witness(m, 8) { Absent => 0, Found as w => List.fold_left(w, 0, plus) }
 }
-fun main(): Number {
+fun main: Number {
   m := Generated.gen(Generated.gen(Generated.generated_by(plus, HashSet.empty), 3), 5)
   before := used(m)
   mut r := List.reverse(Sequence.range(%d))
@@ -2294,7 +2294,7 @@ def _wire_runtime(tmp_path, svc_place, consumer_fold, consumer_place, iface):
     (sub / "w" / "R.yon").write_text(consumer_place)
     (sub / "yon_modules" / "weather" / "weather.yon").write_text(iface)
     (sub / "Entry.yon").write_text(
-        "import weather::feed from Weather\n\nplace Entry {\n  fun main: Number {\n"
+        "import weather::feed from Weather\n\nplace Entry {\n  fun main(): Number {\n"
         "    w := wire to space Weather\n    sub := w.awaits(feed)\n"
         "    s := sub.stream\n    total := s.fold(0, " + consumer_fold + ")\n"
         "    return total\n  }\n}\n")
@@ -2774,7 +2774,7 @@ _GCD_DECL = ("place %s {\n  count Number\n"
              "  operation gcd(a: Number, b: Number): Number\n}\n")
 _GCD_ENTRY = ("place Entry {\n  reduction R of %s {\n"
               "    on gcd(a: Number, b: Number) { return 99 }\n  }\n"
-              "  fun main: Number visits %s { return %s.gcd(12, 18) }\n}\n")
+              "  fun main(): Number visits %s { return %s.gcd(12, 18) }\n}\n")
 
 
 def test_a_user_place_named_like_a_registry_place_is_refused(tmp_path):

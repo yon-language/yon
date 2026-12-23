@@ -23,12 +23,12 @@ pytestmark = pytest.mark.skipif(not YONC.exists(), reason="toolchain/yonc missin
 _TOML = '[package]\nname = "probe"\n\n[runtime]\nbackend = "memory"\n'
 
 
-def _run(tmp_path: Path, main_body: str, name="proj", funs=""):
+def _run(tmp_path: Path, main_body: str, name="proj", funs="", main="main"):
     proj = tmp_path / name
     proj.mkdir()
     (proj / "yon.toml").write_text(_TOML)
     (proj / "Entry.yon").write_text(
-        "place Entry {\n" + funs + "fun main: Number {\n" + main_body + "}\n}\n")
+        "place Entry {\n" + funs + f"fun {main}: Number {{\n" + main_body + "}\n}\n")
     exe = tmp_path / (name + ".exe")
     r = subprocess.run([str(YONC), str(proj), "-o", str(exe)],
                        capture_output=True, text=True, timeout=180)
@@ -79,7 +79,7 @@ def _loop_ns(tmp_path, n):
             "  t1 := SystemOs.monotonic_ns()\n"
             "  _w := SystemOs.write_output(Int64.to_text(t1 - t0))\n"
             f"  return if acc == {n} then 42 else 1\n")
-    r = _run(tmp_path, body, name=f"n{n}")
+    r = _run(tmp_path, body, name=f"n{n}", main="main()")
     assert r.returncode == 42, (r.returncode, r.stderr)
     return int(r.stdout)
 

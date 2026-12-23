@@ -1,5 +1,5 @@
 place Entry {
-  fun main(): Number {
+  fun main: Number {
     base := 7
     m := move(s: P) => Q ⟨ v base ⟩ from P to Q
     sp := P ⟨ v 0 ⟩

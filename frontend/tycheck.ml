@@ -2376,11 +2376,11 @@ let arm_mediatrice_err (env : Tyenv.env) (place_name : string) loc =
      else "(" ^ String.concat ", " (List.init n (fun i -> Printf.sprintf "x%d" (i + 1))) ^ ")")
     place_name)
 
-(* The declaration of a nullary says what it is. *)
+(* The declaration of a nullary says what it is: a pure one is a point 1 -> T, written
+   without (); one with an effect takes Unit, and () is that argument. main is a fun as
+   the others. *)
 let nullary_decl_refusal (fn : fun_decl) : type_error list =
-  (* main is named by no one, it is the world that calls it: its form says nothing to a caller *)
-  if fn.fn_params <> [] || String.starts_with ~prefix:"__" fn.fn_name
-     || fn.fn_name = "main" then [] else
+  if fn.fn_params <> [] || String.starts_with ~prefix:"__" fn.fn_name then [] else
   let shown = Str.global_replace (Str.regexp_string "__") "." fn.fn_name in
   let base = match fn.fn_home with
     | Some h -> Method_sugar.base_name h fn.fn_name
@@ -2388,14 +2388,17 @@ let nullary_decl_refusal (fn : fun_decl) : type_error list =
   let bare = Hashtbl.mem Surface_ast.bare_nullary_decls
       (fn.fn_loc.file, fn.fn_loc.start_line, fn.fn_loc.start_col) in
   let acts = Hashtbl.mem Tyenv.impure_funs fn.fn_name in
-  let refuse msg =
-    match (err fn.fn_loc msg : unit tc_result) with
-    | Error e -> [e]
-    | Ok () -> [] in
+  let refuse err_msg =
+    [{ err_loc = fn.fn_loc; err_code = Error_codes.Writing_refused; err_msg }] in
   if acts && bare then
-    refuse (Printf.sprintf "fun %s acts: it is declared with (), and called %s()" shown shown)
+    refuse (Printf.sprintf
+      "`%s` %s: a fun with an effect is declared with (), and called %s()" shown
+      (match fn.fn_visits with
+       | [] -> "acts"
+       | vs -> "visits " ^ String.concat ", " vs) shown)
   else if not acts && not bare then
-    refuse (Printf.sprintf "fun %s is a point: it is declared without (): fun %s: T" shown base)
+    refuse (Printf.sprintf
+      "a pure fun without arguments is declared without (): fun %s: T" base)
   else []
 
 (* A pure nullary is a point: it is named without (). One that acts is called with (). *)
@@ -8659,8 +8662,12 @@ and check_fun_decl_at_home (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl)
 and check_fun_decl_accum (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl)
     : type_error list =
   match on_error_overlap env ctx fn with
-  | _ :: _ as errs -> nullary_decl_refusal fn @ errs
-  | [] -> nullary_decl_refusal fn @ with_home fn (fun () -> check_fun_decl_accum_at_home env ctx fn)
+  | _ :: _ as errs -> errs
+  | [] ->
+      (* whether a fun acts is read off its body: of a body that does not check it is not known *)
+      (match with_home fn (fun () -> check_fun_decl_accum_at_home env ctx fn) with
+       | [] -> nullary_decl_refusal fn
+       | errs -> errs)
 
 and check_fun_decl_accum_at_home (env : Tyenv.env) (ctx : Reduce.ctx)
     (fn : fun_decl) : type_error list =

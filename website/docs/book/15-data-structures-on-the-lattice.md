@@ -175,7 +175,7 @@ The module ships a fault injector so you can watch it work:
 
 <!-- yon-gate: exit 42 -->
 ```yon
-fun main(): Number {
+fun main: Number {
   vl := VoyagerList.empty()
   vl2 := VoyagerList.append(vl, 42)
   damaged := VoyagerList.corrupt_at(vl2, 0, 3)  // flip 3 bits in storage

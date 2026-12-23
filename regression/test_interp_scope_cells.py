@@ -23,13 +23,13 @@ _TOML = '[package]\nname = "probe"\n\n[runtime]\nbackend = "memory"\n'
 _REASON = "a cell is written inside a `scope`"
 
 
-def _run(tmp_path: Path, main_body: str):
+def _run(tmp_path: Path, main_body: str, main="main"):
     proj = tmp_path / "proj"
     proj.mkdir()
     (proj / "yon.toml").write_text(_TOML)
     (proj / "Entry.yon").write_text(
         "place Entry {\nfun plus(a: Number, b: Number): Number { return a + b }\n"
-        "fun main: Number {\n" + main_body + "}\n}\n")
+        f"fun {main}: Number {{\n" + main_body + "}\n}\n")
     return subprocess.run([str(EVR), "--trace", str(proj)],
                           capture_output=True, text=True, timeout=120)
 
@@ -37,7 +37,7 @@ def _run(tmp_path: Path, main_body: str):
 def test_a_cell_written_in_a_loop_inside_a_scope_is_refused(tmp_path):
     r = _run(tmp_path,
              "  mut r := 0\n  scope H {\n    iter 3 do {\n      r <- r + 14\n    }\n  }\n"
-             "  return r\n")
+             "  return r\n", main="main()")
     assert r.returncode == 6, r.stdout + r.stderr
     assert "EVAL INCOMPLETE" in r.stdout and _REASON in r.stderr, r.stderr
 
@@ -45,7 +45,7 @@ def test_a_cell_written_in_a_loop_inside_a_scope_is_refused(tmp_path):
 def test_a_cell_written_in_a_branch_inside_a_scope_is_refused(tmp_path):
     r = _run(tmp_path,
              "  mut r := 0\n  scope H {\n    when r == 0 {\n      r <- 42\n    }\n  }\n"
-             "  return r\n")
+             "  return r\n", main="main()")
     assert r.returncode == 6, r.stdout + r.stderr
     assert "EVAL INCOMPLETE" in r.stdout and _REASON in r.stderr, r.stderr
 

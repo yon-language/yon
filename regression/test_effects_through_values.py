@@ -48,5 +48,5 @@ def test_an_effect_through_a_named_function_value_declared_on_the_chain_compiles
     """The twin: apply and main declare Output, the program compiles."""
     rc, out = _emit(tmp_path, "place Entry {\n" + _ANNOUNCE +
                     "  fun apply(g: Number -> Number): Number visits Output { return g(41) }\n"
-                    "  fun main: Number visits Output { return apply(announce) + 1 }\n}\n")
+                    "  fun main(): Number visits Output { return apply(announce) + 1 }\n}\n")
     assert rc == 0, out[-600:]

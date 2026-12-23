@@ -5,5 +5,5 @@ place Entry {
       return n + 1
     }
   }
-  fun main: Number visits Counter { return Counter.tick(5) }
+  fun main(): Number visits Counter { return Counter.tick(5) }
 }

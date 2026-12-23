@@ -5,7 +5,7 @@ place Entry {
 // ones; `&?` is trit-wise with mask propagation. The Omega connectives
 // (`&&?`, `=>?`) follow the intuitionistic rules, and `decide` gives the
 // three values of a proposition as three arms, each answered.
-fun main(): Number {
+fun main: Number {
   u := unknown
   p := present
   both := p &&? u            // unknown: conjunction with the undecided

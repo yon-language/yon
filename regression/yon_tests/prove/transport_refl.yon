@@ -1,5 +1,5 @@
 place Entry {
-  fun main(): Number {
+  fun main: Number {
     x := transport(refl(Number), 5)
     return x - 5
   }

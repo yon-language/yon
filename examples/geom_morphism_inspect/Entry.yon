@@ -2,7 +2,7 @@ place Entry {
   geomorph LiftEU from Account to AccountEU {
     pull(a: AccountEU): Account { return a }
   }
-  fun check(): Boolean {
+  fun check: Boolean {
     return directed_cell(LiftEU)
   }
   fun main: Number { return 0 }

@@ -1,7 +1,7 @@
 place Entry {
 // Il terzo escluso (p or not p) FALLISCE su `unknown`: la firma di una logica
 // intuizionista (Heyting) vera, non un tri-valued ad-hoc ne' un null travestito.
-fun main(): Number {
+fun main: Number {
   p := unknown
   lem := p ||? (!? p)      // "p or not p": classicamente SEMPRE vero
   // su unknown, in Heyting, resta unknown: non e' present, e non e' absent

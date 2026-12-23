@@ -1,5 +1,5 @@
 import echo::twice from Echo
 
 place Entry {
-  fun main: Number { return twice(21) }
+  fun main(): Number { return twice(21) }
 }

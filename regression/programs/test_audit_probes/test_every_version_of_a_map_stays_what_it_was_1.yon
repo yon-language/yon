@@ -2,7 +2,7 @@ place Entry {}
 fun fill(m: HashMap<Number, Number>, i: Number, n: Number): HashMap<Number, Number> {
   return if i >= n then m else fill(HashMap.set(m, i, i * 2), i + 1, n)
 }
-fun main(): Number {
+fun main: Number {
   m10 := fill(HashMap.empty, 0, 10)
   m1000 := fill(m10, 10, 1000)
   ok10 := if HashMap.size(m10) == 10 then (if HashMap.has(m10, 500) then 0 else 1) else 0

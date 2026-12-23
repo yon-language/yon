@@ -1,5 +1,5 @@
 place Entry {
-  fun main(): Number {
+  fun main: Number {
     acc := Account ⟨ balance 50
       fee 8 ⟩
     snap := Snapshot(acc)

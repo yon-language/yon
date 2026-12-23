@@ -294,7 +294,7 @@ def _call_remote(tmp: Path, fn: str) -> int:
     (tmp / "ledger.yon").write_text(_LEDGER)
     (tmp / "client.yon").write_text(
         f"import ledger::{fn} from Ledger\n\n"
-        f"place Entry {{\n  fun main: Number {{ return {fn}(100) }}\n}}\n")
+        f"place Entry {{\n  fun main(): Number {{ return {fn}(100) }}\n}}\n")
     rc, out = _compile(tmp / "ledger.yon", tmp / "Ledger_srv", cwd=tmp)
     assert rc == 0, out
     rc, out = _compile(tmp / "client.yon", tmp / "client", cwd=tmp)
@@ -494,12 +494,12 @@ def test_a_closure_that_stays_within_the_block_of_its_cell_runs(tmp_path, form):
 _MATCH_WORLD = '\n[world.W]\nobjects = ["Maybe", "Box", "Holder"]\n'
 
 
-def _match_entry(body: str) -> str:
+def _match_entry(body: str, main="main") -> str:
     return ("place Maybe { this > Full Number :U Empty }\nplace Box { f Number -> Number }\n"
             "place Holder { this > Has Box :U No }\n"
             "place Entry {\n"
             f"  fun mk(b: Boolean, m: Maybe): Number {{ {body} }}\n"
-            "  fun main: Number { return mk(true, 21 ↪ Full) }\n}\n")
+            f"  fun {main}: Number {{ return mk(true, 21 ↪ Full) }}\n}}\n")
 
 
 def _closure_over_binder(name: str) -> str:
@@ -546,7 +546,7 @@ def test_a_match_binder_inside_a_produce_is_no_read_of_the_cell_it_shadows(tmp_p
     block = block.format(b=binder)
     body = (f"{_C}\n s := produce {{ {block} }}\n c <- 99\n mut t := 0\n"
             " for every x in s { t <- t + x }\n return t")
-    assert _compile_and_run(tmp_path, _match_entry(body), _MATCH_WORLD) == value
+    assert _compile_and_run(tmp_path, _match_entry(body, "main()"), _MATCH_WORLD) == value
 
 
 def test_a_read_of_a_cell_in_the_other_branch_of_a_binder_is_refused(tmp_path):
@@ -620,7 +620,7 @@ def test_a_producer_in_a_producer_holds_no_store(tmp_path, form, block, last):
 
 def _stream_entry(before: str, block: str) -> str:
     """A main that sums what the produce emits."""
-    return (f"place Entry {{\n  fun main: Number {{ {before}\n s := produce {{ {block} }}\n"
+    return (f"place Entry {{\n  fun main(): Number {{ {before}\n s := produce {{ {block} }}\n"
             "    mut t := 0\n    for every x in s { t <- t + x }\n    return t }\n}\n")
 
 
@@ -789,8 +789,8 @@ _PARAM_ROUTES = {
 }
 
 
-def _param_entry(funs: str, main: str) -> str:
-    return f"place Entry {{\n  {funs}\n  fun main: Number {{ {main} }}\n}}\n"
+def _param_entry(funs: str, main: str, name="main") -> str:
+    return f"place Entry {{\n  {funs}\n  fun {name}: Number {{ {main} }}\n}}\n"
 
 
 @pytest.mark.parametrize("route", sorted(_PARAM_ROUTES))
@@ -841,7 +841,8 @@ _PARAM_TWINS = {
 @pytest.mark.parametrize("twin", sorted(_PARAM_TWINS))
 def test_a_function_that_captures_no_cell_enters_a_produce(tmp_path, twin):
     funs, main, value = _PARAM_TWINS[twin]
-    assert _compile_and_run(tmp_path, _param_entry(funs, main)) == value
+    assert _compile_and_run(tmp_path, _param_entry(
+        funs, main, "main" if twin == "no_produce_in_the_callee" else "main()")) == value
 
 
 # Each body of a statement produce is a body of its own: a store in a produce it
@@ -862,7 +863,7 @@ _MK2 = program("test_soundness_probes/module_46.yon")
 @pytest.mark.parametrize("form", sorted(_NESTED_PRODUCERS))
 def test_a_statement_produce_has_cells_of_its_own(tmp_path, form):
     main, value = _NESTED_PRODUCERS[form]
-    assert _compile_and_run(tmp_path, _param_entry(_MK2, main)) == value
+    assert _compile_and_run(tmp_path, _param_entry(_MK2, main, "main()")) == value
 
 
 _HOMONYMS = {
@@ -883,7 +884,7 @@ def test_a_cell_of_a_nested_produce_makes_no_cell_of_a_same_named_value_outside(
     # name, and the program computes the same value
     def cells(tmp: Path, name: str) -> tuple[int, int]:
         tmp.mkdir()
-        entry = _param_entry("", _HOMONYMS[form].format(c=name))
+        entry = _param_entry("", _HOMONYMS[form].format(c=name), "main()")
         proj = _project(tmp, entry)
         mlir = tmp / "x.mlir"
         r = subprocess.run([str(YONC), "--emit=mlir", str(proj), "-o", str(mlir)],
@@ -934,7 +935,7 @@ def test_the_last_statement_of_a_produce_is_no_tail_of_the_function(tmp_path):
     # produce, and it leaves nothing
     block = "produce { mut i := 1  i <- 2  emit i  g := fun(y: Number) => y + i }"
     entry = _param_entry(f"fun mkc(): Wire<Number> {{ {block} }}",
-                         "s := mkc()\n mut t := 0\n for every x in s { t <- t + x }\n return t")
+                         "s := mkc()\n mut t := 0\n for every x in s { t <- t + x }\n return t", "main()")
     assert _compile_and_run(tmp_path, entry) == 2
 
 

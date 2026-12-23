@@ -23,7 +23,7 @@ fun with_q(p: LatticePoint): Number {
   return match LatticePoint.of_coordinate(1280) {
     LatticePoint as q => with_m(p, q), DomainError as d => 0 - 1 }
 }
-fun main: Number {
+fun main(): Number {
   return match LatticePoint.of_coordinate(1536) {
     LatticePoint as p => with_q(p), DomainError as d => 0 - 1 }
 }

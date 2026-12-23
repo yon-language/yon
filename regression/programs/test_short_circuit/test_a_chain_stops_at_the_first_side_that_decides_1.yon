@@ -1,5 +1,5 @@
 place Entry {
-fun main: Number {
+fun main(): Number {
   return if seen(true) and seen(false) and seen(true) then 7 else 42
 }
 fun seen(b: Boolean): Boolean {

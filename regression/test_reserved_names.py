@@ -65,7 +65,7 @@ def test_a_fun_of_the_program_is_a_local_symbol(tmp_path, name):
     """The fun is local (`t` in nm): it takes nothing from the system, which keeps its own; the
     program runs, prints with the system's strlen, and calls its own fun."""
     proj = _entry(tmp_path, f"  fun {name}(c: Number): Number {{ return c }}\n",
-                  f'  fun main: Number visits Output {{ Output.print("hello")  return {name}(7) }}\n')
+                  f'  fun main(): Number visits Output {{ Output.print("hello")  return {name}(7) }}\n')
     exe = tmp_path / "exe"
     r = subprocess.run([str(YONC), str(proj), "-o", str(exe)], capture_output=True, text=True,
                        timeout=300)

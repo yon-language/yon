@@ -243,7 +243,7 @@ Emits a value: into the channel of a `produce` block, or into the active handler
 <CodeWindow file="kw_produce_emit.yon" run="yonc kw_produce_emit.yon -o produce_emit && ./produce_emit; echo $?" out={["42"]}>
 
 ```yon
-fun main: Number {
+fun main(): Number {
   s := produce {
     emit 41
     emit 1
@@ -328,7 +328,7 @@ place Q { v Number }
 place R { v Number }
 // Entry.yon
 place Entry {
-  fun main(): Number {
+  fun main: Number {
     m1 := move(s: P) => Q ⟨ v 1 ⟩ from P to Q
     m2 := move(s: Q) => R ⟨ v 2 ⟩ from Q to R
     mm := compose m1 with m2
@@ -365,7 +365,7 @@ place Account { balance Number
 }
 // Entry.yon
 place Entry {
-  fun main(): Number {
+  fun main: Number {
     acc := Account ⟨ balance 50
       fee 8 ⟩
     snap := Snapshot(acc)
@@ -428,7 +428,7 @@ place Entry {
     x maps to x by ident
     y aggregates to total by double
   }
-  fun main(): Number {
+  fun main: Number {
     a := A ⟨ v 7
       w 1 ⟩
     b := B ⟨ v 7
@@ -521,7 +521,7 @@ topos Bank where {
 }
 // Entry.yon
 place Entry {
-  fun main(): Number {
+  fun main: Number {
     s := State ⟨ balance 5 ⟩
     bad := is_overdrawn(s)
     return match decide(bad) { Present => 0, Absent => 42, Unknown => 1 }
@@ -780,7 +780,7 @@ The replica-count marker in `spawn in N parallel { ... }`: `N` is evaluated in t
 <CodeWindow file="spawn_parallel_collect.yon" run="yonc spawn_parallel_collect.yon -o spc && ./spc; echo $?" out={["10"]}>
 
 ```yon
-fun main: Number {
+fun main(): Number {
   results := spawn in 4 parallel {
     promote spawn_index + 1
   }

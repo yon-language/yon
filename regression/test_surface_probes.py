@@ -155,7 +155,7 @@ def test_a_pure_nullary_called_with_parentheses_is_refused(tmp_path):
 
 def test_a_pure_nullary_declared_with_parentheses_is_refused(tmp_path):
     src = (program("test_surface_probes/test_a_pure_nullary_declared_with_parentheses_is_refused_1.yon"))
-    _refused(tmp_path, src, "E2001", "fun answer is a point: it is declared without ()")
+    _refused(tmp_path, src, "E2019", "a pure fun without arguments is declared without (): fun answer")
 
 
 def test_a_nullary_that_acts_named_without_parentheses_is_refused(tmp_path):
@@ -165,7 +165,7 @@ def test_a_nullary_that_acts_named_without_parentheses_is_refused(tmp_path):
 
 def test_a_nullary_that_acts_declared_without_parentheses_is_refused(tmp_path):
     src = (program("test_surface_probes/test_a_nullary_that_acts_declared_without_parentheses_is_refused_1.yon"))
-    _refused(tmp_path, src, "E2001", "fun tick acts: it is declared with ()")
+    _refused(tmp_path, src, "E2019", "`tick` acts: a fun with an effect is declared with ()")
 
 
 def test_a_pure_library_nullary_is_named_and_one_that_acts_is_called(tmp_path):

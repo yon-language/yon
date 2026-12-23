@@ -31,26 +31,26 @@ pytestmark = pytest.mark.skipif(not YONC.exists(), reason="toolchain/yonc missin
 _TOML = '[package]\nname = "probe"\n\n[runtime]\nbackend = "memory"\n'
 
 
-def _build(tmp_path: Path, main_body: str, env=None, name="proj"):
+def _build(tmp_path: Path, main_body: str, env=None, name="proj", main="main()"):
     proj = tmp_path / name
     proj.mkdir()
     (proj / "yon.toml").write_text(_TOML)
     (proj / "Entry.yon").write_text(
-        "place Entry {\nfun main: Number {\n" + main_body + "}\n}\n")
+        f"place Entry {{\nfun {main}: Number {{\n" + main_body + "}\n}\n")
     exe = tmp_path / (name + ".exe")
     r = subprocess.run([str(YONC), str(proj), "-o", str(exe)], capture_output=True,
                        text=True, timeout=180, env=env)
     return r.returncode, r.stdout + r.stderr, exe
 
 
-def _run(tmp_path, body, args=()):
-    rc, out, exe = _build(tmp_path, body)
+def _run(tmp_path, body, args=(), main="main()"):
+    rc, out, exe = _build(tmp_path, body, main=main)
     assert rc == 0, out
     return subprocess.run([str(exe), *args], capture_output=True, text=True, timeout=30)
 
 
-def _value(tmp_path, body, args=()):
-    return _run(tmp_path, body, args).returncode
+def _value(tmp_path, body, args=(), main="main()"):
+    return _run(tmp_path, body, args, main).returncode
 
 
 def _region(expr: str, ok: str) -> str:
@@ -94,14 +94,14 @@ def test_the_region_of_the_space_is_the_same_at_every_ask(tmp_path):
     body = ("  return if SystemOs.fnv_heap_region == SystemOs.fnv_heap_region"
             " and SystemOs.leech_heap_region == SystemOs.leech_heap_region"
             " then 42 else 1\n")
-    assert _value(tmp_path, body) == 42
+    assert _value(tmp_path, body, main="main") == 42
 
 
 def test_heap_code_asks_for_its_region_without_allocating(tmp_path):
     env = _prelude_with_heap_funs(
         tmp_path,
         program("test_system_os/test_heap_code_asks_for_its_region_without_allocating_1.yon"))
-    rc, out, _ = _build(tmp_path, "  return 1\n", env=env)
+    rc, out, _ = _build(tmp_path, "  return 1\n", env=env, main="main")
     assert rc == 0 and "E2009" not in out, out
 
 
@@ -198,7 +198,7 @@ def test_the_wall_clock_is_after_2025(tmp_path):
 
 
 def test_arg_count_counts_the_program_and_its_arguments(tmp_path):
-    assert _value(tmp_path, "  return SystemOs.arg_count\n", args=("a", "bc")) == 3
+    assert _value(tmp_path, "  return SystemOs.arg_count\n", args=("a", "bc"), main="main") == 3
 
 
 def test_arg_gives_the_argument_text(tmp_path):
@@ -232,7 +232,7 @@ def test_write_error_puts_the_text_on_the_standard_error(tmp_path):
 
 
 def test_process_id_is_the_id_the_kernel_gave(tmp_path):
-    rc, out, exe = _build(tmp_path, "  return SystemOs.process_id\n")
+    rc, out, exe = _build(tmp_path, "  return SystemOs.process_id\n", main="main")
     assert rc == 0, out
     p = subprocess.Popen([str(exe)])
     assert p.wait(timeout=30) == p.pid % 256
@@ -289,7 +289,7 @@ def _prelude_with_heap_funs(tmp_path: Path, funs: str) -> dict:
 def test_heap_code_that_writes_a_text_literal_is_refused(tmp_path):
     env = _prelude_with_heap_funs(
         tmp_path, program("test_system_os/test_heap_code_that_writes_a_text_literal_is_refused_1.yon"))
-    rc, out, _ = _build(tmp_path, "  return 1\n", env=env)
+    rc, out, _ = _build(tmp_path, "  return 1\n", env=env, main="main")
     assert rc != 0 and "[E2009]" in out and "Fatal error" not in out, out
     assert ("FnvHeap.label is the code of a heap (FnvHeap owns a primitive that "
             "writes the raw memory of its region), and a heap allocates nothing: it "
@@ -300,7 +300,7 @@ def test_heap_code_reaching_an_allocation_through_its_calls_is_refused(tmp_path)
     env = _prelude_with_heap_funs(
         tmp_path,
         program("test_system_os/test_heap_code_reaching_an_allocation_through_its_calls_is_refused_1.yon"))
-    rc, out, _ = _build(tmp_path, "  return 1\n", env=env)
+    rc, out, _ = _build(tmp_path, "  return 1\n", env=env, main="main")
     assert rc != 0 and "[E2009]" in out and "Fatal error" not in out, out
     assert ("FnvHeap.probe_put calls FnvHeap.probe_tag, which calls FnvHeap.label, which writes "
             "a Text literal.") in out, out
@@ -310,7 +310,7 @@ def test_heap_code_that_builds_a_section_is_refused(tmp_path):
     env = _prelude_with_heap_funs(
         tmp_path,
         program("test_system_os/test_heap_code_that_builds_a_section_is_refused_1.yon"))
-    rc, out, _ = _build(tmp_path, "  return 1\n", env=env)
+    rc, out, _ = _build(tmp_path, "  return 1\n", env=env, main="main")
     assert rc != 0 and "[E2009]" in out, out
     assert "FnvHeap.fail builds a section of DomainError (the mediatrice ⟨ ⟩)." in out, out
 
@@ -319,7 +319,7 @@ def test_heap_code_that_reads_and_writes_words_and_computes_is_accepted(tmp_path
     env = _prelude_with_heap_funs(
         tmp_path,
         program("test_system_os/test_heap_code_that_reads_and_writes_words_and_computes_is_accepted_1.yon"))
-    rc, out, exe = _build(tmp_path, "  return 1\n", env=env)
+    rc, out, exe = _build(tmp_path, "  return 1\n", env=env, main="main")
     assert rc == 0 and "E2009" not in out, out
 
 
@@ -328,7 +328,7 @@ def test_heap_code_computing_on_the_bits_of_a_word_is_accepted(tmp_path):
     env = _prelude_with_heap_funs(
         tmp_path,
         program("test_system_os/test_heap_code_computing_on_the_bits_of_a_word_is_accepted_1.yon"))
-    rc, out, _ = _build(tmp_path, "  return 1\n", env=env)
+    rc, out, _ = _build(tmp_path, "  return 1\n", env=env, main="main")
     assert rc == 0 and "E2009" not in out, out
 
 
@@ -337,7 +337,7 @@ def test_heap_code_answering_a_boolean_and_a_nullary_arm_is_accepted(tmp_path):
     env = _prelude_with_heap_funs(
         tmp_path,
         program("test_system_os/test_heap_code_answering_a_boolean_and_a_nullary_arm_is_accepted_1.yon"))
-    rc, out, _ = _build(tmp_path, "  return 1\n", env=env)
+    rc, out, _ = _build(tmp_path, "  return 1\n", env=env, main="main")
     assert rc == 0 and "E2009" not in out, out
 
 
@@ -345,6 +345,6 @@ def test_heap_code_building_a_payload_arm_is_refused(tmp_path):
     env = _prelude_with_heap_funs(
         tmp_path,
         program("test_system_os/test_heap_code_building_a_payload_arm_is_refused_1.yon"))
-    rc, out, _ = _build(tmp_path, "  return 1\n", env=env)
+    rc, out, _ = _build(tmp_path, "  return 1\n", env=env, main="main")
     assert rc != 0 and "[E2009]" in out and "Fatal error" not in out, out
     assert "FnvHeap.probe_first builds the coproduct value Found." in out, out

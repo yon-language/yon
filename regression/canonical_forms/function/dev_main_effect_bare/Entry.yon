@@ -1,0 +1,6 @@
+place Entry {
+  fun main: Number visits Output {
+    _p := Text.print("ciao")
+    return 0
+  }
+}

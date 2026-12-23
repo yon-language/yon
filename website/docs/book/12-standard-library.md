@@ -79,7 +79,7 @@ hashes).
 
 <!-- yon-gate: exit 42 -->
 ```yon
-fun main(): Number {
+fun main: Number {
   m := HashMap.empty
   m2 := HashMap.set(m, 1, 10)
   ten := match HashMap.get(m2, 1) { Found as v => v, Absent => 0 }
@@ -100,7 +100,7 @@ in place.
 
 <!-- yon-gate: exit 62 -->
 ```yon
-fun main(): Number {
+fun main: Number {
   a := Vec.push(Vec.push(Vec.push(Vec.empty(), 10), 20), 30)
   b := Vec.push(Vec.push(a, 40), 50)       // grows past the initial cap of 4
   c := Vec.set(b, 0, 7)                     // in-place; c is b

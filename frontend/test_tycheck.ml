@@ -25,6 +25,9 @@ let check name cond =
 
 let loc = dummy_loc
 
+(* The funs built here are declared without (), as a pure fun without arguments is. *)
+let () = Hashtbl.replace bare_nullary_decls (loc.file, loc.start_line, loc.start_col) ()
+
 (* literal-expression helpers *)
 let enum (n : float) : expr = ELit (LitNumber n, loc)
 let estr (s : string) : expr = ELit (LitString s, loc)
@@ -54,7 +57,7 @@ let rejects (fn : fun_decl) : bool =
 let () =
   Printf.printf "=== Tycheck verdict oracle ===\n\n";
 
-  (* A. WELL-TYPED accepts: fun main(): Number { return 1 + 2 } *)
+  (* A. WELL-TYPED accepts: fun main: Number { return 1 + 2 } *)
   let well_typed =
     mkfun "main"
       ~ret:(Some (TyPrim "number"))
@@ -99,6 +102,14 @@ let () =
       ~body:[ SLet ("y", estr "text", loc) ]
   in
   check "let-tail of type text under declared number is rejected" (rejects bad_tail);
+
+  (* F. Every house of the runtime says on which side it stands: its primitives act, or
+     they build and read values. *)
+  let sides = List.sort compare (Desugar.acting_houses @ Desugar.pure_houses) in
+  let registry = List.sort_uniq compare (List.map fst Stdlib_runtime.stdlib_signatures) in
+  List.iter (fun h -> if not (List.mem h sides) then Printf.printf "  no side: %s\n" h) registry;
+  List.iter (fun h -> if not (List.mem h registry) then Printf.printf "  not a house: %s\n" h) sides;
+  check "acting and pure houses are disjoint and cover the registry" (sides = registry);
 
   Printf.printf "\n%d passed, %d failed\n" !pass !fails;
   if !fails = 0 then exit 0 else exit 1

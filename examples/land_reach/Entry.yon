@@ -7,7 +7,7 @@ place Entry {
  * return (reach8 ? 100 : 0) + (reach9 ? 0 : 10) + least = 100 + 10 + 3 = 113. */
 fun plus(a: Number, b: Number): Number { return a + b }
 fun least(a: Number, b: Number): Number { return if a < b then a else b }
-fun main(): Number {
+fun main: Number {
   m := Generated.gen(Generated.gen(Generated.gen(Generated.generated_by(plus, HashSet.empty), 3), 5), 7)
   reach8 := Land.reach(m, 8)
   reach9 := Land.reach(m, 9)

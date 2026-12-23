@@ -1,7 +1,7 @@
 import meteo::samples from Meteo
 
 place Entry {
-  fun main: Number {
+  fun main(): Number {
     w := wire to space Meteo
     sub := w.awaits(samples)
     s := sub.stream

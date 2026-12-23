@@ -1,0 +1,6 @@
+status: reject_clean
+exit: 1
+code: E2019
+match: visits Output: a fun with an effect is declared with ()
+note: |
+  A fun with an effect takes Unit, and () is that argument, for main as for the others.

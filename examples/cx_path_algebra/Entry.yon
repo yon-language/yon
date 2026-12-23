@@ -5,7 +5,7 @@ place Entry {
 // attraverso una funzione (through) e' calcolo vero, non decorazione.
 fun dbl(n: Number): Number { return n + n }
 
-fun main(): Number {
+fun main: Number {
   reversed := back clear 5           // inv(clear 5)        = clear 5
   joined := clear 7 ++ clear 7       // concat(clear 7, clear 7) = clear 7
   shadow := clear 5 through dbl       // ap(dbl, clear 5)    = clear 10

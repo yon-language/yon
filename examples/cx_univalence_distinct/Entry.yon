@@ -29,7 +29,7 @@ proof fun eps(b: Bit): b2bit(bit2b(b)) = b {
   return match b { one => clear one, zero => clear zero }
 }
 
-fun main(): Number {
+fun main: Number {
   bridge := b2bit <=> bit2b by eta, eps   // Bool ~= Bit, non l'identita'
   y := tt ↦ bridge                     // porta tt lungo Bool ~= Bit
   return match y { one => 1, zero => 0 }           // tt |-> one |-> 1

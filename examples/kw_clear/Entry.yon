@@ -3,7 +3,7 @@ place Entry {
   fun coherence(a: Number): dbl(a) = a + a {
     return clear
   }
-  fun main(): Number {
+  fun main: Number {
     p := clear 7                 // refl(7): cammino 7 ~> 7
     r := back clear 5            // inversione del cammino banale: ancora 5 ~> 5
     s := clear 5 through dbl     // trasporto lungo dbl: cammino 10 ~> 10

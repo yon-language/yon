@@ -43,7 +43,7 @@ fun main: Number {{ return 0 }}
 """)
     (tmp_path / "cons.yon").write_text(f"""import prod::items from P
 {decls}
-fun main: Number {{
+fun main(): Number {{
   w := wire to space P
   sub := w.awaits(items)
   s := sub.stream
@@ -92,7 +92,7 @@ def _cross_project(tmp_path: Path, place: str, fields: str, elem: str, build: st
     (sub / "Entry.yon").write_text(f"""import prod::items from P
 
 place Entry {{
-  fun main: Number {{
+  fun main(): Number {{
     w := wire to space P
     sub := w.awaits(items)
     s := sub.stream

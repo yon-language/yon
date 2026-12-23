@@ -239,7 +239,7 @@ say "${B}Smoke test${N}:"
 # Number and Decision, so a missing prelude fails here and not in the user's hands
 TMP="$(mktemp -d)"; mkdir -p "$TMP/hello"
 printf '[package]\nname = "hello"\n\n[runtime]\nbackend = "memory"\n' > "$TMP/hello/yon.toml"
-printf 'place Entry {\n  fun main(): Number {\n    return match decide(unknown) { Present => 0, Absent => 0, Unknown => 42 }\n  }\n}\n' > "$TMP/hello/Entry.yon"
+printf 'place Entry {\n  fun main: Number {\n    return match decide(unknown) { Present => 0, Absent => 0, Unknown => 42 }\n  }\n}\n' > "$TMP/hello/Entry.yon"
 YONC_LLC="$LLVM18_BIN/llc" YONC_MLIR_TRANSLATE="$LLVM18_BIN/mlir-translate" "$PREFIX/toolchain/yonc" "$TMP/hello" -o "$TMP/hello.bin" >"$TMP/smoke.log" 2>&1 \
   && "$TMP/hello.bin" >/dev/null 2>&1; rc=$?
 if [ "$rc" -eq 42 ]; then ok "yonc" "compiled + ran a hello project (exit 42)"; else warn "yonc" "smoke test exit=$rc:"; sed 's/^/         /' "$TMP/smoke.log" >&2; fi

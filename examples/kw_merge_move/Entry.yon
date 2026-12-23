@@ -10,7 +10,7 @@ place Entry {
     x maps to x by ident
     y aggregates to total by double
   }
-  fun main(): Number {
+  fun main: Number {
     a := A ⟨ v 7
       w 1 ⟩
     b := B ⟨ v 7

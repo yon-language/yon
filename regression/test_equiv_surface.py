@@ -24,7 +24,7 @@ _BOOL_BIT = program("test_equiv_surface/module_1.yon")
 _SUCC_PRED = program("test_equiv_surface/module_2.yon")
 
 
-def _build(tmp_path: Path, top: str, body: str):
+def _build(tmp_path: Path, top: str, body: str, main="main"):
     proj = tmp_path / "proj"
     proj.mkdir(parents=True)
     (proj / "yon.toml").write_text(_TOML)
@@ -33,7 +33,7 @@ def _build(tmp_path: Path, top: str, body: str):
     (proj / "Tri.yon").write_text(program("test_equiv_surface/_build_3.yon"))
     (proj / "Ter.yon").write_text(program("test_equiv_surface/_build_4.yon"))
     (proj / "Entry.yon").write_text(
-        "place Entry {\n" + top + "fun main: Number {\n" + body + "\n}\n}\n")
+        "place Entry {\n" + top + f"fun {main}: Number {{\n" + body + "\n}\n}\n")
     exe = tmp_path / "exe"
     r = subprocess.run([str(YONC), str(proj), "-o", str(exe)],
                        capture_output=True, text=True, timeout=300)
@@ -135,7 +135,7 @@ def test_a_fun_of_the_program_named_undo_is_called_once_as_a_fun(tmp_path):
     # undo is the reverse of an equivalence only where no fun has the name: a
     # fun undo is checked as a fun, and its call is not copied where it is used
     top = program("test_equiv_surface/test_a_fun_of_the_program_named_undo_is_called_once_as_a_fun_1.yon")
-    rc, out, exe = _build(tmp_path, top, "  u := undo(41)\n  return if u == 42 and u + 0 == 42 then 42 else 1")
+    rc, out, exe = _build(tmp_path, top, "  u := undo(41)\n  return if u == 42 and u + 0 == 42 then 42 else 1", main="main()")
     assert rc == 0, out
     r = subprocess.run([str(exe)], capture_output=True, text=True, timeout=30)
     assert r.returncode == 42 and r.stdout.count("undone") == 1, r.stdout

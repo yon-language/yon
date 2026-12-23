@@ -77,3 +77,20 @@ def test_acting_is_closed_along_the_calls(acting):
 def test_the_empty_collections_of_the_prelude_are_pure(acting):
     assert not {"HashSet__empty", "HashMap__empty", "XRelMap__empty", "XRelSet__empty",
                 "XRelFrame__whole"} & acting
+
+
+def test_a_decision_in_the_heyting_core_is_pure(acting):
+    assert "Uso__decides" not in acting
+
+
+def test_an_unknown_name_in_a_body_is_the_only_error(tmp_path):
+    # purity is judged on a well-typed body: a name nobody declares does not act
+    proj = tmp_path / "proj"
+    proj.mkdir()
+    (proj / "yon.toml").write_text('[package]\nname = "p"\n\n[runtime]\nbackend = "memory"\n')
+    (proj / "Entry.yon").write_text(program("test_nullary_purity/unknown_name_1.yon"))
+    r = subprocess.run([str(FRONTEND), str(proj)], capture_output=True, text=True,
+                       timeout=120, cwd=ROOT)
+    out = r.stdout + r.stderr
+    assert r.returncode != 0 and "[E2001]" in out and "missing_name" in out, out
+    assert "E2019" not in out and "acts" not in out, out

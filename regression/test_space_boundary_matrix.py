@@ -173,20 +173,20 @@ def _between_processes(tmp: Path, boundary: str, ty: str, build: str, read: str,
         stub = f"fun digest(x: {ty}): Number {{ return 0 }}\n"
         imp = "digest"
         main = f"  fun make: {ty} {{\n{_indent(build)}\n  }}\n" \
-               "  fun main: Number { return digest(make) }\n"
+               "  fun main(): Number { return digest(make) }\n"
         if inline:
-            main = f"  fun main: Number {{\n    {setup}v := {inline}\n    return digest(v)\n  }}\n"
+            main = f"  fun main(): Number {{\n    {setup}v := {inline}\n    return digest(v)\n  }}\n"
     elif boundary == "proc_res":
         exported = stub = build_fn
         imp = "build"
-        main = f"  fun main: Number {{\n    x := build()\n    return {read}\n  }}\n"
+        main = f"  fun main(): Number {{\n    x := build()\n    return {read}\n  }}\n"
     else:
         made = inline or "build"
         exported = stub = (build_fn if not inline else "") + \
             f"fun items(): Wire<{ty}> {{\n  {setup}v := {made}\n" \
             "  s := produce {\n    emit v\n  }\n  return s\n}\n"
         imp = "items"
-        main = ("  fun main: Number {\n    w := wire to space P\n"
+        main = ("  fun main(): Number {\n    w := wire to space P\n"
                 "    sub := w.awaits(items)\n    s := sub.stream\n"
                 f"    return s.fold(0, fun(a: Number, x: {ty}) => a + ({read}))\n  }}\n")
     (svc / "Entry.yon").write_text(

@@ -7,7 +7,7 @@ place Entry {
   move ToFahrenheit from Celsius to Fahrenheit {
     degrees maps to degrees by c2f
   }
-  fun main(): Number {
+  fun main: Number {
     c := Celsius ⟨ degrees 100 ⟩
     f := apply_move(ToFahrenheit, c)
     return f.degrees

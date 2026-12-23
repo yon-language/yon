@@ -22,7 +22,7 @@ fun xrel_i(x: Int64): Number {
 fun both_n(x: Number): Number { return point_n(x) * xrel_n(x) }
 fun both_i(x: Int64): Number { return point_i(x) * xrel_i(x) }
 fun no_entries: XRelMap<LatticePoint, Number> { return XRelMap.empty }
-fun main(): Number {
+fun main: Number {
   inf := 1 / 0.0
   floats := both_n(2.5) + both_n(0 - 3) + both_n(0.0 * (0 - 1)) + both_n(0.0 / 0.0)
                 + both_n(inf) + both_n(0 - inf)

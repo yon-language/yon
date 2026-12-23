@@ -44,7 +44,7 @@ def _server(tmp, name, delta):
 def test_a_call_is_not_answered_by_another_operation_with_the_same_selector(tmp_path):
     _server(tmp_path, "op_qzx", 2)
     (tmp_path / "client.yon").write_text(
-        "import ledger::op_qzx from Ledger\n\nplace Entry {\n  fun main: Number { return op_qzx(100) }\n}\n")
+        "import ledger::op_qzx from Ledger\n\nplace Entry {\n  fun main(): Number { return op_qzx(100) }\n}\n")
     r = subprocess.run([str(YONC), "client.yon", "-o", "client"], cwd=tmp_path,
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
@@ -61,7 +61,7 @@ def test_a_call_to_the_operation_it_describes_is_answered_after_the_server_is_re
     """The twin: the server rebuilt with the same operation (another body) answers the session."""
     _server(tmp_path, "op_qzx", 2)
     (tmp_path / "client.yon").write_text(
-        "import ledger::op_qzx from Ledger\n\nplace Entry {\n  fun main: Number { return op_qzx(100) }\n}\n")
+        "import ledger::op_qzx from Ledger\n\nplace Entry {\n  fun main(): Number { return op_qzx(100) }\n}\n")
     r = subprocess.run([str(YONC), "client.yon", "-o", "client"], cwd=tmp_path,
                        capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr

@@ -229,7 +229,7 @@ def _program(form: str, fn: str, exps) -> str:
             "  _y := IO.print_num(0)\n  return 0\n}\n"
             "fun report(i: Number, y: Number, a: Number, u: Number, scaled: Number): Number {\n"
             "  return if scaled == 1 then near(i, y, a, u) else raw(i, y)\n}\n"
-            "fun main: Number {\n" + "\n".join(lines) + "\n  return 0\n}\n")
+            "fun main(): Number {\n" + "\n".join(lines) + "\n  return 0\n}\n")
 
 
 def _parse(tok: str) -> float:

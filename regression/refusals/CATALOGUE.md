@@ -1768,7 +1768,7 @@ error[E2019]: `↦` carries a value along a bridge: `add` is a fun
 ### NO-096 `pure-main-parens` · E2019 · checker
 
 - book: book 07-arrows, «`fun`: a plain computation»; PROPOSAL: no page of the book says it (the funs without arguments)
-- proof: `regression/canonical_forms/function/dev_pure_with_unit` (gives E2001 until its step aligns it)
+- proof: `regression/canonical_forms/function/dev_pure_with_unit`
 
 ```
 error[E2019]: a pure fun without arguments is declared without ()
@@ -1783,13 +1783,13 @@ error[E2019]: a pure fun without arguments is declared without ()
 ### NO-097 `effect-main-bare` · E2019 · checker
 
 - book: book 05-functions-and-effects, «Effects: `visits`»
-- draft: `regression/refusals/drafts/function/dev_main_effect_bare`
+- proof: `regression/canonical_forms/function/dev_main_effect_bare`
 
 ```
 error[E2019]: `main` visits Output: a fun with an effect is declared with ()
   --> Entry.yon:2:7
    |
- 2 |   fun main: ExitCode visits Output {
+ 2 |   fun main: Number visits Output {
    |       ^^^^
    = why: a fun with an effect takes Unit, so it is declared and called with ()
    = write: fun main(): ExitCode visits Output {

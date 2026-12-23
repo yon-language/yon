@@ -33,8 +33,8 @@ pytestmark = pytest.mark.skipif(not YONC.exists(), reason="toolchain/yonc missin
 
 TOML = '[package]\nname = "{n}"\n\n[runtime]\nbackend = "memory"\n'
 FAIL = program("test_error_bind/module_1.yon")
-def main_of(call, ok="v", err="Text.length(d.message) + 100"):
-    return f"fun main: Number {{\n  return match {call} {{ Number as v => {ok}, DomainError as d => {err} }}\n}}\n"
+def main_of(call, ok="v", err="Text.length(d.message) + 100", main="main"):
+    return f"fun {main}: Number {{\n  return match {call} {{ Number as v => {ok}, DomainError as d => {err} }}\n}}\n"
 CASES = {}
 FILES = {}
 
@@ -269,7 +269,7 @@ case("in_sequence_err", CHK + """fun s(n: Number) on error DomainError: Number {
   in sequence over x in lst { acc <- acc + escape check(x) }
   return acc + 40
 }
-""" + main_of("s(0)"), 102)
+""" + main_of("s(0)", main="main()"), 102)
 case("repeat_err", CHK + """fun s(n: Number) on error DomainError: Number {
   mut acc := 0
   mut i := 0
@@ -287,7 +287,7 @@ case("scope_err", FAIL + """fun s(n: Number) on error DomainError: Number {
   }
   return acc + 40
 }
-""" + main_of("s(0)"), 105)
+""" + main_of("s(0)", main="main()"), 105)
 case("refuse_field", program("test_error_bind/module_10.yon"), ("E2011", ["g declares no on error"]), {"Pt.yon": program("test_error_bind/module_11.yon")})
 case("refuse_produce", """fun f(x: Number) on error DomainError: Number {
   s := produce {

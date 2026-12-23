@@ -5,7 +5,7 @@ fun one(k: Number): Number {
   }
   return results.fold(0, fun(a: Number, v: Number) => a + v)
 }
-fun main: Number {
+fun main(): Number {
   mut good := 0
   mut i := 0
   while i < 40 do {

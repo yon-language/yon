@@ -32,6 +32,9 @@ let loc = dummy_loc
 let enum (n : float) : expr = ELit (LitNumber n, loc)
 let call name args = ECall (name, args, loc)
 
+(* main is pure here: declared without () *)
+let () = Hashtbl.replace bare_nullary_decls (loc.file, loc.start_line, loc.start_col) ()
+
 let mkmain ~body : fun_decl =
   { fn_name = "main"; fn_type_params = []; fn_params = [];
     fn_return = Some (TyPrim "number"); fn_on_error = None; fn_visits = []; fn_home = None;

@@ -1,5 +1,5 @@
 place Entry {
-  fun main(): Number {
+  fun main: Number {
     m1 := move(s: P) => Q ⟨ v 1 ⟩ from P to Q
     m2 := move(s: Q) => R ⟨ v 2 ⟩ from Q to R
     mm := compose m1 with m2

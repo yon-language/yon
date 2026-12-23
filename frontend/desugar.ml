@@ -3988,21 +3988,36 @@ let word_faces =
     "FnvHeap__compare_and_swap_word"; "LeechHeap__compare_and_swap_word" ]
   @ Stdlib_runtime.raw_memory_writers
 
-(* A primitive of the runtime with no declaration in the prelude. *)
-let primitive_acts (n : string) : bool =
+(* The houses of the runtime whose primitives act: they reach the operating system, the
+   state of the process, or memory written in place. The primitives of any other house
+   build and read values; pure_houses names those, and a test asks that the two lists
+   cover the registry, so a new house says on which side it stands. *)
+let acting_houses =
+  [ "IO"; "File"; "Env"; "Time"; "Random"; "Wire"; "Cap"; "MoveRegistry"; "Buffer";
+    "SystemOs"; "FnvHeap"; "LeechHeap" ]
+
+let pure_houses =
+  [ "LatticePoint"; "XRelFrame"; "Vec"; "HashMap"; "Route"; "HashSet"; "XSet"; "XRelSet";
+    "XRelMap"; "XSimplex"; "XTower"; "MerkleTree"; "Leech"; "VoyagerList"; "Math"; "Bits";
+    "Number"; "Text"; "Args"; "Crypto"; "Stream"; "Sequence" ]
+
+let acting_methods : string list Lazy.t = lazy
+  ("fold" (* it may consume a wire *) :: "awaits" ::
+   List.concat_map (fun (h, ops) ->
+     if List.mem h acting_houses then List.map (fun (op, _, _) -> op) ops else [])
+     Stdlib_runtime.stdlib_signatures)
+
+(* A name the program does not declare. `acting_base m` says whether some fun named m in
+   its house acts: a method whose receiver is not resolved yet may be that one. *)
+let primitive_acts (acting_base : string -> bool) (n : string) : bool =
   let starts p = String.starts_with ~prefix:p n in
   if starts "__" then
     List.exists starts
       [ "__yon_rpc"; "__morph_in_"; "__stream"; "__space"; "__spawn"; "__wire"; "__observe" ]
   else
-    not (List.mem n [ "XTower__depth"; "Args__count"; "Args__get";
-                      "ap"; "inv"; "concat"; "transport"; "ua"; "equiv" ]
-         || List.exists starts
-              [ "Math__"; "Bits__"; "Text__"; "List__"; "MerkleTree__"; "Crypto__";
-                "Number__"; "Leech__"; "HashSet__"; "HashMap__"; "XRelMap__"; "XRelSet__";
-                "XRelFrame__"; "XTower__"; "LatticePoint__";
-                "S1__"; "S2__"; "Suspension__"; "PropTrunc__"; "SetTrunc__"; "Pushout__";
-                "Quotient__" ])
+    match Str.bounded_split (Str.regexp_string "__") n 2 with
+    | [house; _] -> n = "Text__print" || List.mem house acting_houses
+    | _ -> acting_base n || List.mem n (Lazy.force acting_methods)
 
 let impure_funs (p : S.program) : unit =
   Hashtbl.reset Tyenv.impure_funs;
@@ -4020,6 +4035,12 @@ let impure_funs (p : S.program) : unit =
             || fd.S.fn_name = "Text__print"
             || List.mem fd.S.fn_name word_faces)) in
   List.iter (fun fd -> if seed fd then Hashtbl.replace Tyenv.impure_funs fd.S.fn_name ()) funs;
+  let acting_base m =
+    List.exists (fun (fd : S.fun_decl) ->
+      Hashtbl.mem Tyenv.impure_funs fd.S.fn_name
+      && match fd.S.fn_home with
+         | Some h -> Method_sugar.base_name h fd.S.fn_name = m
+         | None -> false) funs in
   let acts (fd : S.fun_decl) =
     (* the names bound in the body: a cell among them is of this activation *)
     let locals = Hashtbl.create 16 in
@@ -4042,13 +4063,16 @@ let impure_funs (p : S.program) : unit =
            Hashtbl.mem Tyenv.impure_funs n
            || (not (Hashtbl.mem declared n) && not (own n)
                && not (List.exists (fun (pm : S.param) -> pm.S.param_name = n) fd.S.fn_params)
-               && primitive_acts n)
+               && primitive_acts acting_base n)
        | _ -> false)
       || (let es, blocks = S.sub_exprs e in
           List.exists expr es || List.exists (List.exists stmt) blocks)
     and stmt (s : S.stmt) =
       (match s with
-       | S.SEmit _ | S.SPromote _ | S.SDrop _ | S.SInSequence _ | S.SForces _ | S.SScope _ -> true
+       | S.SEmit _ | S.SPromote _ | S.SInSequence _ | S.SForces _ | S.SScope _ -> true
+       (* the reclaim the compiler puts at the last use of a Space (Space_liveness) is no
+          effect of the program: only a drop that is written is *)
+       | S.SDrop (_, l) -> l <> S.dummy_loc
        | S.SCall (n, a, l) -> expr (S.ECall (n, a, l))
        | S.SAssignBecomes ((S.LVar x | S.LField (x, _)), _, _) -> not (own x)
        | S.SAssignHolds ((S.LVar x | S.LField (x, _)), _, _) -> not (own x)
