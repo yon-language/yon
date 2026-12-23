@@ -101,7 +101,6 @@ let rec apply_subst (sigma : subst) (t : ty) : ty =
   | TyMoveHandle (_, _) -> t   (* move handles contain no meta-variables *)
   | TyReductionHandle _ -> t   (* reduction handles contain no meta-variables *)
   | TyMorphHandle (_, _) -> t  (* morph handles do not contain metavars *)
-  | TyViewHandle _ -> t        (* view handles do not contain metavars *)
   | TyWire _ -> t              (* wire handle carries only a Space name *)
   | TySubscription (sp, inner) -> TySubscription (sp, apply_subst sigma inner)
   | TySum variants ->
@@ -137,8 +136,7 @@ let rec map_leaves (f : ty -> ty option) (t : ty) : ty =
       | TySumIn (vs, ws) ->
           TySumIn (List.map (fun v -> { v with v_args = List.map go v.v_args }) vs, ws)
       | TyApp (n, args) -> TyApp (n, List.map go args)
-      | TyMoveHandle _ | TyReductionHandle _ | TyMorphHandle _ | TyViewHandle _
-      | TyWire _ | TyPrim _ | TyPrimIn _ | TyUser _ | TyVar _ | TyMetaVar _
+      | TyMoveHandle _ | TyReductionHandle _ | TyMorphHandle _ | TyWire _ | TyPrim _ | TyPrimIn _ | TyUser _ | TyVar _ | TyMetaVar _
       | TyUniverse _ | TyHeytInt _ | TyEl _ -> t
 
 (* A declared type parameter, written as a name, is a rigid variable: it
@@ -194,7 +192,6 @@ let rec free_metavars (t : ty) : int list =
   | TyMoveHandle (_, _) -> []
   | TyReductionHandle _ -> []
   | TyMorphHandle (_, _) -> []
-  | TyViewHandle _ -> []
   | TyWire _ -> []
   | TySubscription (_, inner) -> free_metavars inner
   | TySum variants | TySumIn (variants, _) ->
@@ -314,13 +311,6 @@ let rec unify (a : ty) (b : ty) : subst =
         | Some n1, Some n2 -> n1 = n2
       in
       if compat s1a s1b && compat s2a s2b then empty_subst
-      else raise (Unify_failure (UMismatch (a, b)))
-  | TyViewHandle pa, TyViewHandle pb ->
-      let compat x y = match x, y with
-        | None, _ | _, None -> true
-        | Some n1, Some n2 -> n1 = n2
-      in
-      if compat pa pb then empty_subst
       else raise (Unify_failure (UMismatch (a, b)))
   | _ -> raise (Unify_failure (UMismatch (a, b)))
 

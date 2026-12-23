@@ -48,11 +48,7 @@ let rec rw_expr (rename : string -> string) (e : S.expr) : S.expr =
   | S.EEscape (e1, l) -> S.EEscape (r e1, l)
   | S.EIfThenElse (c, a, b, l) -> S.EIfThenElse (r c, r a, r b, l)
   | S.ELam (ps, body, l) -> S.ELam (ps, r body, l)
-  | S.EMoveLam (ps, b, p1, p2, l) -> S.EMoveLam (ps, r b, p1, p2, l)
   | S.EReductionLam (ps, b, pl, l) -> S.EReductionLam (ps, r b, pl, l)
-  | S.EMorphLam (ps, b, s1, s2, l) -> S.EMorphLam (ps, r b, s1, s2, l)
-  | S.EFunctorLam (ps, b, w1, w2, laws, l) -> S.EFunctorLam (ps, r b, w1, w2, laws, l)
-  | S.EViewLam (ps, b, pl, l) -> S.EViewLam (ps, r b, pl, l)
   | S.EComposeWith (a, b, l) -> S.EComposeWith (r a, r b, l)
   (* Every constructor is rewritten: a call inside any of these (esp. a
    * produce/spawn EXPRESSION block or a categorical-lambda body in an imported
@@ -65,8 +61,6 @@ let rec rw_expr (rename : string -> string) (e : S.expr) : S.expr =
   | S.EHITConstr (n, args, l) -> S.EHITConstr (n, List.map r args, l)
   | S.EPathApp (e1, d, l) -> S.EPathApp (r e1, d, l)
   | S.EPathAbs (i, e1, l) -> S.EPathAbs (i, r e1, l)
-  | S.EQuote (c, e1, l) -> S.EQuote (c, r e1, l)
-  | S.EElMatch (t, ret, body, l) -> S.EElMatch (r t, r ret, r body, l)
   | S.EProduce (body, l) -> S.EProduce (List.map (rw_stmt rename) body, l)
   | S.ESpawn (count, body, l) ->
       S.ESpawn ((match count with Some c -> Some (r c) | None -> None),
@@ -131,13 +125,10 @@ let rec refs_in_expr (e : S.expr) : string list =
   | S.EApp (h, args, _) -> r h @ List.concat_map r args
   | S.EField (e1, _, _) | S.EParen (e1, _) | S.ERefl (e1, _)
   | S.EFst (e1, _) | S.ESnd (e1, _) | S.ENot (e1, _) | S.EEscape (e1, _) | S.ELam (_, e1, _)
-  | S.EIn (e1, _, _) | S.EMoveLam (_, e1, _, _, _) | S.EReductionLam (_, e1, _, _)
-  | S.EMorphLam (_, e1, _, _, _) | S.EFunctorLam (_, e1, _, _, _, _)
-  | S.EViewLam (_, e1, _, _) | S.EPathApp (e1, _, _) | S.EPathAbs (_, e1, _)
-  | S.EQuote (_, e1, _) -> r e1
+  | S.EIn (e1, _, _) | S.EReductionLam (_, e1, _, _)
+  | S.EPathApp (e1, _, _) | S.EPathAbs (_, e1, _) -> r e1
   | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EComposeWith (a, b, _) -> r a @ r b
-  | S.EJ (a, b, c, _) | S.EIfThenElse (a, b, c, _)
-  | S.EElMatch (a, b, c, _) -> r a @ r b @ r c
+  | S.EJ (a, b, c, _) | S.EIfThenElse (a, b, c, _) -> r a @ r b @ r c
   | S.EHITElim (scrut, branches, ret, _) ->
       r scrut @ List.concat_map (fun (_, _, b) -> r b) branches @ r ret
   | S.EHITConstr (_, args, _) -> List.concat_map r args
@@ -267,11 +258,7 @@ let lower_cross_space (decls : S.top_decl list) : S.top_decl list =
       | S.EJ (a, b, c, ll) -> S.EJ (rwe a, rwe b, rwe c, ll)
       | S.EIn (x, ctx, ll) -> S.EIn (rwe x, ctx, ll)
       | S.ELam (ps, b, ll) -> S.ELam (ps, rwe b, ll)
-      | S.EMoveLam (ps, b, p1, p2, ll) -> S.EMoveLam (ps, rwe b, p1, p2, ll)
       | S.EReductionLam (ps, b, pl, ll) -> S.EReductionLam (ps, rwe b, pl, ll)
-      | S.EMorphLam (ps, b, s1, s2, ll) -> S.EMorphLam (ps, rwe b, s1, s2, ll)
-      | S.EFunctorLam (ps, b, w1, w2, laws, ll) -> S.EFunctorLam (ps, rwe b, w1, w2, laws, ll)
-      | S.EViewLam (ps, b, pl, ll) -> S.EViewLam (ps, rwe b, pl, ll)
       | S.EComposeWith (a, b, ll) -> S.EComposeWith (rwe a, rwe b, ll)
       | S.EProduce (b, ll) -> S.EProduce (List.map rws b, ll)
       | S.ESpawn (count, b, ll) ->

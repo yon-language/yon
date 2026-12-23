@@ -1,7 +1,7 @@
 place Entry {
   fun main: Number {
     base := 7
-    m := move(s: P) => Q ⟨ v base ⟩ from P to Q
+    m := fun(s: P) => Q ⟨ v base ⟩
     sp := P ⟨ v 0 ⟩
     sq := m(sp)
     return sq.v

@@ -218,9 +218,6 @@ let symbols_of_program (prog : Surface_ast.program) : symbol list =
     | Surface_ast.TopReduction rd ->
         Some { s_name = rd.Surface_ast.rd_name; s_kind = 12;
                s_detail = "reduction"; s_loc = rd.Surface_ast.rd_loc }
-    | Surface_ast.TopView vd ->
-        Some { s_name = vd.Surface_ast.vw_name; s_kind = 5;
-               s_detail = "view"; s_loc = vd.Surface_ast.vw_loc }
     | Surface_ast.TopImport (s, loc) ->
         Some { s_name = s; s_kind = 2 (* Module *);
                s_detail = "import"; s_loc = loc }

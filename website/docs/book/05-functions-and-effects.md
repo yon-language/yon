@@ -36,8 +36,7 @@ local (one declared `mut`) holds that
 cell, which dies when the call returns, so such a lambda cannot leave the call:
 returning it, directly or inside another value, storing it in a cell, or
 sending it to another Space is rejected. Apply it, or pass it down, within the
-call. The same rule holds for the *morphism* lambdas, `move`, `functor`,
-`view`, `reduction`: see [Arrows are closed](/book/arrows#arrows-are-closed).
+call. The same rule holds for an inline `reduction`: see [Arrows are closed](/book/arrows#arrows-are-closed).
 
 **Modifiers.** Inside a place, an `internal fun` is reachable only from the
 funs of that place; a call from anywhere else is a type error that names its
@@ -184,6 +183,6 @@ derived monomorphism, never an implicit conversion.
 **What is missing, on purpose.** There are no interfaces, traits or
 typeclasses, and no virtual dispatch. The Yoneda stance of chapter 0 is the
 replacement: a place's interface *is* the bundle of arrows defined on it
-(views, moves, reductions), and "implementing an interface" is just
+(funs, moves, reductions), and "implementing an interface" is just
 *providing arrows*, which compose, are first-class, and can carry checked
 laws, none of which an interface declaration gives you.

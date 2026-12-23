@@ -26,7 +26,7 @@ AGREE      c_topos_at_space
 INCOMPLETE capability_flow_demo refused
 AGREE      circle_hit
 AGREE      closed_morphism_capture
-INCOMPLETE closure_capture punt
+AGREE      closure_capture
 INCOMPLETE cluster_a_ast_commutative punt
 INCOMPLETE collections_ext punt
 AGREE      comprehension_carrier
@@ -44,10 +44,6 @@ AGREE      error_morphism
 AGREE      extends_subobject
 AGREE      extends_subsumption
 AGREE      forcing_demo
-AGREE      functor_compose_inline
-AGREE      functor_compose_local
-AGREE      functor_lambda
-AGREE      functor_linear
 AGREE      functor_toplevel
 INCOMPLETE generics_basic punt
 AGREE      geom_morphism_body
@@ -75,8 +71,8 @@ AGREE      kw_hott
 AGREE      kw_id_sugar
 AGREE      kw_is_literal
 INCOMPLETE kw_list_here refused
-INCOMPLETE kw_merge_move punt
 AGREE      kw_morph
+AGREE      kw_move_by
 AGREE      kw_paths
 AGREE      kw_patterns
 AGREE      kw_prelude
@@ -84,7 +80,6 @@ INCOMPLETE kw_produce_emit refused
 AGREE      kw_reduction_modifiers
 AGREE      kw_stream_policies
 AGREE      kw_topos_block
-AGREE      kw_view_show
 INCOMPLETE land_reach refused
 INCOMPLETE math_ext punt
 INCOMPLETE merkle_noncommutative punt

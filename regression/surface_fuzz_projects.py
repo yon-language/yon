@@ -3,7 +3,7 @@
 
 The in-process test_surface_fuzz.ml hammers SINGLE-FILE inline programs. It does
 not touch the filesystem project model: `yon.toml` worlds, space directories,
-place files, `Topos.yon`, and the seven arrows (fun/view/move/reduction/functor/
+place files, `Topos.yon`, and the six arrows (fun/move/reduction/functor/
 nat transform/geomorph). That surface, which is exactly what chapters 6/7/10/16
 teach, was entirely un-fuzzed. This closes the gap.
 
@@ -60,9 +60,7 @@ def rand_arrow(rng, pinfo):
     fld = rng.choice(pinfo[p]["fields"]) if pinfo[p]["fields"] else "v"
     valid = rng.random() < 0.65
     tgt = p if valid else "Ghost"
-    kind = rng.choice(["view", "move", "reduction", "functor", "geomorph", "fun"])
-    if kind == "view":
-        return f"  view V{rng.randint(0,9)} of {tgt} {{ show {fld} }}\n", p
+    kind = rng.choice(["move", "reduction", "functor", "geomorph", "fun"])
     if kind == "move":
         pf = pinfo[p]["fields"][0] if pinfo[p]["fields"] else "v"
         qf = pinfo[q]["fields"][0] if pinfo[q]["fields"] else "v"
@@ -128,13 +126,13 @@ def mutate(rng, files, spaces, places):
         elif m == 4:  # garbage line injected
             k = rng.choice(keys)
             files[k] += rng.choice(["@@@ ??? ;\n", "place\n", "move from to {}\n",
-                                    "view of {}\n", "reduction of\n", "}}}}\n"])
+                                    "reduction of\n", "}}}}\n"])
         elif m == 5:  # space in two worlds (manifest error)
             files["yon.toml"] += '[world.V]\nobjects=["C2"]\nspaces=[' + \
                 (f'"{spaces[0]}"' if spaces else '"s0"') + ']\n'
         elif m == 6:  # reference a nonexistent place in an arrow
             k = rng.choice([x for x in keys if x.endswith(".yon") and "/" in x] or keys)
-            files[k] += "view VG of NoSuchPlace { show a }\n"
+            files[k] += "reduction RG of NoSuchPlace { }\n"
         elif m == 7:  # empty a required file
             k = rng.choice(keys)
             files[k] = ""
@@ -168,7 +166,7 @@ def run(seed, cases):
     rng = random.Random(seed)
     acc = rej = 0
     bugs = []
-    kinds = ["view", "move ", "reduction", "functor", "geomorph", "operation"]
+    kinds = ["move ", "reduction", "functor", "geomorph", "operation"]
     cov = {k: [0, 0] for k in kinds}  # [generated, accepted]
     for _ in range(cases):
         files, spaces, places = gen_files(rng)

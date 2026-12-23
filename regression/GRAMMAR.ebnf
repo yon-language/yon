@@ -8,7 +8,7 @@ top_decl ::= functor_decl
            | place_decl
            | fun_decl
            | move_decl
-           | view_decl
+           | VIEW
            | reduction_decl
            | standalone_op
            | geom_morphism_decl
@@ -150,7 +150,7 @@ place_member_no_on_error ::= field_or_cell
                            | move_decl
                            | functor_decl
                            | geom_morphism_decl
-                           | view_decl
+                           | VIEW
                            | reduction_decl
                            | morph_decl
                            | nat_transform_decl
@@ -267,10 +267,10 @@ arrow_domain ::= TYPE_KW
                | IDENT LPAREN (type_expr (COMMA type_expr)*)? RPAREN PIPE
                  variant (PIPE variant)*
                | HEYT_INT_KW LT NUM_LIT GT
-               | MOVE FROM IDENT TO IDENT
+               | MOVE FROM
+               | MORPH_KW FROM
+               | VIEW OF
                | REDUCTION OF IDENT
-               | MORPH_KW FROM IDENT TO IDENT
-               | VIEW OF IDENT
                | LPAREN type_expr RPAREN
                | LBRACE IDENT COLON type_expr WHERE type_expr RBRACE
 
@@ -323,8 +323,7 @@ visits_clause ::= (VISITS ident_list)?
 
 move_decl ::= MOVE IDENT FROM IDENT TO IDENT move_requires LBRACE
               mapping_decl* RBRACE
-            | MOVE IDENT UNIFIES ident_list move_requires LBRACE merge_body
-              RBRACE
+            | MOVE IDENT UNIFIES
 
 move_requires ::= REQUIRES?
 
@@ -334,18 +333,6 @@ mapping_decl ::= IDENT TO IDENT BY IDENT
                | IDENT MAPS TO
                | IDENT CONVERTS TO
                | IDENT AGGREGATES TO
-
-merge_body ::= share_clause? conflict_clause*
-
-share_clause ::= SHARE ident_list
-
-conflict_clause ::= IDENT IDENT IDENT RESOLVES TO IDENT
-
-view_decl ::= VIEW IDENT OF IDENT LBRACE view_item* RBRACE
-
-view_item ::= SHOW IDENT
-            | SHOW IDENT EQ expr
-            | SHOW IDENT AS STR_LIT
 
 reduction_decl ::= REDUCTION IDENT reduction_type_params? OF IDENT
                    WITH_MULTI_SHOT? fold_decl_opt LBRACE reduction_clause*
@@ -572,16 +559,12 @@ other_atom ::= prefixed_atom_1
                FATARROW LBRACE stmt_list RBRACE
              | HEYT_INT_KW LPAREN expr COMMA expr RPAREN
              | HEYT_INT_KW LPAREN expr RPAREN
-             | MOVE LPAREN (lambda_param (COMMA lambda_param)*)? RPAREN
-               FATARROW expr FROM IDENT TO IDENT
              | REDUCTION LPAREN (lambda_param (COMMA lambda_param)*)? RPAREN
                FATARROW expr OF IDENT
-             | MORPH_KW LPAREN (lambda_param (COMMA lambda_param)*)? RPAREN
-               FATARROW expr FROM IDENT TO IDENT
-             | FUNCTOR LPAREN (lambda_param (COMMA lambda_param)*)? RPAREN
-               FATARROW expr FROM IDENT TO IDENT functor_laws
-             | VIEW LPAREN (lambda_param (COMMA lambda_param)*)? RPAREN
-               FATARROW expr OF IDENT
+             | MOVE LPAREN
+             | MORPH_KW LPAREN
+             | FUNCTOR LPAREN
+             | VIEW LPAREN
              | HCOMP IDENT LBRACKET (hcomp_side (COMMA hcomp_side)*)?
                RBRACKET hcomp_base
              | COMP LPAREN expr RPAREN LBRACKET (hcomp_side (COMMA
@@ -597,8 +580,8 @@ other_atom ::= prefixed_atom_1
              | SND LPAREN expr RPAREN
              | INDUCT LPAREN expr COMMA expr RPAREN
              | IND_PATH LPAREN expr_list RPAREN
-             | QUOTE LPAREN IDENT COMMA expr RPAREN
-             | EL_MATCH LPAREN expr COMMA expr COMMA expr RPAREN
+             | QUOTE
+             | EL_MATCH
              | HIT_ELIM LPAREN expr COMMA LBRACKET (hit_branch (COMMA
                hit_branch)*)? RBRACKET COMMA expr RPAREN
              | MATCH_KW expr_atom LBRACE (hit_branch (COMMA hit_branch)*)?

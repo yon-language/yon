@@ -11,8 +11,7 @@
  * No branch can observe the raw code, so none can separate two codes that the
  * per-carrier conversion declares equal.
  *
- * This fixes the engine. The surface syntax (TyEl / quote / match) is the next
- * step and carries its own representation choices.
+ * The codes stay inside the kernel: the surface has no form that builds or reads one.
  *)
 
 open Surface_ast
@@ -67,6 +66,15 @@ let () =
   let bogus = TmCoh ([("a", CellStar)], CellStar, [("a", TmVar "z")]) in
   check "el_elim on an undecoded code = None (stuck, no invented carrier)"
     (el_elim (fun t -> t) bogus = None);
+
+  (* (6) a value is of the carrier its code names: Number accepts a number and refuses a text *)
+  let inhabits ty code =
+    match el_decode code with
+    | Some carrier -> Dispatcher.type_equal Tyenv.empty Reduce.empty_ctx ty carrier
+    | None -> false in
+  let number = TmVar "number" in
+  check "a number inhabits El(Number)" (inhabits (TyPrim "number") number);
+  check "a text does not inhabit El(Number)" (not (inhabits (TyPrim "text") number));
 
   Printf.printf "\n%d passed, %d failed\n" !pass !fail;
   if !fail > 0 then exit 1

@@ -39,7 +39,7 @@
     },
     "declarations": {
       "comment": "A declaration keyword followed by the name it binds; generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
-      "match": "\\b(cell|fun|functor|geomorph|morph|move|operation|place|prop|reduction|space|topos|view)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+      "match": "\\b(cell|fun|functor|geomorph|morph|move|operation|place|prop|reduction|space|topos)\\s+([A-Za-z_][A-Za-z0-9_]*)",
       "captures": {
         "1": {
           "name": "storage.type.yon"
@@ -59,7 +59,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "storage.type.yon",
-          "match": "\\b(cell|fun|functor|geomorph|import|internal|morph|morphism|move|nat|operation|place|proof|prop|reduction|space|this|topos|view)\\b"
+          "match": "\\b(cell|fun|functor|geomorph|import|internal|morph|morphism|move|nat|operation|place|proof|prop|reduction|space|this|topos)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
@@ -69,7 +69,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.operator.word.yon",
-          "match": "\\b(algebra|as|by|carried|comp|compose|drop|each|fold|from|hcomp|in|is|law|multishot|not|of|parallel|pull|push|resolves|share|show|spawn|through|to|unifies|uses|via|visits|where|with)\\b"
+          "match": "\\b(algebra|as|by|carried|comp|compose|drop|each|fold|from|hcomp|in|is|law|multishot|not|of|parallel|pull|push|spawn|through|to|uses|via|visits|where|with)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
@@ -79,7 +79,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.other.hott.yon",
-          "match": "\\b(back|clear|el_match|fst|I0|I1|induct|pair|quote|refl|snd|walk)\\b"
+          "match": "\\b(back|clear|fst|I0|I1|induct|pair|refl|snd|walk)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",

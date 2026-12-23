@@ -405,7 +405,7 @@ _CELL_ESCAPES = {
     "match_arms": program("test_soundness_probes/module_10.yon"),
     "curried": program("test_soundness_probes/module_11.yon"),
     "lambda_over_alias": program("test_soundness_probes/module_12.yon"),
-    "move_lambda": program("test_soundness_probes/module_13.yon"),
+    "section_lambda": program("test_soundness_probes/module_13.yon"),
     "cell_holds_closure": program("test_soundness_probes/module_14.yon"),
     "assigned_after_the_return": program("test_soundness_probes/module_15.yon"),
     "assigned_in_a_while_then_returned": program("test_soundness_probes/module_16.yon"),

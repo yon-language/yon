@@ -1739,8 +1739,9 @@ struct LowerToposToStandardPass
     //   - `topos.pullback` / `topos.pushout` declare a place as a
     //     universal construction; the place itself is materialised
     //     by the user's `topos.place` declaration when needed.
-    //   - `topos.topology` is the Lawvere-Tierney topology, metadata
-    //     for sheaf condition checks at the verifier layer.
+    //   - `topos.topology` is the Lawvere-Tierney topology. The sheaf
+    //     condition is checked before this pass, by the type checker, on
+    //     the funs of a place over a quotient world; here it is metadata.
     //   - `topos.view` is a derived projection record; no runtime
     //     state corresponds to it.
     //

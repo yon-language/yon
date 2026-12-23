@@ -31,7 +31,7 @@
       "nat", NAT;
 
       (* The handle keywords: values that name a map in the category.
-         `move` and `view` map between objects; `reduction` folds a structure
+         `move` maps between objects; `reduction` folds a structure
          to a value; `operation` is a method exposed by a place that carries an
          effect. They are static structures of the topos, not runtime values:
          you cannot nest one inside another, only compose them. *)
@@ -131,8 +131,6 @@
       "comp", COMP;
       "unifies", UNIFIES;
       "requires", REQUIRES;
-      "share", SHARE;
-      "resolves", RESOLVES;
       (* heyting<N>: an integer in Heyting (intuitionistic) arithmetic, used
          where the logic is not assumed two-valued. *)
       "heyting", HEYT_INT_KW;
@@ -174,9 +172,8 @@
       (* No `all` ("all P where c"): the condition would be dropped at
          desugar and the construct has no lowering. *)
       "where", WHERE;
-      
-      (* View keywords *)
-      "show", SHOW;
+
+      (* the names an arm binds, `Cons as (k, t) =>` *)
       "as", AS;
 
       (* Id-proposition sugar (desugar to Id / refl; no new kernel semantics):

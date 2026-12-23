@@ -120,7 +120,6 @@ let rec fmt_ty (t : ty) : string =
   | TyMoveHandle (Some w1, Some w2) -> Printf.sprintf "move from %s to %s" w1 w2
   | TyReductionHandle (Some p) -> "reduction of " ^ p
   | TyMorphHandle (Some s1, Some s2) -> Printf.sprintf "morph from %s to %s" s1 s2
-  | TyViewHandle (Some p) -> "view of " ^ p
   | _ -> raise Exit   (* inference-only or uncovered type: fail-safe *)
 
 and fmt_ty_term (TyTermExpr e) = fmt_expr e
@@ -210,12 +209,6 @@ and fmt_expr (e : expr) : string =
   | ELam (params, body, _) ->
       (* explicit `fun` keyword: valid anywhere, even as an argument *)
       Printf.sprintf "fun(%s) => %s" (lam_params params) (fmt_expr body)
-  | EFunctorLam (params, body, fw, tw, laws, _) ->
-      let ps = String.concat ", "
-        (List.map (fun (n, t) -> n ^ ": " ^ fmt_ty t) params) in
-      let ls = String.concat "" (List.map (fun l -> " law " ^ l) laws) in
-      Printf.sprintf "functor (%s) => %s from %s to %s%s"
-        ps (fmt_expr body) fw tw ls
   | ENew (place, fas, _) ->
       (* field assignments are space-juxtaposed in the surface (`{ x 1 y 2 }`),
          NOT comma-separated -- a comma here would never re-parse. *)
@@ -240,12 +233,6 @@ and fmt_expr (e : expr) : string =
   | EComposeWith (h1, h2, _) ->
       Printf.sprintf "compose %s with %s" (fmt_expr h1) (fmt_expr h2)
   | EWireTo (sp, _) -> "wire to space " ^ sp
-  | EMoveLam (ps, body, a, b, _) ->
-      Printf.sprintf "move(%s) => %s from %s to %s" (lam_params ps) (fmt_expr body) a b
-  | EMorphLam (ps, body, a, b, _) ->
-      Printf.sprintf "morph(%s) => %s from %s to %s" (lam_params ps) (fmt_expr body) a b
-  | EViewLam (ps, body, p, _) ->
-      Printf.sprintf "view(%s) => %s of %s" (lam_params ps) (fmt_expr body) p
   | EReductionLam (ps, body, p, _) ->
       Printf.sprintf "reduction(%s) => %s of %s" (lam_params ps) (fmt_expr body) p
   | EApp ((EField _ as head), args, _) ->
@@ -291,10 +278,6 @@ and fmt_expr (e : expr) : string =
       Printf.sprintf "induct(%s, %s)" (fmt_expr d) (fmt_expr p)
   | EJ (c, d, p, _) ->
       Printf.sprintf "ind_path(%s, %s, %s)" (fmt_expr c) (fmt_expr d) (fmt_expr p)
-  | EQuote (c, a, _) -> Printf.sprintf "quote(%s, %s)" (fmt_ty_term c) (fmt_expr a)
-  | EElMatch (target, ret, body, _) ->
-      Printf.sprintf "el_match(%s, %s, %s)"
-        (fmt_expr target) (fmt_expr ret) (fmt_expr body)
   | _ -> raise Exit   (* construct not covered: abort the format (fail-safe) *)
 
 and lam_params (ps : (string * ty) list) : string =
@@ -592,20 +575,8 @@ let fmt_space (f : fmt) (sd : space_decl) : unit =
 
 let fmt_move (f : fmt) (mv : move_decl) : unit =
   match mv.mv_body with
-  | MoveMerge m ->
-      (* Form B: `move N unifies A, B { share ...; conflict on w resolves to fn }` *)
-      line f (Printf.sprintf "move %s unifies %s {"
-                mv.mv_name (String.concat ", " mv.mv_from));
-      f.indent <- f.indent + 1;
-      if m.merge_shares <> [] then
-        line f ("share " ^ String.concat ", " m.merge_shares);
-      List.iter (fun (field, fn) ->
-        line f (Printf.sprintf "conflict on %s resolves to %s" field fn))
-        m.merge_conflicts;
-      f.indent <- f.indent - 1;
-      line f "}"
   | MoveMapping maps ->
-      (* Form A: `move N from W1 to W2 (requires Cap)? { mappings }` *)
+      (* `move N from W1 to W2 { mappings }` *)
       let from_w = match mv.mv_from with [w] -> w | _ -> raise Exit in
       let to_w = match mv.mv_to with Some w -> w | None -> raise Exit in
       line f (Printf.sprintf "move %s from %s to %s {" mv.mv_name from_w to_w);
@@ -682,16 +653,6 @@ let fmt_top (f : fmt) (td : top_decl) : unit =
          td.tp_props;
        f.indent <- f.indent - 1;
        line f "}"
-   | TopView vw ->
-       line f (Printf.sprintf "view %s of %s {" vw.vw_name vw.vw_of);
-       f.indent <- f.indent + 1;
-       List.iter (function
-         | VShowSimple n -> line f ("show " ^ n)
-         | VShowAs (n, e) -> line f (Printf.sprintf "show %s = %s" n (fmt_expr e))
-         | VShowLabel (n, l) -> line f (Printf.sprintf "show %s as \"%s\"" n l))
-         vw.vw_items;
-       f.indent <- f.indent - 1;
-       line f "}"
    | TopMorph mp ->
        line f (Printf.sprintf "morph %s from %s to %s {"
                  mp.mp_name mp.mp_source mp.mp_target);
@@ -762,7 +723,7 @@ let site_of_top (td : top_decl) : (string * int * int) option =
   let s (l : location) = Some (l.file, l.start_line, l.start_col) in
   match td with
   | TopFun fn -> s fn.fn_loc          | TopMorph mp -> s mp.mp_loc
-  | TopView vd -> s vd.vw_loc         | TopMove mv -> s mv.mv_loc
+  | TopMove mv -> s mv.mv_loc
   | TopFunctor ft -> s ft.ft_loc      | TopGeomMorphism gm -> s gm.gm_loc
   | TopNatTransform nt -> s nt.nt_loc | TopReduction rd -> s rd.rd_loc
   | _ -> None
@@ -816,7 +777,6 @@ let top_names (prog : program) : string list =
     | TopSpace sd -> Some ("space:" ^ sd.sd_name)
     | TopMove mv -> Some ("move:" ^ mv.mv_name)
     | TopTopos td -> Some ("topos:" ^ td.tp_name)
-    | TopView vw -> Some ("view:" ^ vw.vw_name)
     | TopMorph mp -> Some ("morph:" ^ mp.mp_name)
     | TopReduction rd -> Some ("reduction:" ^ rd.rd_name)
     | _ -> None) prog

@@ -978,66 +978,6 @@ let test_move_mapping () =
       else
         (Printf.printf "Status: FAIL\n"; false)
 
-(* Test 57: Move engine — merge two records (Form B). *)
-let test_move_merge () =
-  Printf.printf "\n=== Test 57: Move engine — merge two records ===\n";
-  let open Ast in
-  Move_engine.register_user_fun "max_resolver"
-    (Lam ("a", TyPlace "number",
-      Lam ("b", TyPlace "number",
-        App (App (Var "__if",
-                  App (App (Var "__gt", Var "a"), Var "b")),
-             App (Lam ("_", TyPlace "unit", Var "a"), Var "b")))));
-  let move_decl = {
-    Surface_ast.mv_name = "Unify"; mv_on_error = None;
-    mv_from = ["W1"; "W2"];
-    mv_to = None;
-    mv_body = MoveMerge {
-      merge_shares = ["name"];
-      merge_conflicts = [("priority", "max_resolver")];
-      merge_loc = Surface_ast.dummy_loc;
-    };
-    mv_policy = [];
-    mv_loc = Surface_ast.dummy_loc;
-  } in
-  Move_engine.register_move move_decl;
-  let r1 = Move_engine.new_record "P1" [
-    ("name", Builtins.encode_string "task");
-    ("priority", Builtins.encode_number 5.0);
-    ("source", Builtins.encode_string "a");
-  ] in
-  let r2 = Move_engine.new_record "P2" [
-    ("name", Builtins.encode_string "task");
-    ("priority", Builtins.encode_number 10.0);
-    ("dest", Builtins.encode_string "b");
-  ] in
-  let reducer f a =
-    let ctx = Reduce.empty_ctx in
-    Builtins.reduce_with_builtins ctx (App (f, a))
-  in
-  let reducer2 f a b = reducer (reducer f a) b in
-  Move_engine.set_kernel_reducer reducer;
-  let result = Move_engine.apply_merge_move
-    move_decl r1 r2 "Unified" reducer2 in
-  match result with
-  | None -> Printf.printf "Move merge failed. FAIL\n"; false
-  | Some merged ->
-      let name = Move_engine.get_field merged "name" in
-      let source = Move_engine.get_field merged "source" in
-      let dest = Move_engine.get_field merged "dest" in
-      let ok_name = (match name with
-                     | Some t -> Builtins.decode_string t = Some "task"
-                     | None -> false) in
-      let has_source = source <> None in
-      let has_dest = dest <> None in
-      Printf.printf "  shared name = \"task\": %b\n" ok_name;
-      Printf.printf "  source from r1 carried over: %b\n" has_source;
-      Printf.printf "  dest from r2 carried over: %b\n" has_dest;
-      if ok_name && has_source && has_dest then
-        (Printf.printf "Status: PASS\n"; true)
-      else
-        (Printf.printf "Status: FAIL\n"; false)
-
 (* Test 58: Move engine — field access via Record__field. *)
 let test_record_field_access () =
   Printf.printf "\n=== Test 58: Record runtime — field access ===\n";
@@ -1230,115 +1170,11 @@ let test_catt_move_equiv () =
     mv_policy = [];
     mv_loc = mk_loc;
   } in
-  (* m4: merge form (different body shape) *)
-  let m4 = {
-    mv_name = "M4"; mv_from = ["W1"; "W2"]; mv_to = None; mv_on_error = None;
-    mv_body = MoveMerge {
-      merge_shares = ["name"];
-      merge_conflicts = [];
-      merge_loc = mk_loc;
-    };
-    mv_policy = [];
-    mv_loc = mk_loc;
-  } in
   let eq12 = Catt_r_yon.move_equiv m1 m2 in
   let eq13 = Catt_r_yon.move_equiv m1 m3 in
-  let eq14 = Catt_r_yon.move_equiv m1 m4 in
   Printf.printf "  M1 == M2 (same mappings, different order): %b (expected true)\n" eq12;
   Printf.printf "  M1 == M3 (different `by` function): %b (expected false)\n" eq13;
-  Printf.printf "  M1 == M4 (different body form): %b (expected false)\n" eq14;
-  if eq12 && not eq13 && not eq14 then
-    (Printf.printf "Status: PASS\n"; true)
-  else
-    (Printf.printf "Status: FAIL\n"; false)
-
-(* Test 64: CATT_R_Yon — merge form equivalence. *)
-let test_catt_move_merge_equiv () =
-  Printf.printf "\n=== Test 64: CATT_R_Yon (merge form equivalence) ===\n";
-  let open Surface_ast in
-  let m1 = {
-    mv_name = "U1"; mv_from = ["W1"; "W2"]; mv_to = None; mv_on_error = None;
-    mv_body = MoveMerge {
-      merge_shares = ["name"; "id"];
-      merge_conflicts = [("priority", "max_fn")];
-      merge_loc = mk_loc;
-    };
-    mv_policy = [];
-    mv_loc = mk_loc;
-  } in
-  (* m2: same merge, shares in different order *)
-  let m2 = {
-    mv_name = "U2"; mv_from = ["W1"; "W2"]; mv_to = None; mv_on_error = None;
-    mv_body = MoveMerge {
-      merge_shares = ["id"; "name"];
-      merge_conflicts = [("priority", "max_fn")];
-      merge_loc = mk_loc;
-    };
-    mv_policy = [];
-    mv_loc = mk_loc;
-  } in
-  (* m3: different conflict resolver *)
-  let m3 = {
-    mv_name = "U3"; mv_from = ["W1"; "W2"]; mv_to = None; mv_on_error = None;
-    mv_body = MoveMerge {
-      merge_shares = ["name"; "id"];
-      merge_conflicts = [("priority", "min_fn")];
-      merge_loc = mk_loc;
-    };
-    mv_policy = [];
-    mv_loc = mk_loc;
-  } in
-  let eq12 = Catt_r_yon.move_equiv m1 m2 in
-  let eq13 = Catt_r_yon.move_equiv m1 m3 in
-  Printf.printf "  U1 == U2 (shares reordered): %b (expected true)\n" eq12;
-  Printf.printf "  U1 == U3 (different conflict resolver): %b (expected false)\n" eq13;
   if eq12 && not eq13 then
-    (Printf.printf "Status: PASS\n"; true)
-  else
-    (Printf.printf "Status: FAIL\n"; false)
-
-(* Test 65: CATT_R_Yon — view equivalence by representable functor.
- *
- * Two views of the same place that project the same fields with the
- * same labels are equivalent. *)
-let test_catt_view_equiv () =
-  Printf.printf "\n=== Test 65: CATT_R_Yon (view equivalence) ===\n";
-  let open Surface_ast in
-  let v1 = {
-    vw_name = "V1"; vw_of = "Item"; vw_on_error = None;
-    vw_items = [
-      VShowSimple "name";
-      VShowLabel ("value", "price");
-    ];
-    vw_loc = mk_loc;
-  } in
-  (* v2: same view body, different declared name *)
-  let v2 = {
-    vw_name = "V2"; vw_of = "Item"; vw_on_error = None;
-    vw_items = [
-      VShowSimple "name";
-      VShowLabel ("value", "price");
-    ];
-    vw_loc = mk_loc;
-  } in
-  (* v3: different label on `value` *)
-  let v3 = {
-    vw_name = "V3"; vw_of = "Item"; vw_on_error = None;
-    vw_items = [
-      VShowSimple "name";
-      VShowLabel ("value", "cost");   (* different label *)
-    ];
-    vw_loc = mk_loc;
-  } in
-  (* v4: different place *)
-  let v4 = { v1 with vw_of = "OtherItem" } in
-  let eq12 = Catt_r_yon.view_equiv v1 v2 in
-  let eq13 = Catt_r_yon.view_equiv v1 v3 in
-  let eq14 = Catt_r_yon.view_equiv v1 v4 in
-  Printf.printf "  V1 == V2 (same projection, same labels): %b (expected true)\n" eq12;
-  Printf.printf "  V1 == V3 (different label): %b (expected false)\n" eq13;
-  Printf.printf "  V1 == V4 (different target place): %b (expected false)\n" eq14;
-  if eq12 && not eq13 && not eq14 then
     (Printf.printf "Status: PASS\n"; true)
   else
     (Printf.printf "Status: FAIL\n"; false)
@@ -3477,15 +3313,12 @@ let () =
     test_hit_arity;
     test_hit_signature_lookup;
     test_move_mapping;
-    test_move_merge;
     test_record_field_access;
     test_diagnostics_suggestion;
     test_diagnostics_format;
     test_diagnostics_type_mismatch;
     test_catt_reduction_equiv;
     test_catt_move_equiv;
-    test_catt_move_merge_equiv;
-    test_catt_view_equiv;
     test_catt_term_equiv;
     test_parser_world_list;
     test_parser_when_chain;

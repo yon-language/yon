@@ -1,0 +1,8 @@
+place Entry {
+  fun up(s: P): Q { return Q ⟨ v s.v + 1 ⟩ }
+  fun main: Number {
+    mm := compose up with (fun(s: Q) => R ⟨ v s.v * 5 ⟩)
+    sr := mm(P ⟨ v 1 ⟩)
+    return sr.v
+  }
+}

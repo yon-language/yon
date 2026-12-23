@@ -24,6 +24,15 @@
 
   let mapping_verb v = Printf.sprintf
     "`%s` is not a clause of a move: a clause is written one way, `field to field by f`" v
+  let view_gone () =
+    form_gone "`view` is not a declaration of Yon: what is read of a place is a fun of that place"
+
+  let handle_lambda_gone w = form_gone (Printf.sprintf
+    "`%s(\xe2\x80\xa6) => \xe2\x80\xa6` is not a value of Yon: an arrow without a name is a fun, fun(x: P) => e" w)
+
+  let handle_type_gone t = form_gone (Printf.sprintf
+    "`%s` is not a type: the type of an arrow from P to Q is P -> Q" t)
+
   let omega_pattern p = form_gone (Printf.sprintf
     "`%s` is not a pattern of `is`: a value of Omega becomes a Boolean only through decide, match decide(p) { Present => .., Absent => .., Unknown => .. }" p)
 
@@ -238,7 +247,6 @@
 %token COMPOSE
 %token HCOMP
 %token COMP
-%token SHARE RESOLVES
 
 /* No stream back-pressure modifiers (BUFFER/DROP): they would be inert. */
 
@@ -276,8 +284,8 @@
  * ops on !topos.heyt_int<64> carrying a (value, mask) pair (see emit_mlir). */
 %token AMPQ PIPEQ CARETQ TILDEQ
 
-/* View keywords */
-%token SHOW AS
+/* The names an arm binds */
+%token AS
 
 /* Mapping kinds */
 %token MAPS CONVERTS AGGREGATES
@@ -323,14 +331,13 @@
 %token EOF
 
 /* ─── Precedence ───────────────────────────────────────────────────── */
-/* The grammar is read by levels, and no precedence decides a choice of it but two, at the end of
+/* The grammar is read by levels, and no precedence decides a choice of it but one, at the end of
    a construct that may end with an optional part, where a statement (or a member) that has no
    terminator meets the next one; continuing wins:
-     - `clear e` is reflexivity on e: a bare `clear` closes only when no atom follows;
-     - `functor (…) => e from W to V law L`: the law belongs to the functor.
-   regression/test_grammar_guard.py holds the list of these two and the form that removes each. */
+     - `clear e` is reflexivity on e: a bare `clear` closes only when no atom follows.
+   regression/test_grammar_guard.py holds it and the form that removes it. */
 %nonassoc CLAUSE_END
-%nonassoc LAW IDENT QIDENT VIEW REDUCTION PRODUCE MOVE MORPH_KW FUNCTOR FUN DOTARROW
+%nonassoc IDENT QIDENT VIEW REDUCTION PRODUCE MOVE MORPH_KW FUNCTOR FUN DOTARROW
 
 /* ─── Start symbol ──────────────────────────────────────────────────── */
 
@@ -355,7 +362,7 @@ top_decl:
   | t = place_decl                    { t }
   | fd = fun_decl                     { TopFun fd }
   | md = move_decl                    { TopMove md }
-  | vd = view_decl                    { TopView vd }
+  | VIEW                              { view_gone () }
   | rd = reduction_decl               { TopReduction rd }
   | standalone_op
     { form_gone "an operation lives inside a place: a file is a place, and an operation belongs to the place it acts on" }
@@ -933,7 +940,7 @@ place_member_no_on_error:
   | md = move_decl                        { Parser_state.push_decl (TopMove md); PbiArrow }
   | fct = functor_decl                    { Parser_state.push_decl fct; PbiArrow }
   | gm = geom_morphism_decl               { Parser_state.push_decl (TopGeomMorphism gm); PbiArrow }
-  | vd = view_decl                        { Parser_state.push_decl (TopView vd); PbiArrow }
+  | VIEW                                  { view_gone () }
   | rd = reduction_decl                   { Parser_state.push_decl (TopReduction rd); PbiArrow }
   | mp = morph_decl                       { Parser_state.push_decl (TopMorph mp); PbiArrow }
   | nt = nat_transform_decl               { Parser_state.push_decl (TopNatTransform nt); PbiArrow }
@@ -1006,10 +1013,7 @@ op_symbol:
 uses_algebra_clause:
   | USES ALGEBRA name = IDENT  { name }
 
-(* A top-level functor as a named declaration.
- * `functor F(params) from W to V (law ...)* { body }` is sugar for a function
- * F that returns the corresponding functor-lambda. This reuses all the
- * (syntactic and semantic) law checking already done on EFunctorLam. *)
+(* A functor is a named declaration; its laws are judged by Tycheck.check_functor_laws. *)
 functor_decl:
   | FUNCTOR name = IDENT LPAREN params = separated_list(COMMA, lambda_param) RPAREN
     FROM from_w = IDENT TO to_w = IDENT
@@ -1030,7 +1034,7 @@ functor_law:
   | LAW name = IDENT  { name }
 
 functor_laws:
-  | %prec CLAUSE_END                          { [] }
+  | /* empty */                               { [] }
   | l = functor_law rest = functor_laws       { l :: rest }
 
 standalone_op:
@@ -1239,21 +1243,14 @@ arrow_domain:
     { TySum ({v_name = name; v_args = args} :: rest) }
   | HEYT_INT_KW LT n = NUM_LIT GT
     { TyHeytInt (int_of_float n) }
-  (* The move handle type "move from W1 to W2". Lets a move be passed as a
-   * parameter. *)
-  | MOVE FROM w1 = IDENT TO w2 = IDENT
-    { TyMoveHandle (Some w1, Some w2) }
+  (* A move, a functor and a view are arrows with a name, not types of a parameter. *)
+  | MOVE FROM     { handle_type_gone "move from W to V" }
+  | MORPH_KW FROM { handle_type_gone "morph from W to V" }
+  | VIEW OF       { handle_type_gone "view of P" }
   (* tipo reduction handle
    * "reduction of P". Allows passing a reduction as a parameter. *)
   | REDUCTION OF p = IDENT
     { TyReductionHandle (Some p) }
-  (* tipo morph handle
-   * "morph from S1 to S2" (cross-Space natural transformation). *)
-  | MORPH_KW FROM s1 = IDENT TO s2 = IDENT
-    { TyMorphHandle (Some s1, Some s2) }
-  (* The view handle type "view of P" (a representable functor). *)
-  | VIEW OF p = IDENT
-    { TyViewHandle (Some p) }
   | LPAREN t = type_expr RPAREN
     { t }
   (* Comprehension { x : A where P }: the subobject of A carved out by the
@@ -1454,13 +1451,8 @@ move_decl:
         mv_body = MoveMapping body;
         mv_policy = [];
         mv_loc = mk_loc $startpos $endpos } }
-  | MOVE name = IDENT UNIFIES srcs = ident_list
-    move_requires
-    LBRACE body = merge_body RBRACE
-    { { mv_name = name; mv_from = srcs; mv_to = None; mv_on_error = None;
-        mv_body = MoveMerge body;
-        mv_policy = [];
-        mv_loc = mk_loc $startpos $endpos } }
+  | MOVE IDENT UNIFIES
+    { form_gone "`unifies` is not a form of a move: a move goes from one place to one place, `move M from A to B { a to b by f }`" }
 
 (* `requires CAP` is read to be refused. *)
 move_requires:
@@ -1482,39 +1474,6 @@ mapping_decl:
   | IDENT MAPS TO       { form_gone (mapping_verb "maps to") }
   | IDENT CONVERTS TO   { form_gone (mapping_verb "converts to") }
   | IDENT AGGREGATES TO { form_gone (mapping_verb "aggregates to") }
-
-merge_body:
-  | shares = option(share_clause)
-    conflicts = list(conflict_clause)
-    { { merge_shares = (match shares with Some s -> s | None -> []);
-        merge_conflicts = conflicts;
-        merge_loc = mk_loc $startpos $endpos } }
-
-share_clause:
-  | SHARE ids = ident_list                { ids }
-
-(* `conflict on F resolves to fn` — `conflict on` is a two-word
- * contextual phrase, not a reserved keyword: both words stay free as
- * user identifiers. *)
-conflict_clause:
-  | tag = IDENT prep = IDENT field = IDENT RESOLVES TO fn = IDENT
-    { if tag <> "conflict" || prep <> "on" then
-        failwith ("expected 'conflict on' clause, got '"
-                  ^ tag ^ " " ^ prep ^ "'");
-      (field, fn) }
-
-/* ─── View declaration ─────────────────────────────────────────────── */
-
-view_decl:
-  | VIEW name = IDENT OF p = IDENT
-    LBRACE items = list(view_item) RBRACE
-    { { vw_name = name; vw_of = p; vw_items = items; vw_on_error = None;
-        vw_loc = mk_loc $startpos $endpos } }
-
-view_item:
-  | SHOW name = IDENT                            { VShowSimple name }
-  | SHOW name = IDENT EQ e = expr                { VShowAs (name, e) }
-  | SHOW name = IDENT AS lbl = STR_LIT           { VShowLabel (name, lbl) }
 
 /* ─── Reduction declaration ────────────────────────────────────────── */
 
@@ -2007,36 +1966,15 @@ other_atom:
     { ECall ("__heyt_int_make", [v; m], mk_loc $startpos $endpos) }
   | HEYT_INT_KW LPAREN expr RPAREN
     { form_gone "`heyting(v)` takes its mask: a value of heyting<N> is built one way, from a value and the mask of its unknown trits, heyting(v, 0) when all are known" }
-  (* handle lambdas inline.
-   * Categorical stratification preserved: the lambda has a dedicated tag
-   * (move/reduction/morph), produces TyMoveHandle/etc.
-   * Syntax:
-   *   move(s: P1) => expr from P1 to P2
-   *   reduction(acc, x) => expr of P
-   *   morph(s: P_src) => expr from S1 to S2 *)
-  | MOVE LPAREN params = separated_list(COMMA, lambda_param) RPAREN
-    FATARROW body = expr FROM from_p = IDENT TO to_p = IDENT
-    { EMoveLam (params, body, from_p, to_p, mk_loc $startpos $endpos) }
+  (* The inline reduction is the one arrow of a place written without a name:
+   *   reduction(acc, x) => expr of P *)
   | REDUCTION LPAREN params = separated_list(COMMA, lambda_param) RPAREN
     FATARROW body = expr OF of_p = IDENT
     { EReductionLam (params, body, of_p, mk_loc $startpos $endpos) }
-  | MORPH_KW LPAREN params = separated_list(COMMA, lambda_param) RPAREN
-    FATARROW body = expr FROM from_s = IDENT TO to_s = IDENT
-    { EMorphLam (params, body, from_s, to_s, mk_loc $startpos $endpos) }
-  | FUNCTOR LPAREN params = separated_list(COMMA, lambda_param) RPAREN
-    FATARROW body = expr FROM from_w = IDENT TO to_w = IDENT
-    laws = functor_laws
-    { (* An anonymous first-class functor. Maps from world from_w to world
-       * to_w. The declared functor laws (identity, composition) are checkable
-       * by the compiler. *)
-      EFunctorLam (params, body, from_w, to_w, laws, mk_loc $startpos $endpos) }
-  (* EViewLam, an inline view lambda:
-   *   view(s: P) => expr of P
-   * Produces TyViewHandle (Some P). A single projection, unlike a top-level
-   * view which can show several fields. *)
-  | VIEW LPAREN params = separated_list(COMMA, lambda_param) RPAREN
-    FATARROW body = expr OF of_p = IDENT
-    { EViewLam (params, body, of_p, mk_loc $startpos $endpos) }
+  | MOVE LPAREN     { handle_lambda_gone "move" }
+  | MORPH_KW LPAREN { handle_lambda_gone "morph" }
+  | FUNCTOR LPAREN  { handle_lambda_gone "functor" }
+  | VIEW LPAREN     { handle_lambda_gone "view" }
   | HCOMP ty_name = IDENT LBRACKET
       sides = separated_list(COMMA, hcomp_side) RBRACKET base = hcomp_base
     {
@@ -2099,11 +2037,10 @@ other_atom:
     { let l = mk_loc $startpos $endpos in EJ (ELit (LitNumber 0.0, l), d, p, l) }
   | IND_PATH LPAREN expr_list RPAREN
     { form_gone "`ind_path` is not a fun of Yon: path induction is written induct(d, p)" }
-  | QUOTE LPAREN c = IDENT COMMA a = expr RPAREN
-    { EQuote (TyTermExpr (EVar (c, mk_loc $startpos $endpos)), a, mk_loc $startpos $endpos) }
-  | EL_MATCH LPAREN t = expr COMMA r = expr COMMA b = expr RPAREN
-    { EElMatch (t, r, b, mk_loc $startpos $endpos) }
-  (* the kernel's forms, refused on the surface *)
+  | QUOTE
+    { form_gone "`quote` is a form of the kernel: the codes of the universe stay inside it, and a value has the type its code names" }
+  | EL_MATCH
+    { form_gone "`el_match` is a form of the kernel: the codes of the universe stay inside it, and a value has the type its code names" }
   | HIT_ELIM LPAREN expr COMMA LBRACKET separated_list(COMMA, hit_branch) RBRACKET COMMA expr RPAREN
     { form_gone "hit_elim is a form of the kernel: the eliminator is written match x { arm => .. }" }
   (* Metonymic: `match x { ctor => .., loop => walk i => .. }` = hit_elim with a

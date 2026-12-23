@@ -82,9 +82,8 @@ result. A `Wire<T>` subscription carries values by the same frames (chapter 17).
 | `x.f <- e` | ✗ rejected | Field mutation: place sections are immutable; the type checker rejects it ("place sections are immutable"). Mutate through cells |
 
 Yon has no assignment operator `=`: a value is defined with `:=`, and a cell
-is written with `<-`. The single `=` token appears in only three places,
-none of them a write: `prop name(...) = e` inside a topos, `show f = e` inside
-a view, and the faces `i = I0 => …` / `i = I1 => …` of a composition.
+is written with `<-`. The single `=` token appears in only two places,
+none of them a write: `prop name(...) = e` inside a topos, and the faces `i = I0 => …` / `i = I1 => …` of a composition.
 Equality between values is `==`. There is no `becomes` keyword.
 
 ## Types
@@ -105,10 +104,8 @@ Equality between values is `==`. There is no `becomes` keyword.
 | `x = y` | ✓ | Identity (path) type between terms `x`, `y`; the carrier is read off the endpoints |
 | `(a = b) ∧ (c = d)` | ✓ | **Conjunction of paths**: the non-dependent product of the two paths, no new type. Each path keeps its parentheses; `∧` is left-associative. A value is built with `pair` and read with `fst` and `snd`. See the two readings of `∧` below |
 | `{ x : A where P }` | ✓ | **Comprehension**: the subobject of `A` carved out by the fibre `P` (a Σ whose first projection is monic when `P` is a mere proposition) |
-| `move from W1 to W2` | ✓ | Handle type of a move from `W1` to `W2` |
 | `reduction of P` | ✓ | Handle type of a reduction over `P` |
-| `morph from S1 to S2` | ✓ | Handle type of a morph from `S1` to `S2` |
-| `view of P` | ✓ | Handle type of a view of `P` |
+| `move from W1 to W2`, `morph from S1 to S2`, `view of P` | ✗ | Refused (E1003): the type of an arrow from `P` to `Q` is `P -> Q` |
 
 **The two readings of `∧`.** In a law, `∧` gives a value in Ω. In a type,
 `(a = b) ∧ (c = d)` gives a product, the meet read as a product. The two readings
@@ -145,13 +142,11 @@ functions, a function has one type.
 | `a ↦ f`, `(a, b) ↦ f` | ✓ | Application: a tuple spreads into the arguments. The call `f(a, b)` stays |
 | `if c then a else b` | ✓ | Conditional expression |
 | `fun(x: T, y) => e` | ✓ | Inline lambda. An unannotated parameter has one type, from the expected type of the lambda and from its uses; left open, or given two incompatible types, it must be annotated |
-| `move(s: P) => Q ⟨...⟩ from P to Q` | ✓ | Inline move lambda (see the note below the table) |
+| `fun(s: P) => Q ⟨...⟩` | ✓ | An arrow between two places, without a name |
 | `reduction(acc, x) => e of P` | ✓ | Inline reduction lambda |
-| `view(s: P) => e of P` | ✓ | Inline view lambda |
-| `functor(x) => e from W to V [law id]*` | ✓ | Inline functor lambda; its declared laws are checked |
-| `morph(s) => e from S1 to S2` | ✓ | Inline morph lambda |
+| `move(…) => …`, `view(…) => …`, `functor(…) => …`, `morph(…) => …` | ✗ | Refused (E1003): an arrow without a name is a `fun`; a move and a functor are declared with a name |
 | `compose h1 with h2` | ✓ | Handle composition, `(compose f with g)(x) = g(f(x))`. Kind discipline enforced: e.g. `reduction ∘ reduction` is rejected (the eliminator lands in `Number`) |
-| *capture by value* | ✓ | A `move`/`functor`/`view`/`reduction`/`morph` lambda, like a `fun` lambda, may mention enclosing locals; they are captured by value. A **cell** (a local declared `mut`) cannot leave its call: returning, storing or sending an arrow that mentions one is a compile-time error (chapter 7) |
+| *capture by value* | ✓ | A `reduction` lambda, like a `fun` lambda, may mention enclosing locals; they are captured by value. A **cell** (a local declared `mut`) cannot leave its call: returning, storing or sending an arrow that mentions one is a compile-time error (chapter 7) |
 | `f(args) in S` | ✓ | Call in a Space context (`apply_move ... in S`, morph dispatch) |
 | `P ⟨ field value ⟩` | ✓ | The mediatrice: the value of the place its fields give, **no `=`** between field and value; it makes nothing, two values with the same fields are the same value. (`new` and `verify` are retired, and a law-verified place is indicated like any other) |
 | [`clear(t)`](/book/keywords#clear), `pair(a,b)`, `fst(p)`, `snd(p)` | ✓ | HoTT introduction forms. `clear` is the reflexivity proof: the path that needs no argument, because the two ends are definitionally the same |
@@ -162,14 +157,13 @@ functions, a function has one type.
 | `transport(e, x)`, `comp(e)[faces]` | ✓ | **Univalence**: where a path between types is asked, an equivalence is that path, `A = B`. `ua(e)`, `equiv(f, g, eta, eps)` and `carry x along e` are primitives of the kernel and are not written (E1001, with the form to write) |
 | [`hit`](/book/keywords#hit), [`hit_elim`](/book/keywords#hit_elim) | ✗ | Forms of the **kernel**, refused on the surface: a nullary arm is its name, an injection `x ↪ Arm`, the eliminator `match` |
 | [`comp(line)[faces]`](/book/keywords#comp) / [`hcomp T[faces]`](/book/keywords#hcomp) | ✓ | Kan composition along a line / homogeneous composition; reduced by the kernel (`regression/yon_tests/prove`) |
-| [`quote(c, a)`](/book/keywords#quote) / [`el_match(target, ret, body)`](/book/keywords#el_match) | ✓ | Universe-code introduction / elimination for `El(c)`; lowers to the inhabitant / the body application. The deeper Tarski reflection is still ahead |
+| [`quote(c, a)`](/book/keywords#quote) / [`el_match(target, ret, body)`](/book/keywords#el_match) | ✗ | Forms of the **kernel**, refused on the surface: a value has the type its code names, and the eliminator is `match` |
 | `heyting(v, mask)` | ✓ | Heyting-integer constructor (the mask marks the Unknown trits, `0` when there is none) |
 
-The **inline handle lambdas** are one per arrow kind. They can be bound to a
-name, composed, and applied: a bound or composed handle is called like a
-function. Composition is
-kind-checked: both sides of the same kind, or a view or reduction
-post-composed with a `fun`.
+A `fun` lambda and an inline `reduction` can be bound to a name, composed, and
+applied: a bound or composed arrow is called like a function. Composition is
+kind-checked: both sides of the same kind, or a reduction post-composed with a
+`fun`.
 
 ### Operators (by family)
 
@@ -211,7 +205,7 @@ So `a && b == c` groups as `a && (b == c)`, `x & y + 1` as `x & (y + 1)`,
 **The three readings of `=>`.** The arrow `=>` is read by what stands before it,
 never by its operands, so the reading is never ambiguous:
 
-- after a parameter list, `fun(x) => e` (and `move(…) =>`, `view(…) =>`, …)
+- after a parameter list, `fun(x) => e` (and `reduction(…) => e of P`)
   starts a lambda body;
 - after a dimension, `walk i => e` starts a path abstraction;
 - after a pattern, `Ctor => e` in a `match`, or a face `i = I0 => …`, starts a
@@ -374,13 +368,13 @@ accepted in silence.
 | Form | Status | Meaning |
 |---|---|---|
 | `move m from P to Q { a to b by f ... }` | ✓ | Move between places; the body is a list of **mapping clauses**; applied like a fun, `m(s)` |
-| `move m unifies A, B { share f1, f2  conflict on f resolves to fn }` | ✓ | Merge move: shared fields plus per-field conflict resolution; applied with `Move.merge(m, s1, s2)`, result in the first source place |
+| `move m unifies A, B { … }` | ✗ | Refused (E1003): a move has one source and one target |
 | `a to b by f` | ✓ | The clause of a move: the field `b` of the target is `f` of the field `a`; `by fun(x) => e` inline lambda allowed |
 | `morph F from W to V { on object(...) { } on morphism op via op2 }` | ✓ | Functor by components; `on object: fun(...) => e` inline form allowed; `on`, `object`, `morphism` stay free as user identifiers |
 | `functor F(x: T) from W to V [law identity] [law composition] { return e }` | ✓ | Functor given by a return expression with declared laws |
 | `nat transform t from F to G { for each X by fnX }` | ✓ | Natural transformation: one component per object |
 | `geomorph g from P to Q { pull(...) { } push(...) { } }` | ✓ | Geometric morphism, the adjoint pair f* ⊣ f∗: [`pull`](/book/keywords#pull) is the inverse image, [`push`](/book/keywords#push) the direct image. No clause states that they are exact: it is proven, not written |
-| `view V of P { show f  show f = e  show f as "label" }` | ✓ | Derived projection of a place, lowered to a record place plus a constructor: `V(x)` builds the projection, fields read normally |
+| `view V of P { … }` | ✗ | Refused (E1003): what is read of a place is a `fun` of that place |
 | `reduction R[<T>] of P [with multishot] { on op(params) { } x := e }` | ✓ | A reduction; clauses are contextual `on` handlers and `x := e` definitions. (The `forward`/`backward`/`bi` directions and the `lawful`/`invertible` modifiers are retired: they were obligations nobody verified) |
 
 ## Topos declarations
@@ -583,13 +577,10 @@ Every keyword, alphabetically, each linked to its entry in
 [`refl`](/book/keywords#refl) ·
 [`repeat`](/book/keywords#repeat) ·
 [`requires`](/book/keywords#requires) ·
-[`resolves`](/book/keywords#resolves) ·
 [`return`](/book/keywords#return) ·
 [`Same`](/book/keywords#same) ·
 [`scope`](/book/keywords#scope) ·
 [`sequence`](/book/keywords#sequence) ·
-[`share`](/book/keywords#share) ·
-[`show`](/book/keywords#show) ·
 [`Sigma`](/book/keywords#sigma) ·
 [`snd`](/book/keywords#snd) ·
 [`space`](/book/keywords#space) ·

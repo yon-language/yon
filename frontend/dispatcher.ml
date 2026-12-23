@@ -8,7 +8,7 @@
  *   - Cubical fragment handles: identity types, paths, univalence,
  *     quotient/HIT types, anything involving the interval I.
  *   - CATT_R_Yon fragment handles: ordinary base types, place/world/
- *     reduction structure, function declarations, move/view.
+ *     reduction structure, function declarations, move.
  *
  * The dispatcher routes by inspecting the structure of the type or
  * term:
@@ -124,12 +124,9 @@ let rec classify_expr (e : expr) : fragment =
   | EPathApp _ -> FragCubical  (* path application p @ i *)
   | EPathAbs _ -> FragCubical  (* path abstraction walk i => e *)
   | EHITConstr _ -> FragCubical  (* HIT constructor hit(...) *)
-  | EMoveLam _ | EReductionLam _ | EMorphLam _ | EFunctorLam _ -> FragCATT
-  | EViewLam _ -> FragCATT  (* 5o handle lambda *)
+  | EReductionLam _ -> FragCATT
   | EComposeWith _ -> FragCATT  (* handle composition *)
   | ESpawn _ -> FragCATT
-  | EQuote _ | EElMatch _ -> FragCubical
-
 (* ─── Equality dispatcher ──────────────────────────────────────────── *)
 
 (* Decidable type equality across the federation. Try the CATT_R_Yon
@@ -170,7 +167,6 @@ let rec lift_to_cubical (t : ty) : Cubical.ctype =
   | TyMoveHandle _ -> Cubical.CTBase t
   | TyReductionHandle _ -> Cubical.CTBase t
   | TyMorphHandle _ -> Cubical.CTBase t
-  | TyViewHandle _ -> Cubical.CTBase t
   | TyWire _ | TySubscription _ | TyEl _ -> Cubical.CTBase t
 
 (* Decidable type equality across the federation.
@@ -572,10 +568,6 @@ let rec type_equal
         | Some n1, Some n2 -> n1 = n2
       in
       compat s1a s1b && compat s2a s2b
-  | TyViewHandle pa, TyViewHandle pb ->
-      (match pa, pb with
-       | None, _ | _, None -> true
-       | Some n1, Some n2 -> n1 = n2)
   | TyEl c1, TyEl c2 ->
       (* El(c1) = El(c2) iff c1 and c2 are the same code: the same normal form
          under the certified deltas. A code's printed name only displays it;
@@ -697,7 +689,7 @@ let term_equal_kernel
 let cubical_term_equal (t1 : Cubical.cterm) (t2 : Cubical.cterm) : bool =
   Cubical.cterm_equal t1 t2
 
-(* ─── Place/reduction/move/view equality dispatcher ────────────────── *)
+(* ─── Place/reduction/move equality dispatcher ─────────────────────── *)
 
 (* These constructs only live in CATT_R_Yon. The dispatcher delegates
  * directly to the corresponding per-construct equality check. *)
@@ -710,9 +702,6 @@ let reduction_equal (r1 : reduction_decl) (r2 : reduction_decl) : bool =
 
 let move_equal (m1 : move_decl) (m2 : move_decl) : bool =
   Catt_r_yon.move_equiv m1 m2
-
-let view_equal (v1 : view_decl) (v2 : view_decl) : bool =
-  Catt_r_yon.view_equiv v1 v2
 
 (* ─── Fragment summary for diagnostics ─────────────────────────────── *)
 

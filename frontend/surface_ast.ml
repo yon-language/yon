@@ -383,9 +383,6 @@ type ty =
      transformation. Surface syntax "morph from S1 to S2". Lets a morph be
      passed as a parameter. None is a wildcard. *)
   | TyMorphHandle of string option * string option
-  (* A first-class view handle, the representable functor Hom(-, P). Surface
-     syntax "view of P". Lets a view be passed as a parameter. *)
-  | TyViewHandle of string option
 
 (* A "ty_term" is a placeholder for an expression appearing inside a
  * type (e.g., the endpoints of Id_A(a,b)). At surface level, we keep
@@ -460,8 +457,6 @@ and expr =
   | EFst of expr * location                           (* fst(p) *)
   | ESnd of expr * location                           (* snd(p) *)
   | EJ of expr * expr * expr * location               (* ind_path(C, d, p) *)
-  | EQuote of ty_term * expr * location               (* quote(c, a) : El(c), a : carrier(c) — B intro *)
-  | EElMatch of expr * expr * expr * location         (* el_match(target, ret, body): B eliminator, binds carrier *)
     (* Unary boolean/Heyting not. Type check: bool -> bool, Heyt -> Heyt.
    * Lowered to an MLIR xor with true for booleans. *)
   | ENot of expr * location
@@ -477,42 +472,17 @@ and expr =
      no statements and no return. Lowered to a synthetic top-level function
      __lam_<N>. *)
   | ELam of (string * ty) list * expr * location
-  (* An inline handle lambda: a categorically typed lambda producing a
-     TyMoveHandle / TyReductionHandle / TyMorphHandle. The stratification is
-     preserved: a plain `fun(x) => ...` is not accepted where a
-     move/reduction/morph is required; only the three specific categorical
-     lambdas are valid there.
-     Syntax:
-       move(s: P1) => expr from P1 to P2
-       reduction(acc: T, x: U) => expr of P
-       morph(s: P_src) => expr from S1 to S2
-     Lowered by lifting to a function plus a synthetic decl
-     __<kind>_inline_<N>. *)
-  | EMoveLam of (string * ty) list * expr * string * string * location
-  (* params, body_expr, from_place, to_place, loc *)
+  (* The inline reduction, `reduction(acc: T, x: U) => expr of P`: it has type
+     `reduction of P`, and a plain `fun(x) => ...` is not accepted in its place. Lowered by
+     lifting to a function, __reduction_inline_<N>. *)
   | EReductionLam of (string * ty) list * expr * string * location
-  (* params, body_expr, of_place, loc *)
-  | EMorphLam of (string * ty) list * expr * string * string * location
-  (* EFunctorLam, an anonymous first-class functor.
-     `functor (params) => body from W to V (law identity)? (law composition)?`
-     A map between worlds (categories). The functor laws (identity,
-     composition) are declared and checkable by the compiler, like the
-     algebraic laws. Fields: params, body, from_world, to_world, laws,
-     location. *)
-  | EFunctorLam of (string * ty) list * expr * string * string * string list * location
-  (* params, body_expr, from_topos, to_topos, loc *)
-  (* EViewLam, the fifth lambda form. `view(s: P) => expr of P` produces
-     TyViewHandle (Some P), lifted to __view_inline_N. A single projection,
-     unlike a top-level view which can show several fields. *)
-  | EViewLam of (string * ty) list * expr * string * location
   (* params, body_expr, of_place, loc *)
   (* Handle composition. `compose h1 with h2` produces a composed handle. The
      direction reads left to right: "apply h1, then h2", which categorically is
-     h2 o h1. Polymorphic over the five handle types:
+     h2 o h1. Polymorphic over the handle types:
    * - compose <fun> with <fun>          -> fun
    * - compose <move from P to Q> with <move from Q to R>   -> move from P to R
    * - compose <morph from S1 to S2> with <morph from S2 to S3>  -> morph from S1 to S3
-   * - compose <view of P> with <fun>    -> view of P (post-compose con fun)
    * - compose <reduction of P> with <fun> -> reduction of P (post-compose) *)
   | EComposeWith of expr * expr * location
   (* h1, h2, loc — semantics: result(x) = h2(h1(x)) *)
@@ -603,10 +573,9 @@ let sub_exprs (e : expr) : expr list * stmt list list =
   match e with
   | ELit _ | EVar _ | EWireTo _ -> ([], [])
   | EField (a, _, _) | EPathApp (a, _, _) | EPathAbs (_, a, _) | EParen (a, _)
-  | EIn (a, _, _) | ERefl (a, _) | EFst (a, _) | ESnd (a, _) | EQuote (_, a, _)
-  | ENot (a, _) | EEscape (a, _) | ELam (_, a, _) | EMoveLam (_, a, _, _, _)
-  | EReductionLam (_, a, _, _) | EMorphLam (_, a, _, _, _)
-  | EFunctorLam (_, a, _, _, _, _) | EViewLam (_, a, _, _) -> ([a], [])
+  | EIn (a, _, _) | ERefl (a, _) | EFst (a, _) | ESnd (a, _)
+  | ENot (a, _) | EEscape (a, _) | ELam (_, a, _)
+  | EReductionLam (_, a, _, _) -> ([a], [])
   | ECall (_, args, _) | EHITConstr (_, args, _) -> (args, [])
   | EApp (f, args, _) -> (f :: args, [])
   | EHITElim (c, bs, x, _) -> (c :: x :: List.map (fun (_, _, b) -> b) bs, [])
@@ -615,7 +584,7 @@ let sub_exprs (e : expr) : expr list * stmt list list =
   | ENew (_, fas, _) | ENewIn (_, _, fas, _) -> (List.map (fun fa -> fa.fa_value) fas, [])
   | EBinop (_, a, b, _) | EPair (a, b, _) | EComposeWith (a, b, _) -> ([a; b], [])
   | EAll (_, c, _) -> ([c], [])
-  | EJ (a, b, c, _) | EElMatch (a, b, c, _) | EIfThenElse (a, b, c, _) -> ([a; b; c], [])
+  | EJ (a, b, c, _) | EIfThenElse (a, b, c, _) -> ([a; b; c], [])
 
 (* The FACE name of a type (prelude spelling) — used to name the success arm
    of an error coproduct. *)
@@ -850,39 +819,19 @@ type mapping_decl = {
   m_loc : location;
 }
 
-type merge_decl = {
-  merge_shares : string list;
-  merge_conflicts : (string * string) list;          (* (field, resolver) *)
-  merge_loc : location;
-}
-
 type move_body =
-  | MoveMapping of mapping_decl list                  (* Form A: from W1 to W2 *)
-  | MoveMerge of merge_decl                           (* Form B: unifies W1, W2 *)
+  | MoveMapping of mapping_decl list
 
 type move_decl = {
   mv_name : string;
   mv_on_error : string option;   (* `on error E`: T + E, the arrow stone *)
-  mv_from : string list;  (* for Form A: [from]; for Form B: [list of worlds] *)
-  mv_to : string option;  (* for Form A: Some to; for Form B: None *)
+  mv_from : string list;  (* [from] *)
+  mv_to : string option;
   mv_body : move_body;
   mv_policy : string list;  (* lawful policy tags (e.g. ["GDPR"; "HIPAA"]). The
                                topos kernel checks that the move is compatible
                                with the target world's compliance requirements. *)
   mv_loc : location;
-}
-
-type view_item =
-  | VShowSimple of string                             (* "show f" *)
-  | VShowAs of string * expr                          (* "show f = e" *)
-  | VShowLabel of string * string                     (* "show f as \"label\"" *)
-
-type view_decl = {
-  vw_name : string;
-  vw_on_error : string option;   (* `on error E`: T + E, the arrow stone *)
-  vw_of : string;
-  vw_items : view_item list;
-  vw_loc : location;
 }
 
 type reduction_clause =
@@ -1086,7 +1035,6 @@ type top_decl =
   | TopPlace of place_decl
   | TopFun of fun_decl
   | TopMove of move_decl
-  | TopView of view_decl
   | TopReduction of reduction_decl
   | TopOperation of operation_decl                    (* top-level operation outside place *)
   | TopGeomMorphism of geom_morphism_decl
@@ -1225,17 +1173,11 @@ let free_vars_expr (e0 : expr) : string list =
     | EFst (e, _) -> s e
     | ESnd (e, _) -> s e
     | EJ (a, b, c, _) -> s a @ s b @ s c
-    | EQuote (_, e, _) -> s e
-    | EElMatch (a, b, c, _) -> s a @ s b @ s c
     | ENot (e, _) -> s e
     | EEscape (e, _) -> s e
     | EIfThenElse (a, b, c, _) -> s a @ s b @ s c
     | ELam (ps, body, _) -> go (List.map fst ps @ bound) body
-    | EMoveLam (ps, body, _, _, _) -> go (List.map fst ps @ bound) body
     | EReductionLam (ps, body, _, _) -> go (List.map fst ps @ bound) body
-    | EMorphLam (ps, body, _, _, _) -> go (List.map fst ps @ bound) body
-    | EFunctorLam (ps, body, _, _, _, _) -> go (List.map fst ps @ bound) body
-    | EViewLam (ps, body, _, _) -> go (List.map fst ps @ bound) body
     | EComposeWith (a, b, _) -> s a @ s b
   in
   go [] e0
@@ -1248,7 +1190,7 @@ let rec ty_mentions_var (x : string) (t : ty) : bool =
   let under v b = not (String.equal v x) && ty_mentions_var x b in
   match t with
   | TyPrim _ | TyPrimIn _ | TyWire _ | TyUser _ | TyVar _ | TyMetaVar _ | TyUniverse _
-  | TyHeytInt _ | TyMoveHandle _ | TyReductionHandle _ | TyMorphHandle _ | TyViewHandle _ ->
+  | TyHeytInt _ | TyMoveHandle _ | TyReductionHandle _ | TyMorphHandle _ ->
       false
   | TySum vs | TySumIn (vs, _) -> List.exists (fun v -> List.exists (ty_mentions_var x) v.v_args) vs
   | TyMap (k, v) -> ty_mentions_var x k || ty_mentions_var x v
@@ -1377,6 +1319,9 @@ let bound_param (t : string) (member : string) : string = "__" ^ t ^ "__" ^ memb
 (* A call the checker has read again: the fun it reaches, with the arguments
    that the model adds, by the full span of the call. *)
 let elaborated_calls : (string * int * int * int * int, expr) Hashtbl.t = Hashtbl.create 8
+(* The source and the target of a composite of two funs, `compose f with g`, by its span: the
+   types the checker read, which the lowering gives to the composite. *)
+let composite_ends : (string * int * int * int * int, ty * ty) Hashtbl.t = Hashtbl.create 8
 (* The calls of an operation of an algebra already checked, by site: their
    type, so a nesting of them is checked once per level; and those that are the
    instance's own fun, on a value of the instance itself. *)
@@ -1394,15 +1339,9 @@ let location_of_expr (e : expr) : location =
   | EEscape (_, l) -> l
   | EIfThenElse (_, _, _, l) -> l
   | ELam (_, _, l) -> l
-  | EMoveLam (_, _, _, _, l)
-  | EReductionLam (_, _, _, l)
-  | EMorphLam (_, _, _, _, l) -> l
-  | EFunctorLam (_, _, _, _, _, l) -> l
-  | EViewLam (_, _, _, l) -> l
+  | EReductionLam (_, _, _, l) -> l
   | EComposeWith (_, _, l) -> l
   | ESpawn (_, _, l) -> l
-  | EQuote (_, _, l) -> l
-  | EElMatch (_, _, _, l) -> l
   | EApp (_, _, l) -> l
   | EHITElim (_, _, _, l) -> l
   | EPathApp (_, _, l) -> l

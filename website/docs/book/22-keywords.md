@@ -285,7 +285,7 @@ place Entry {
 }`}
 </CodeWindow>
 
-## The four kinds of handle
+## The kinds of arrow
 
 Static structures of the topos: they compose, they do not nest.
 
@@ -295,11 +295,11 @@ The ordinary function, and the inline lambda form `fun(x) => e` where an argumen
 
 #### `move`
 
-A map between two places: `move m from A to B { }` with a body of mapping clauses, or the inline `move(s: P) => e from P to Q`. Applied like a fun, `m(s)`.
+A map between two places: `move m from A to B { }` with a body of mapping clauses; an arrow between places without a name is a `fun(s: P) => e`. Applied like a fun, `m(s)`.
 
 #### `view`
 
-A representable functor on a place: the declaration `view V of P { show ... }` (lowered to a record place plus a constructor) or the inline `view(s: P) => e of P`.
+Refused (E1003): what is read of a place is a fun of that place.
 
 #### `reduction`
 
@@ -325,64 +325,27 @@ place R { v Number }
 // Entry.yon
 place Entry {
   fun main: Number {
-    m1 := move(s: P) => Q ⟨ v 1 ⟩ from P to Q
-    m2 := move(s: Q) => R ⟨ v 2 ⟩ from Q to R
+    m1 := fun(s: P) => Q ⟨ v s.v + 1 ⟩
+    m2 := fun(s: Q) => R ⟨ v s.v + 2 ⟩
     mm := compose m1 with m2
-    sp := P ⟨ v 0 ⟩
+    sp := P ⟨ v 1 ⟩
     sr := mm(sp)
-    vw := view(s: P) => 40 of P
-    forty := vw(sp)
+    read := fun(s: R) => s.v + 36
+    forty := read(sr)
     return forty + 4
-  }
-}`}
-</CodeWindow>
-
-## Views and `show`
-
-#### `show`
-
-Inside a view declaration: `show f` exposes the field, `show f = e` a derived value, `show f as "label"` keeps the field with presentation metadata.
-
-#### `as`
-
-The word that names what an arm carries, `Cons as (k, t) =>`, and the label of a view, `show f as "label"`. Refused (E1003) in an import: the place before `::` already tells two funs apart.
-
-<CodeWindow file="kw_view_show/"
-            run="yonc kw_view_show/ -o view_show && ./view_show; echo $?"
-            out={["8"]}>
-{`// w/Account.yon
-place Account { balance Number
-  fee Number
-  view Snapshot of Account {
-    show balance
-    show net = balance - fee
-    show fee as "monthly fee"
-  }
-}
-// Entry.yon
-place Entry {
-  fun main: Number {
-    acc := Account ⟨ balance 50
-      fee 8 ⟩
-    snap := Snapshot(acc)
-    return snap.net + snap.fee - snap.balance + 8    // 42 + 8 - 50 + 8 = 8
   }
 }`}
 </CodeWindow>
 
 ## Moves and mapping clauses
 
+#### `as`
+
+The word that names what an arm carries, `Cons as (k, t) =>`. Refused (E1003) in an import: the place before `::` already tells two funs apart.
+
 #### `unifies`
 
-The merge move: `move m unifies A, B { }` merges two places field by field, applied with `Move.merge(m, s1, s2)`; the result lives in the first source place.
-
-#### `share`
-
-In the merge move: the fields shared without conflict.
-
-#### `resolves`
-
-`conflict on f resolves to fn`: the function that decides a conflicting field, applied to both values.
+Refused (E1003): a move has one source and one target, `move m from A to B { a to b by f }`.
 
 #### `maps`
 
@@ -396,16 +359,10 @@ Refused (E1003): a clause of a move is written one way, `field to field by f`.
 
 Refused (E1003): a clause of a move is written one way, `field to field by f`.
 
-<CodeWindow file="kw_merge_move/"
-            run="yonc kw_merge_move/ -o merge_move && ./merge_move; echo $?"
-            out={["22"]}>
-{`// w/A.yon
-place A { v Number
-  w Number }
-// w/B.yon
-place B { v Number
-  w Number }
-// w/Wide.yon
+<CodeWindow file="kw_move_by/"
+            run="yonc kw_move_by/ -o move_by && ./move_by; echo $?"
+            out={["14"]}>
+{`// w/Wide.yon
 place Wide { x Number
   y Number }
 // w/Narrow.yon
@@ -413,27 +370,17 @@ place Narrow { x Number
   total Number }
 // Entry.yon
 place Entry {
-  fun pick(a: Number, b: Number): Number { return a }
   fun ident(x: Number): Number { return x }
   fun double(x: Number): Number { return x * 2 }
-  move Merge unifies A, B {
-    share v
-    conflict on w resolves to pick
-  }
   move Squeeze from Wide to Narrow {
     x to x by ident
     y to total by double
   }
   fun main: Number {
-    a := A ⟨ v 7
-      w 1 ⟩
-    b := B ⟨ v 7
-      w 9 ⟩
-    m := Move.merge(Merge, a, b)
     wide := Wide ⟨ x 4
       y 5 ⟩
     narrow := Squeeze(wide)
-    return m.v + m.w + narrow.x + narrow.total   // 7 + 1 + 4 + 10 = 22
+    return narrow.x + narrow.total   // 4 + 10 = 14
   }
 }`}
 </CodeWindow>
@@ -640,7 +587,7 @@ Not a declaration: an error is a place under `Error`, and `this < Error` says so
 
 #### `of`
 
-`view of P`, `reduction ... of P`.
+`reduction ... of P`.
 
 #### `in`
 
@@ -648,7 +595,7 @@ Not a declaration: an error is a place under `Error`, and `this < Error` says so
 
 #### `to`
 
-`move m from A to B`, the clause `field to field by f`, `resolves to`.
+`move m from A to B`, the clause `field to field by f`.
 
 #### `from`
 
@@ -1031,19 +978,16 @@ KERNEL FORM (the surface eliminator is `match`). `match x { ctor => v, .. }` is 
 
 Universe-code type: `El(c)` is the type of inhabitants of the code `c`, "the elements of `c`". It is
 the bridge the [Generics](/book/generics) chapter leans on: a generic field of parameter type `T`
-lowers to `El(T)`, a genuine element of the universe rather than an erased placeholder. `quote(c, a)`
-introduces an inhabitant; `el_match` eliminates one.
+lowers to `El(T)`, a genuine element of the universe rather than an erased placeholder. The codes
+stay inside the kernel: the surface has no form that builds or takes apart one.
 
 #### `quote`
 
-Universe-code introduction: `quote(c, a) : El(c)` packages an inhabitant `a` under the code `c` that
-names its type. It lowers to its inhabitant and runs; a code cannot inspect its own structure (no
-deeper Tarski reflection).
+A form of the kernel, refused on the surface (E1003): a value has the type its code names, and is written as itself.
 
 #### `el_match`
 
-Universe-code elimination: `el_match(target, ret, body)` eliminates an `El(_)` by handing its
-inhabitant to `body`. Lowers to the body application and runs.
+A form of the kernel, refused on the surface (E1003): the eliminator is `match`.
 
 <CodeWindow file="circle_hit.yon" run="yonc circle_hit.yon -o circle_hit && ./circle_hit; echo $?" out={["42"]}>
 {`fun circle_elim: Number {

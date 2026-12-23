@@ -24,7 +24,7 @@ does the job, and the type checker holds you to it.
 | Kind | Lives between | What it does | In the restaurant |
 |---|---|---|---|
 | `fun` | values | a plain morphism of values | compute a service charge |
-| `view … of P` | a place → values | observe a place, read-only | read an order's total |
+| `fun` of a place | a place → values | observe a place, read-only | read an order's total |
 | `move … from P to Q` | place → place | carry content across places (and Spaces) | send an order to the kitchen |
 | `reduction … of P` | a place's operations → a value | interpret operations (a handler) | tally the courses |
 | `geomorph … from P to Q` | site → site | an adjoint pair between two sites | link the dining room and the kitchen |
@@ -85,34 +85,30 @@ place Ticket {
 fun service(n: Number): Number { return n + n / 10 }
 ```
 
-A `fun` is welcome everywhere precisely because it knows nothing: it cannot read
-an order, cannot cross a boundary, cannot interpret an operation. It just
-computes. That modesty is what lets the arrows above it *hire* it for one job, as
-a view and a move are about to.
+A `fun` is welcome everywhere precisely because it knows only what it is handed:
+it cannot cross a boundary, cannot interpret an operation. It just computes. That
+modesty is what lets the arrows above it *hire* it for one job, as a place and a
+move are about to.
 
-## `view`: observe a place, never change it
+## A `fun` of a place: observe it, never change it
 
-To read an order without touching it, you write a **view**, `sala/Bill.yon`. It
-can `show` a stored field, or a computed column that factors through a `fun`:
+To read an order without touching it, you give the order a `fun` of its own, in
+`sala/Order.yon`. It reads the fields it is handed, and may hire another `fun`:
 
-<!-- yon-gate: fragment
+<!-- yon-gate: fragment -->
+```yon
 place Order {
   table Number
   total Number
+  fun service(n: Number): Number { return n + n / 10 }
+  fun charged(o: Order): Number { return service(o.total) }
 }
-place Ticket {
-  total Number
-}
--->
-```yon
-fun service(n: Number): Number { return n + n / 10 }
-view Bill of Order { show charged = service(total) }
 ```
 
-A view is an observation out of a place, and it is read-only *by construction*:
-there is no syntax for it to write a field. The reason is not a rule bolted on: a
-view is a projection, and a projection has nowhere to put a new value. The waiter
-reads the bill. The waiter does not rewrite it.
+A `fun` of a place is an observation out of it, and it is read-only *by
+construction*: a section is immutable, so there is no way to write a field of
+one. It goes from the order to a number, and has nowhere to put a new value back.
+The waiter reads the bill. The waiter does not rewrite it.
 
 ## `move`: the only way content crosses
 
@@ -179,10 +175,10 @@ is why it is an eliminator, one that consumes the order's operations rather than
 being applied to a section. It is the algebra of the order: every
 `add_item` is interpreted, and the interpretations fold into the tally.
 
-Four arrows, four levels, and each one *cannot* do what the next one does. That
-is the point. The view cannot write; the move cannot look outside its clauses;
-the reduction never sees a section; the `fun` claims nothing at all. The kind is
-the contract, and the compiler is the maître d'.
+Three arrows, three levels, and each one *cannot* do what the next one does. That
+is the point. The `fun` cannot write what it reads; the move cannot look outside
+its clauses; the reduction never sees a section. The kind is the contract, and
+the compiler is the maître d'.
 
 ## Arrows are closed
 
@@ -192,10 +188,17 @@ arrow carries every value it needs with it. It may mention a local of the scope
 it was written in, and that local is captured **by value**: the arrow takes the
 number, not the place where the number lives.
 
-<!-- yon-gate: fragment -->
+<!-- yon-gate: fragment
+place Order {
+  qty Number
+}
+place Ticket {
+  total Number
+}
+-->
 ```yon
 base := 7
-m := move(s: Order) => Ticket ⟨ total base + s.qty ⟩ from Order to Ticket
+m := fun(s: Order) => Ticket ⟨ total base + s.qty ⟩
 ```
 
 What an arrow cannot carry is a **cell**: a local declared `mut`. A cell lives as long as the block that declares it, at

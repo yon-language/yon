@@ -97,8 +97,6 @@ type env = {
   (* The full morph_decls, so we can read mp_source/mp_target while validating
      a nat_transform. *)
   morph_decls : (string * morph_decl) list;
-  (* view_decls, for looking up a view name to its vw_of (the place). *)
-  view_decls : (string * view_decl) list;
   (* topos_decls for topos-name -> tp_objects lookup, used to derive the target
    * place of m(x) when m: TyMorphHandle. *)
   topos_decls : (string * topos_decl) list;
@@ -126,7 +124,6 @@ let empty : env = {
   declared_morphs = [];
   synthetic_places = [];
   morph_decls = [];
-  view_decls = [];
   topos_decls = [];
 }
 
@@ -297,8 +294,7 @@ let rec is_pure_expr (env : env) (e : expr) : bool =
       is_pure_expr env motive && is_pure_expr env scrut
       && List.for_all (fun (_, _, body) -> is_pure_expr env body) branches
   | ENew _ | ENewIn _ | EIn _ | EAll _
-  | EMoveLam _ | EReductionLam _ | EMorphLam _ | EFunctorLam _ | EViewLam _
-  | _ -> false
+  | EReductionLam _ | _ -> false
 
 (* Recognize the terminal object 1: a `TyUser p` whose place has no data
  * fields. Lives here for the same layering reason as is_pure_expr. *)
@@ -415,12 +411,6 @@ let add_reduction (env : env) (rd : reduction_decl) : env =
   { env with reductions = (rd.rd_name, rd) :: env.reductions }
 
 (* *)
-let add_view (env : env) (vd : view_decl) : env =
-  { env with view_decls = (vd.vw_name, vd) :: env.view_decls }
-
-let lookup_view (env : env) (name : string) : view_decl option =
-  List.assoc_opt name env.view_decls
-
 let lookup_morph_decl (env : env) (name : string) : morph_decl option =
   List.assoc_opt name env.morph_decls
 
@@ -531,9 +521,6 @@ let rec type_tag (t : ty) : string =
   | TyMorphHandle (s1, s2) ->
       let s = function Some n -> n | None -> "ANY" in
       "morphhandle_" ^ s s1 ^ "_" ^ s s2
-  | TyViewHandle p ->
-      let s = function Some n -> n | None -> "ANY" in
-      "viewhandle_" ^ s p
 
 let set_effects (env : env) (effects : string list) : env =
   { env with current_effects = effects }
@@ -656,9 +643,6 @@ let rec ty_to_string (t : ty) : string =
   | TyMorphHandle (s1, s2) ->
       let s = function Some n -> n | None -> "?" in
       Printf.sprintf "morph from %s to %s" (s s1) (s s2)
-  | TyViewHandle p ->
-      let s = function Some n -> n | None -> "?" in
-      Printf.sprintf "view of %s" (s p)
 
 and variant_to_string (v : variant) : string =
   match v.v_args with

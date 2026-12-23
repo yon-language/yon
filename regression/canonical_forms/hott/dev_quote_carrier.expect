@@ -1,6 +1,6 @@
 status: reject_clean
 exit: 1
-code: E2001
-match: quote
+code: E1003
+match: `quote` is a form of the kernel
 note: |
-  quote(c, a) where the inhabitant mistypes the carrier.
+  The codes of the universe stay inside the kernel.

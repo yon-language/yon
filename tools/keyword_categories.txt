@@ -33,7 +33,6 @@ word	do	control
 word	drop	word
 word	each	word
 word	El	type
-word	el_match	hott
 word	else	control
 word	emit	control
 word	escape	control
@@ -82,14 +81,10 @@ word	proof	storage
 word	prop	declaration
 word	pull	word
 word	push	word
-word	quote	hott
 word	reduction	declaration
 word	refl	hott
-word	resolves	word
 word	return	control
 word	scope	control
-word	share	word
-word	show	word
 word	Sigma	type
 word	snd	hott
 word	space	declaration
@@ -102,11 +97,9 @@ word	to	word
 word	topos	declaration
 word	true	boolean
 word	Type	type
-word	unifies	word
 word	unknown	constant
 word	uses	word
 word	via	word
-word	view	declaration
 word	visits	word
 word	walk	hott
 word	when	control

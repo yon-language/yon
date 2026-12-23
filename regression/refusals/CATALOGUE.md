@@ -777,7 +777,7 @@ error[E1003]: `f(args) in S` is not a call of Yon
 ### NO-055 `merge` · E1003 · grammar
 
 - book: book 22-keywords, «Moves and mapping clauses»
-- draft: `regression/refusals/drafts/merge/dev_merge`
+- proof: `regression/canonical_forms/merge/dev_merge`
 
 ```
 error[E1003]: `unifies` is not a form of a move
@@ -786,13 +786,13 @@ error[E1003]: `unifies` is not a form of a move
  3 |   move Merge unifies A, B {
    |              ^^^^^^^
    = why: merging moves is not checked: `Move.merge` gives unknown
-   = write: this form has no successor
+   = write: move M from A to B { a to b by f }, one source and one target
 ```
 
 ### NO-056 `view` · E1003 · grammar
 
 - book: book 07-arrows, «`view`: observe a place, never change it» (to rewrite: the view leaves)
-- draft: `regression/refusals/drafts/view/dev_view`
+- proof: `regression/canonical_forms/view/dev_view`
 
 ```
 error[E1003]: `view` is not a declaration of Yon
@@ -852,7 +852,7 @@ error[E1003]: `requires` is not a clause of a move
 ### NO-060 `handle-lambda` · E1003 · grammar
 
 - book: book 22-keywords, «The four kinds of handle»
-- draft: `regression/refusals/drafts/expression/dev_handle_lambda`
+- proof: `regression/canonical_forms/expression/dev_handle_lambda`
 
 ```
 error[E1003]: `move(…) => …` is not a value of Yon
@@ -860,14 +860,14 @@ error[E1003]: `move(…) => …` is not a value of Yon
    |
  3 |     m1 := move(s: P) => P ⟨ v 1 ⟩ from P to P
    |           ^^^^^^^^^^
-   = why: a move, a functor and a view are declared with a name, not written as lambdas
-   = write: this form has no successor; declare the move with a name (the inline reduction stays)
+   = why: an arrow without a name is a fun; a move and a functor are declared with a name
+   = write: fun(s: P) => e, or a move declared with a name (the inline reduction stays)
 ```
 
 ### NO-061 `el-match` · E1003 · grammar
 
 - book: book 22-keywords, «Cubical composition and universe codes»
-- draft: `regression/refusals/drafts/hott/dev_el_match`
+- proof: `regression/canonical_forms/hott/dev_el_match`
 
 ```
 error[E1003]: `el_match` is a form of the kernel
@@ -1031,7 +1031,7 @@ error[E1003]: `El` is a form of the kernel
 ### NO-148 `handle-type` · E1003 · grammar
 
 - book: book 22-keywords, «The four kinds of handle»
-- draft: `regression/refusals/drafts/type/dev_handle_type`
+- proof: `regression/canonical_forms/type/dev_handle_type`
 
 ```
 error[E1003]: `move from W to V` is not a type
@@ -1040,7 +1040,7 @@ error[E1003]: `move from W to V` is not a type
  2 |   fun usa(m: move from W to V): Number { return 0 }
    |              ^^^^^^^^^^^^^^^^
    = why: a move is declared with a name, and named where it is used
-   = write: this form has no successor; name the move where it is declared
+   = write: P -> Q
 ```
 
 ### NO-149 `plam` · E1003 · grammar
@@ -1238,6 +1238,21 @@ error[E1001]: write (a, y) ↦ add
    = write: (40, 2) ↦ add
 ```
 
+### NO-179 `quote-carrier` · E1003 · grammar
+
+- book: PROPOSAL: no page of the book says it (hott)
+- proof: `regression/canonical_forms/hott/dev_quote_carrier`
+
+```
+error[E1003]: `quote` is a form of the kernel
+  --> Entry.yon:3:10
+   |
+ 3 |     q := quote(Number, 0)
+   |          ^^^^^^^^^^^^
+   = why: the codes of the universe stay inside the kernel
+   = write: this form has no successor
+```
+
 ### NO-180 `ternary` · E1002 · grammar
 
 - book: PROPOSAL: no page of the book says it (if_expr)
@@ -1251,6 +1266,21 @@ error[E1002]: unexpected character
    |                   ^
    = why: the C ternary c ? a : b does not exist; if c then a else b is the form
    = write: if c == 1 then 42 else 0
+```
+
+### NO-181 `plain-fn` · E1003 · grammar
+
+- book: PROPOSAL: no page of the book says it (move)
+- proof: `regression/canonical_forms/move/dev_plain_fn`
+
+```
+error[E1003]: `morph from W to V` is not a type
+  --> Entry.yon:3:14
+   |
+ 3 |   fun run(m: morph from S1 to S2): Number { return 0 }
+   |              ^^^^^^^^^^^^^^^^^^^
+   = why: an arrow between two topoi has a name, and is named where it is used
+   = write: this form has no successor; the type of an arrow from P to Q is P -> Q
 ```
 
 ### NO-188 `multibyte-char` · E1002 · grammar
@@ -2655,34 +2685,6 @@ error[E2001]: path application
    = why: path application @ of a non-path value
 ```
 
-### NO-179 `quote-carrier` · E2001 · checker
-
-- book: PROPOSAL: no page of the book says it (hott)
-- proof: `regression/canonical_forms/hott/dev_quote_carrier`
-
-```
-error[E2001]: quote
-  --> Entry.yon:7:5
-   |
- 7 |     q := quote(Number, "text")
-   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
-   = why: quote(c, a) where the inhabitant mistypes the carrier
-```
-
-### NO-181 `plain-fn` · E2001 · checker
-
-- book: PROPOSAL: no page of the book says it (move)
-- proof: `regression/canonical_forms/move/dev_plain_fn`
-
-```
-error[E2001]: expects morph
-   --> Entry.yon:15:5
-    |
- 15 |     return run(plain)
-    |     ^^^^^^^^^^^^^^^^^
-    = why: a plain arrow passed where a morphism is required; handle-type stratification
-```
-
 ### NO-182 `assign` · E2001 · checker
 
 - book: PROPOSAL: no page of the book says it (produce)
@@ -2868,9 +2870,9 @@ Read from `frontend/error_codes.ml`.
 |---|---|---|---|
 | E1001 | `Parse_syntax` | syntax error | 3 |
 | E1002 | `Lex_bad_token` | lexical error | 2 |
-| E1003 | `Form_gone` | a form of the language that is gone: the message writes the new one | 85 |
+| E1003 | `Form_gone` | a form of the language that is gone: the message writes the new one | 87 |
 | E1004 | `Head_refused` | a modifier or a clause that the declaration does not take (`is given` on a proof fun, a constraint fun, a law, a carrier; `internal constraint`; `proof constraint`) | 7 |
-| E2001 | `Type_check` | type error | 28 |
+| E2001 | `Type_check` | type error | 26 |
 | E2005 | `Arm_name_clash` | an arm and an arrow of the same home share a name | 1 |
 | E2010 | `Proof_rule` | what a proof fun refuses: no termination certificate, is given, forever, while, a call of a fun the termination check does not certify, a call from code that runs, a body the kernel finds does not prove its statement | 2 |
 | E2011 | `Error_undeclared` | an escape whose error has no way out: the signature does not declare it, or the code is a lambda, a producer or a spawn | 3 |

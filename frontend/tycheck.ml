@@ -625,21 +625,84 @@ let asks_annotation (params : (string * ty) list) (r : 'a tc_result) : 'a tc_res
            else Printf.sprintf "%s was read as %s" n t)
            unannotated)) }
 
-(* Reject a handle nested inside a handle. Walk the AST looking for a nested
- * handle lambda; if one is found, return an error: morphisms, functors and
- * projections are static structures, not dynamic values built from other
- * morphisms.
+(* The laws a functor declares, judged at two levels: by name, `identity` and `composition` are
+   the laws of a functor; by construction, F(x) => body preserves them where the body is the
+   identity or uses x exactly once. *)
+let check_functor_laws (ft : functor_decl) : unit tc_result =
+  let params = List.map (fun (n, _) -> n) ft.ft_params
+  and body = ft.ft_body and laws = ft.ft_laws and loc = ft.ft_loc in
+  let rec check_law_names = function
+    | [] -> ok ()
+    | "identity" :: rest -> check_law_names rest
+    | "composition" :: rest -> check_law_names rest
+    | bad :: _ ->
+        err loc (Printf.sprintf
+          "unknown functor law '%s': the laws of a functor are \
+           'identity' (preserves identities) and 'composition' (preserves o)"
+          bad)
+  in
+  let* () = check_law_names laws in
+  (* Semantic check by construction. Let the input variable be the first
+   * parameter; count how many times it appears in the body. *)
+  let input_var = match params with n :: _ -> Some n | [] -> None in
+  let rec count_var (name : string) (e : expr) : int =
+    match e with
+    | EVar (v, _) -> if v = name then 1 else 0
+    | ELit _ -> 0
+    | ECall (_, args, _) -> List.fold_left (fun a x -> a + count_var name x) 0 args
+    | EBinop (_, l, r, _) -> count_var name l + count_var name r
+    | EParen (inner, _) -> count_var name inner
+    | EField (o, _, _) -> count_var name o
+    | ENot (inner, _) -> count_var name inner
+    | EEscape (inner, _) -> count_var name inner
+    | EIfThenElse (c, t, f, _) -> count_var name c + count_var name t + count_var name f
+    | _ -> 0
+  in
+  let is_identity_body =
+    match input_var, body with
+    | Some n, EVar (v, _) -> v = n   (* (x) => x : identity functor *)
+    | _ -> false
+  in
+  let uses =
+    match input_var with Some n -> count_var n body | None -> 0 in
+  (* Law `composition` (F preserves o): guaranteed by construction only if
+   * the body uses the input linearly (exactly once) or is the identity. If
+   * it duplicates the input (uses > 1, e.g. x + x) or ignores it
+   * (uses = 0), functoriality is not guaranteed, so the law is rejected. *)
+  let* () =
+    if List.mem "composition" laws && not is_identity_body && uses <> 1 then
+      err loc (Printf.sprintf
+        "functor law 'composition' cannot be verified by construction: \
+         the body uses the input variable %d times (it must be exactly 1, \
+         or the identity functor). A body that duplicates or ignores the \
+         input does not preserve composition in general."
+        uses)
+    else ok ()
+  in
+  (* Law `identity` (F(id)=id): guaranteed if the functor is the identity,
+   * or if it maps the input through a single operation (preserving the
+   * identity structure). uses = 1 or identity. *)
+  let* () =
+    if List.mem "identity" laws && not is_identity_body && uses <> 1 then
+      err loc (Printf.sprintf
+        "functor law 'identity' cannot be verified by construction: \
+         the body must be the identity or use the input exactly once \
+         (used %d times)."
+        uses)
+    else ok ()
+  in
+  ok ()
+
+(* Reject a handle nested inside a handle: an inline reduction in the body of a
+ * reduction or of a functor. They are static structures, not dynamic values built
+ * from other morphisms.
  *
- * We do NOT traverse into functional ELam (those are fine: the body of a move
- * may call any function). We only traverse the direct syntactic structure of
+ * We do NOT traverse into functional ELam (those are fine: the body of a
+ * functor may call any function). We only traverse the direct syntactic structure of
  * the handle body. *)
 let rec contains_handle_lambda (e : expr) : string option =
   match e with
-  | EMoveLam _ -> Some "move"
   | EReductionLam _ -> Some "reduction"
-  | EMorphLam _ -> Some "morph"
-  | EFunctorLam _ -> Some "functor"
-  | EViewLam _ -> Some "view"
   | ELit _ | EVar _ -> None
   | EField (sub, _, _) -> contains_handle_lambda sub
   | EParen (sub, _) -> contains_handle_lambda sub
@@ -685,7 +748,7 @@ let forbid_handle_in_body
   | Some inner_kind ->
       err loc (Printf.sprintf
         "handle nesting not allowed: a lambda of type '%s' contains a \
-         lambda of type '%s' in its body. Handle types (move/reduction/morph/view) \
+         lambda of type '%s' in its body. Handle types (move/reduction/morph) \
          are static structures of the topos, not dynamic values. Workaround: \
          declare the handles at the top level and use a named fun for the \
          composition."
@@ -699,26 +762,6 @@ let forbid_handle_in_body
    so they are not collected. Produce/spawn statement blocks are not descended
    into (conservative): this can only miss a capture, never invent one. *)
 (* free_vars_expr is in Surface_ast, where Type_root reaches it too. *)
-
-(* Handle-lambda capture. The body of a handle lambda (move / reduction /
-   morph / functor / view) MAY reference a local from the enclosing scope:
-   a handle-lambda that captures is lifted to a content-addressed closure
-   node (its dense tag + the captured env), so the environment travels with
-   the handle across composition and Space boundaries, by value.
-   Accordingly forbid_local_capture accepts every body: it is a no-op,
-   still called by the five handle-lambda cases, that marks where capture
-   is decided. *)
-(* Why capture is safe: a morphism escapes its definition site (it is
-   composed and applied elsewhere, possibly across a Space boundary), so it
-   cannot carry its environment by reference. The closure node carries the
-   captured values themselves, content-addressed, so the handle is
-   self-contained wherever it goes. The lifting is done in desugar
-   (lift_capturing_lambda); the emitter admits section-typed params only
-   for these lifted lambdas (closure_target_list). *)
-let forbid_local_capture
-    (_kind : string) (_params : (string * ty) list) (_body : expr)
-    (_env : Tyenv.env) (_loc : location) : unit tc_result =
-  ok ()
 
 (* Forward reference: infer (this rec group) reaches the statement
    checker of the later group, for produce blocks in expression
@@ -769,23 +812,12 @@ let rec subst_dim_in_expr (i : string) (d : dim) (e : expr) : expr =
   | EFst (x, loc) -> EFst (r x, loc)
   | ESnd (x, loc) -> ESnd (r x, loc)
   | EJ (c, base, path, loc) -> EJ (r c, r base, r path, loc)
-  | EQuote (code, x, loc) -> EQuote (code, r x, loc)
-  | EElMatch (target, ret, body, loc) ->
-      EElMatch (r target, r ret, r body, loc)
   | ENot (x, loc) -> ENot (r x, loc)
   | EEscape (x, loc) -> EEscape (r x, loc)
   | EIfThenElse (a, b, c, loc) -> EIfThenElse (r a, r b, r c, loc)
   | ELam (params, body, loc) -> ELam (params, r body, loc)
-  | EMoveLam (params, body, from_p, to_p, loc) ->
-      EMoveLam (params, r body, from_p, to_p, loc)
   | EReductionLam (params, body, place, loc) ->
       EReductionLam (params, r body, place, loc)
-  | EMorphLam (params, body, from_s, to_s, loc) ->
-      EMorphLam (params, r body, from_s, to_s, loc)
-  | EFunctorLam (params, body, from_w, to_w, laws, loc) ->
-      EFunctorLam (params, r body, from_w, to_w, laws, loc)
-  | EViewLam (params, body, place, loc) ->
-      EViewLam (params, r body, place, loc)
   | EComposeWith (a, b, loc) -> EComposeWith (r a, r b, loc)
   | ESpawn (count, body, loc) -> ESpawn (Option.map r count, body, loc)
   | (ELit _ | EVar _ | EWireTo _ | EProduce _ | EAll _) -> e
@@ -1048,16 +1080,8 @@ and subst_evar_in_term (xv : string) (repl : expr) (e : expr) : expr =
                               (c, pat name p, b')) branches,
                           go x, l))
       | ELam (ps, b, l) -> let ps', b' = lam ps b in Some (ELam (ps', b', l))
-      | EMoveLam (ps, b, f, t, l) ->
-          let ps', b' = lam ps b in Some (EMoveLam (ps', b', f, t, l))
       | EReductionLam (ps, b, o, l) ->
           let ps', b' = lam ps b in Some (EReductionLam (ps', b', o, l))
-      | EMorphLam (ps, b, f, t, l) ->
-          let ps', b' = lam ps b in Some (EMorphLam (ps', b', f, t, l))
-      | EFunctorLam (ps, b, f, t, ls, l) ->
-          let ps', b' = lam ps b in Some (EFunctorLam (ps', b', f, t, ls, l))
-      | EViewLam (ps, b, o, l) ->
-          let ps', b' = lam ps b in Some (EViewLam (ps', b', o, l))
       | _ -> None) e
 
 (* ─── Dependent fields ──────────────────────────────────────────────
@@ -1314,9 +1338,7 @@ and mob_producer_cells_expr acc (e : expr) : Desugar.V1SS.t =
 
 let mob_lam (e : expr) : ((string * ty) list * expr) option =
   match e with
-  | ELam (ps, b, _) | EMoveLam (ps, b, _, _, _) | EMorphLam (ps, b, _, _, _)
-  | EFunctorLam (ps, b, _, _, _, _) | EReductionLam (ps, b, _, _)
-  | EViewLam (ps, b, _, _) -> Some (ps, b)
+  | ELam (ps, b, _) | EReductionLam (ps, b, _, _) -> Some (ps, b)
   | _ -> None
 
 (* Only `mut x := e` declares a cell. A store into anything else (a parameter, a value)
@@ -1438,8 +1460,7 @@ let rec mob_kids (e : expr) : expr list =
   match e with
   | ELit _ | EVar _ | EWireTo _ | EAll _ -> []
   | EField (o, _, _) | EParen (o, _) | ENot (o, _) | EEscape (o, _) | EIn (o, _, _) | ERefl (o, _)
-  | EFst (o, _) | ESnd (o, _) | EPathApp (o, _, _) | EPathAbs (_, o, _)
-  | EQuote (_, o, _) -> [o]
+  | EFst (o, _) | ESnd (o, _) | EPathApp (o, _, _) | EPathAbs (_, o, _) -> [o]
   | ECall (_, a, _) | EHITConstr (_, a, _) -> a
   | EApp (f, a, _) -> f :: a
   | EHITElim (c, br, x, _) -> c :: x :: List.map (fun (_, _, b) -> b) br
@@ -1447,10 +1468,8 @@ let rec mob_kids (e : expr) : expr list =
   | ESpawn (n, b, _) -> Option.to_list n @ mob_stmts_kids b
   | ENew (_, fas, _) | ENewIn (_, _, fas, _) -> List.map (fun fa -> fa.fa_value) fas
   | EBinop (_, a, b, _) | EPair (a, b, _) | EComposeWith (a, b, _) -> [a; b]
-  | EJ (a, b, c, _) | EElMatch (a, b, c, _) | EIfThenElse (a, b, c, _) -> [a; b; c]
-  | ELam (_, b, _) | EMoveLam (_, b, _, _, _) | EMorphLam (_, b, _, _, _)
-  | EFunctorLam (_, b, _, _, _, _) | EReductionLam (_, b, _, _)
-  | EViewLam (_, b, _, _) -> [b]
+  | EJ (a, b, c, _) | EIfThenElse (a, b, c, _) -> [a; b; c]
+  | ELam (_, b, _) | EReductionLam (_, b, _, _) -> [b]
 and mob_stmts_kids (ss : stmt list) : expr list = List.concat_map mob_stmt_kids ss
 and mob_stmt_kids (s : stmt) : expr list =
   match s with
@@ -3374,14 +3393,10 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
                (match Tyenv.lookup_reduction env x with
                 | Some rd -> ok (TyReductionHandle (Some rd.rd_of))
                 | None ->
-               (* try as a view name. *)
-               (match Tyenv.lookup_view env x with
-                | Some vd -> ok (TyViewHandle (Some vd.vw_of))
-                | None ->
                (* Try as a place name (used in patterns or contexts) *)
                match Tyenv.lookup_place env x with
                | Some _ -> ok (TyUser x)
-               | None -> err loc (Printf.sprintf "unknown identifier: %s" x)))))
+               | None -> err loc (Printf.sprintf "unknown identifier: %s" x))))
 
   | EField (obj, "stream", loc) when
       (match obj with
@@ -4100,41 +4115,6 @@ got %s" (Tyenv.ty_to_string other)))
        | other ->
            err loc (Printf.sprintf "ind_path expects Id type as 3rd arg, got %s"
                       (Tyenv.ty_to_string other)))
-  | EQuote (c, a, loc) ->
-      (* quote(c, a) : El(c). Check the inhabitant against the decoded carrier;
-       * reject a code that does not decode. *)
-      let cname = (match c with TyTermExpr e -> ty_term_to_name e) in
-      (match Catt_r_yon.el_decode (Catt_r_yon.TmVar cname) with
-       | Some carrier ->
-           let* a_ty = infer env ctx a in
-           if Dispatcher.type_equal env ctx a_ty carrier
-           then ok (TyEl c)
-           else err loc (Printf.sprintf
-             "quote: inhabitant has type %s but %s carrier is %s"
-             (Tyenv.ty_to_string a_ty) (Tyenv.ty_to_string (TyEl c)) (Tyenv.ty_to_string carrier))
-       | None ->
-           err loc (Printf.sprintf
-             "El(%s): code does not decode to a carrier (only 0/1-cells supported)" cname))
-  | EElMatch (target, ret, body, loc) ->
-      (* el_match(target, ret, body): infer target : El(_), accept ret, require
-       * body to be a function and return its codomain. *)
-      let* tgt_ty = infer env ctx target in
-      (match tgt_ty with
-       | TyEl _ ->
-           let* _ret_ty = infer env ctx ret in
-           let* body_ty = infer env ctx body in
-           (match body_ty with
-            | TyArrow (_dom, cod) -> ok cod
-            | TyPi (_, _dom, cod) -> ok cod
-            | _ -> ok (TyPrim "unknown"))
-       | TyVar v -> err loc (Printf.sprintf
-                 "a value of the abstract type %s admits no operation: inside a \
-                  generic function it can only be passed on (its type is known \
-                  only at each call)" v)
-       | TyPrim "unknown" -> ok (TyPrim "unknown")
-       | other ->
-           err loc (Printf.sprintf "el_match expects El(...) as 1st arg, got %s"
-                      (Tyenv.ty_to_string other)))
   | EEscape (x, loc) -> escape_value env ctx x loc
   | ENot (e, _loc) ->
       (* `!` is the negation of the algebra of Boolean. On Omega the
@@ -4178,108 +4158,9 @@ got %s" (Tyenv.ty_to_string other)))
       in
       ok result_ty
 
-  | EMoveLam (params, body, from_p, to_p, loc) ->
-      (* A lambda of type move from P1 to P2. The body type-check is done on
-       * the synthetic fun generated by the desugar; here we return the handle
-       * type directly.
-       *
-       * Reject a handle nested inside a handle. A move cannot contain another
-       * handle lambda (move/reduction/morph/view) in its body: morphisms are
-       * static structures of the topos, not dynamic values built from other
-       * morphisms. A functional ELam is allowed (it is a computational
-       * endomorphism internal to the place). *)
-      let* () = forbid_local_capture "move" params body env loc in
-      let* () = forbid_handle_in_body "move" body loc in
-      ok (TyMoveHandle (Some from_p, Some to_p))
-
-  | EReductionLam (params, body, of_p, loc) ->
-      let* () = forbid_local_capture "reduction" params body env loc in
+  | EReductionLam (_params, body, of_p, loc) ->
       let* () = forbid_handle_in_body "reduction" body loc in
       ok (TyReductionHandle (Some of_p))
-
-  | EMorphLam (params, body, from_s, to_s, loc) ->
-      let* () = forbid_local_capture "morph" params body env loc in
-      let* () = forbid_handle_in_body "morph" body loc in
-      ok (TyMorphHandle (Some from_s, Some to_s))
-
-  | EFunctorLam (params, body, from_w, to_w, laws, loc) ->
-      (* A first-class functor, typed as a morphism handle between worlds. The
-       * declared functor laws are verified at two levels:
-       *   (1) syntactic: only `identity` and `composition` are valid names;
-       *   (2) semantic: by construction, analyzing the use of the input
-       *       variable in the body. F(x)=>body is functorial if the body uses
-       *       x in a way that preserves identity and composition. *)
-      let* () = forbid_local_capture "functor" params body env loc in
-      let* () = forbid_handle_in_body "functor" body loc in
-      let rec check_law_names = function
-        | [] -> ok ()
-        | "identity" :: rest -> check_law_names rest
-        | "composition" :: rest -> check_law_names rest
-        | bad :: _ ->
-            err loc (Printf.sprintf
-              "unknown functor law '%s': the laws of a functor are \
-               'identity' (preserves identities) and 'composition' (preserves o)"
-              bad)
-      in
-      let* () = check_law_names laws in
-      (* Semantic check by construction. Let the input variable be the first
-       * parameter; count how many times it appears in the body. *)
-      let input_var = match params with (n, _) :: _ -> Some n | [] -> None in
-      let rec count_var (name : string) (e : expr) : int =
-        match e with
-        | EVar (v, _) -> if v = name then 1 else 0
-        | ELit _ -> 0
-        | ECall (_, args, _) -> List.fold_left (fun a x -> a + count_var name x) 0 args
-        | EBinop (_, l, r, _) -> count_var name l + count_var name r
-        | EParen (inner, _) -> count_var name inner
-        | EField (o, _, _) -> count_var name o
-        | ENot (inner, _) -> count_var name inner
-        | EEscape (inner, _) -> count_var name inner
-        | EIfThenElse (c, t, f, _) -> count_var name c + count_var name t + count_var name f
-        | _ -> 0
-      in
-      let is_identity_body =
-        match input_var, body with
-        | Some n, EVar (v, _) -> v = n   (* (x) => x : identity functor *)
-        | _ -> false
-      in
-      let uses =
-        match input_var with Some n -> count_var n body | None -> 0 in
-      (* Law `composition` (F preserves o): guaranteed by construction only if
-       * the body uses the input linearly (exactly once) or is the identity. If
-       * it duplicates the input (uses > 1, e.g. x + x) or ignores it
-       * (uses = 0), functoriality is not guaranteed, so the law is rejected. *)
-      let* () =
-        if List.mem "composition" laws && not is_identity_body && uses <> 1 then
-          err loc (Printf.sprintf
-            "functor law 'composition' cannot be verified by construction: \
-             the body uses the input variable %d times (it must be exactly 1, \
-             or the identity functor). A body that duplicates or ignores the \
-             input does not preserve composition in general."
-            uses)
-        else ok ()
-      in
-      (* Law `identity` (F(id)=id): guaranteed if the functor is the identity,
-       * or if it maps the input through a single operation (preserving the
-       * identity structure). uses = 1 or identity. *)
-      let* () =
-        if List.mem "identity" laws && not is_identity_body && uses <> 1 then
-          err loc (Printf.sprintf
-            "functor law 'identity' cannot be verified by construction: \
-             the body must be the identity or use the input exactly once \
-             (used %d times)."
-            uses)
-        else ok ()
-      in
-      let _ = from_w and _ = to_w in
-      ok (TyMorphHandle (Some from_w, Some to_w))
-
-  | EViewLam (params, body, of_p, loc) ->
-      (* TyViewHandle (Some P) per single-projection
-       * view inline `view(s: P) => expr of P`. *)
-      let* () = forbid_local_capture "view" params body env loc in
-      let* () = forbid_handle_in_body "view" body loc in
-      ok (TyViewHandle (Some of_p))
 
   | EComposeWith (h1, h2, loc) ->
       (* compose h1 with h2 is h2 ∘ h1, written in diagrammatic order: h1 is
@@ -4289,11 +4170,10 @@ got %s" (Tyenv.ty_to_string other)))
        * Categorical composability check: the target of h1 must match the
        * source of h2.
        *
-       * 5 casi per kind:
+       * one case per kind:
        * - fun o fun                  -> fun
        * - move(P->Q) o move(Q->R)      -> move(P->R)
        * - morph(S1->S2) o morph(S2->S3) -> morph(S1->S3)
-       * - view(P) o fun              -> view(P)  (post-compose)
        * - reduction(P) o fun         -> reduction(P)
        *
        * Cross-kind compositions (e.g. move + morph) are WRONG
@@ -4303,7 +4183,9 @@ got %s" (Tyenv.ty_to_string other)))
       (match t1, t2 with
        (* fun o fun: the output of h1 flows into the input of h2 *)
        | TyArrow (a, b), TyArrow (b', c) ->
-           if Dispatcher.subtype env ctx ~sub:b ~super:b' then ok (TyArrow (a, c))
+           if Dispatcher.subtype env ctx ~sub:b ~super:b' then begin
+             Hashtbl.replace Surface_ast.composite_ends (Surface_ast.span_of loc) (a, c);
+             ok (TyArrow (a, c)) end
            else err loc (Printf.sprintf
              "compose with: the first function returns %s, but the second \
               takes %s; they compose only where the output of the first is \
@@ -4331,9 +4213,6 @@ got %s" (Tyenv.ty_to_string other)))
              "compose with: morph composition non valid — target topos di h1 '%s' \
               non match source topos di h2 '%s'."
              s1_to s2_from)
-       (* view . fun: post-compose the view with a fun *)
-       | TyViewHandle (Some p), TyArrow (_, _) ->
-           ok (TyViewHandle (Some p))
        (* reduction or fun: post-compose the reduction with a fun *)
        | TyReductionHandle (Some p), TyArrow (_, _) ->
            ok (TyReductionHandle (Some p))
@@ -4342,7 +4221,7 @@ got %s" (Tyenv.ty_to_string other)))
            err loc (Printf.sprintf
              "compose with: non-composable types (%s) . (%s). \
               Only handles of the same kind (fun, move, morph) or post-compose \
-              of view/reduction with fun are allowed."
+              of a reduction with fun are allowed."
              (Tyenv.ty_to_string t1) (Tyenv.ty_to_string t2)))
 
 (* ─── Expression: check (delegate to infer when possible) ──────────── *)
@@ -5332,15 +5211,6 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
     else
       ok (TyPrim "unknown")
   end else
-  (* Builtin: Move.merge(MoveName, s1, s2) — applies a registered Form B
-   * (merge) move to two instances. Same loose typing as apply_move; the
-   * emitter checks the move exists and is a merge. *)
-  if name = "Move__merge" then begin
-    if List.length arg_tys <> 3 then
-      err loc "Move.merge expects 3 arguments: (move_name, source1, source2)"
-    else
-      ok (TyPrim "unknown")
-  end else
   (* If `name` is a local variable of type TyArrow (a higher-order function
    * passed as a parameter), treat the call as an application of the function
    * value. *)
@@ -5438,10 +5308,6 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
                   | Some pd -> ok (TyUser pd.pd_name)
                   | None -> ok (TyUser tn)))
         | None -> ok (TyPrim "unknown"))
-   | Some (TyViewHandle _) ->
-       (* v(x) applies a view passed as a parameter. A view is not callable in
-        * the classic way in current Yon; we leave it open as unknown. *)
-       ok (TyPrim "unknown")
    | _ ->
   (* SOUNDNESS: equiv(f, g, eta, eps) — full coherence check. The homotopies
    * must connect the right endpoints, verified with the actual terms f, g:
@@ -6051,7 +5917,7 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
        *
        * For non-lambdas, monomorphic (the Damas-Milner value restriction). *)
       (match e with
-       | ELam _ | EMoveLam _ | EReductionLam _ | EMorphLam _ | EFunctorLam _ ->
+       | ELam _ | EReductionLam _ ->
            (* Free meta-variables in the env: the union of the free
             * meta-variables of all current bindings (vars + scheme bodies). *)
            let env_metavars =
@@ -6455,7 +6321,6 @@ let rec level_of_type (t : ty) : int =
   | TyMoveHandle _ -> 0
   | TyReductionHandle _ -> 0
   | TyMorphHandle _ -> 0
-  | TyViewHandle _ -> 0
   | TyWire _ -> 0
   | TySubscription (_, inner) -> level_of_type inner
   | TyEl _ -> 0
@@ -6524,7 +6389,7 @@ let rec register_sum_types_in_ty (env : Tyenv.env) (t : ty) : Tyenv.env =
       register_sum_types_in_ty env carrier
   | TyPrim _ | TyPrimIn _ | TyUser _ | TyApp _ | TyVar _ | TyMetaVar _
   | TyUniverse _ | TyHeytInt _ | TyMoveHandle _ | TyReductionHandle _
-  | TyMorphHandle _ | TyViewHandle _ | TyWire _ | TyEl _ -> env
+  | TyMorphHandle _ | TyWire _ | TyEl _ -> env
 
 (* A coproduct arm whose head names a place declared in this same program IS
    that place (the arm is the subobject; its injection is subcontains, not a
@@ -6834,7 +6699,6 @@ let register_decl (env : Tyenv.env) (td : top_decl) : Tyenv.env =
        * is register_deltas below, after every declaration is in the env —
        * same order-independence move as resolve_arm_injections. *)
   | TopMove _ -> env
-  | TopView vd -> Tyenv.add_view env vd
   | TopReduction rd -> Tyenv.add_reduction env rd
   | TopOperation op ->
       let env =
@@ -7060,9 +6924,6 @@ let check_arrow_containment (td : top_decl) : unit tc_result =
         (Printf.sprintf "morph %s from %s to %s"
            mp.mp_name mp.mp_source mp.mp_target)
         [mp.mp_source; mp.mp_target]
-  | TopView vd ->
-      touch vd.vw_loc
-        (Printf.sprintf "view %s of %s" vd.vw_name vd.vw_of) [vd.vw_of]
   | TopMove mv ->
       let ends =
         mv.mv_from @ (match mv.mv_to with Some t -> [t] | None -> []) in
@@ -7168,7 +7029,6 @@ let arm_name_clashes (p : program) : type_error list =
                 Some (pd.pd_name, l, pd.pd_loc)
             | _ -> None) pd.pd_members
       | TopMorph mp -> sited mp.mp_name mp.mp_loc
-      | TopView vd -> sited vd.vw_name vd.vw_loc
       | TopMove mv -> sited mv.mv_name mv.mv_loc
       | TopFunctor ft -> sited ft.ft_name ft.ft_loc
       | TopGeomMorphism gm -> sited gm.gm_name gm.gm_loc
@@ -7432,7 +7292,6 @@ let rec check_decl (env : Tyenv.env) (ctx : Reduce.ctx) (td : top_decl) : unit t
   | TopPlace pd -> check_place_decl env ctx pd
   | TopFun fn -> check_fun_decl env ctx fn
   | TopMove md -> check_move_decl env ctx md
-  | TopView vd -> check_view_decl env ctx vd
   | TopReduction rd -> check_reduction_decl env ctx rd
   | TopOperation _ -> ok ()
   | TopImport _ -> ok ()   (* import resolved physically pre-parse; no-op here *)
@@ -7661,15 +7520,8 @@ let rec check_decl (env : Tyenv.env) (ctx : Reduce.ctx) (td : top_decl) : unit t
       in
       check_via_bindings mp.mp_on_morphism_map
   | TopFunctor ft ->
-      (* Check the laws of a top-level functor by reusing exactly the
-       * verification of EFunctorLam (syntactic: valid names; semantic: linear
-       * or identity use of the variable). We build the equivalent
-       * functor-lambda and infer it: if the laws do not hold, infer fails with
-       * the same message. *)
-      let lam = EFunctorLam (ft.ft_params, ft.ft_body, ft.ft_from_world,
-                             ft.ft_to_world, ft.ft_laws, ft.ft_loc) in
-      let* _ = infer env ctx lam in
-      ok ()
+      let* () = forbid_handle_in_body "functor" ft.ft_body ft.ft_loc in
+      check_functor_laws ft
   | TopNatTransform nt ->
       (* Validate each binding
        *   for each X by Y
@@ -7798,19 +7650,9 @@ and check_place_decl (env : Tyenv.env) (ctx : Reduce.ctx) (pd : place_decl) : un
    * descend to the quotient -- two W-elements the relation calls equal could
    * carry different values -- a static sheaf-coherence violation, rejected here
    * on the existing diagnostics channel (cr_errors / exit 3).
-   *
-   * EXEMPTION — synthetic view places. View lowering (desugar.expand_views)
-   * emits a record place whose name equals the view name and whose world is the
-   * source place's world (so a view over a quotient world produces a place over
-   * that quotient). Its fields are the SHOWN projections; the place-level gate
-   * sees them as opaque names and would reject a field like `bucket` even when
-   * it is defined as `classify(cohort)` — a pure function of the relation that
-   * DOES descend. Descent for these is the proper job of check_view_decl, which
-   * has the field DEFINITIONS. So if a view with this name exists, skip the
-   * place-level gate here and let the view check decide. *)
+   *)
   let* () =
-    if Tyenv.lookup_view env pd.pd_name <> None then ok ()
-    else match Tyenv.lookup_world env pd.pd_world with
+    match Tyenv.lookup_world env pd.pd_world with
     | Some wd ->
         (match wd.wd_quotient_of with
          | Some (base, rel_field) ->
@@ -8252,13 +8094,6 @@ and check_type_well_formed (env : Tyenv.env) (t : ty) (loc : location) : unit tc
        * places or worlds, so we accept any identifier syntactically; the
        * semantic check happens in the inlining pattern at the call site. *)
       ok ()
-  | TyViewHandle p ->
-      (* TyViewHandle is well-formed if the named place is declared. *)
-      (match p with
-       | None -> ok ()
-       | Some n ->
-           if Tyenv.lookup_place env n <> None then ok ()
-           else err loc (Printf.sprintf "unknown place '%s' in view handle" n))
   | TyWire _ ->
       (* Wire handle: opaque runtime handle, well-formed by construction. *)
       ok ()
@@ -8754,10 +8589,7 @@ and check_reduction_decl (env : Tyenv.env) (ctx : Reduce.ctx) (rd : reduction_de
   ok ()
 
 and check_move_decl (env : Tyenv.env) (ctx : Reduce.ctx) (md : move_decl) : unit tc_result =
-  (* Form A move: from P to Q with mappings on individual fields.
-   * Form B move: merge P, Q, R (no target).
-   *
-   * For Form A, we verify:
+  (* A move goes from P to Q with mappings on individual fields. We verify:
    *   1. Source and target places exist
    *   2. Each mapping refers to a real source field f_from with type T_from
    *   3. Each mapping's target field f_to exists in target place with type T_to
@@ -8791,7 +8623,7 @@ and check_move_decl (env : Tyenv.env) (ctx : Reduce.ctx) (md : move_decl) : unit
              (Printf.sprintf "move %s targets unknown place %s" md.mv_name t))
     | None -> ok ()
   in
-  (* For Form A, check field mappings. *)
+  (* Check the field mappings. *)
   (match md.mv_body, md.mv_from, md.mv_to with
    | MoveMapping mappings, [src_name], Some tgt_name ->
        (* Fetch the field types. *)
@@ -8925,7 +8757,7 @@ and quotient_rel_of_world (wd : world_decl) : string option =
 
 (* A fun of a place over a quotient world is an operation of that site: it is defined on the
    classes, so on each parameter that is a section of a place over a quotient world it factors
-   through the map to the class, as a view, a prop and the fields of a move do.
+   through the map to the class, as a prop and the fields of a move do.
 
    Where the fields of the place are all invariant, a section is its class (a record is its
    fields), and every pure fun of it factors. Elsewhere the body is read: a certified body is
@@ -8971,55 +8803,6 @@ and descent_errors (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl) : type_e
                           shown rel q.param_name wd.wd_name rel))
           | _ -> None) fn.fn_params
       |> List.sort_uniq compare
-
-and view_field_expr_to_core
-    (env : Tyenv.env) (fields : (string * ty) list)
-    (place_name : string) (expr : expr) : C.term option =
-  let expr' = Desugar.rewrite_view_fields fields expr in
-  match Desugar.desugar_expr_pure env expr' with
-  | Some body -> Some (C.Lam ("__view_s", C.TyPlace place_name, body))
-  | None -> None
-
-and check_view_decl (env : Tyenv.env) (ctx : Reduce.ctx) (vd : view_decl) : unit tc_result =
-  match Tyenv.lookup_place env vd.vw_of with
-  | None -> err vd.vw_loc
-      (Printf.sprintf "view %s of unknown place %s" vd.vw_name vd.vw_of)
-  | Some pd ->
-      match Tyenv.lookup_world env pd.pd_world with
-      | None -> ok ()
-      | Some wd ->
-          match quotient_rel_of_world wd with
-          | None -> ok ()
-          | Some rel ->
-              let fields =
-                Tyenv.place_fields pd
-                |> List.map (fun f -> (f.fd_name, f.fd_ty))
-              in
-              let canon =
-                Sheaf.quotient_canon ~rel ~domain:(C.TyPlace vd.vw_of)
-              in
-              let sheaf_ctx = { ctx with Reduce.deltas = Dispatcher.certified_deltas env } in
-              List.fold_left
-                (fun acc item ->
-                   let* () = acc in
-                   match item with
-                   | VShowSimple _ | VShowLabel _ -> ok ()
-                   | VShowAs (field, expr) ->
-                       (match view_field_expr_to_core env fields vd.vw_of expr with
-                        | Some field_term
-                          when Sheaf.field_factors_through sheaf_ctx
-                            ~canon ~field:field_term ->
-                            ok ()
-                        | Some _ ->
-                            err vd.vw_loc (Printf.sprintf
-                              "view %s show %s reads finer than %s; views over quotient world %s must factor through %s"
-                              vd.vw_name field rel wd.wd_name rel)
-                        | None ->
-                            err vd.vw_loc (Printf.sprintf
-                              "view %s show %s cannot be proven to factor through %s"
-                              vd.vw_name field rel)))
-                (ok ()) vd.vw_items
-
 
 (* ─── Program-level entry point ────────────────────────────────────── *)
 
@@ -9350,18 +9133,12 @@ let collect_calls_in_stmts (stmts : stmt list) : string list =
     | EEscape (e, _) -> walk_expr e
     | EIfThenElse (c, a, b, _) -> walk_expr c; walk_expr a; walk_expr b
     | ELam (_, body, _) -> walk_expr body
-    | EMoveLam (_, body, _, _, _)
-    | EReductionLam (_, body, _, _)
-    | EMorphLam (_, body, _, _, _) -> walk_expr body
-    | EFunctorLam (_, body, _, _, _, _) -> walk_expr body
-    | EViewLam (_, body, _, _) -> walk_expr body
+    | EReductionLam (_, body, _, _) -> walk_expr body
     | EComposeWith (h1, h2, _) -> walk_expr h1; walk_expr h2
     | EProduce (body, _) -> List.iter walk_stmt body
     | ESpawn (count, body, _) ->
         (match count with Some e -> walk_expr e | None -> ());
         List.iter walk_stmt body
-    | EQuote (_, a, _) -> walk_expr a
-    | EElMatch (tgt, ret, bod, _) -> walk_expr tgt; walk_expr ret; walk_expr bod
     | EApp (f, args, _) -> walk_expr f; List.iter walk_expr args
     | EHITElim (c, branches, x, _) ->
         walk_expr c;
@@ -9518,8 +9295,7 @@ let heap_alloc_errors (p : program) : type_error list =
       | EHITConstr (c, _ :: _, _) -> Some (Printf.sprintf "builds the coproduct value %s" c)
       | EPair _ -> Some "builds a pair"
       | ELit (LitString _, _) -> Some "writes a Text literal"
-      | ELam _ | EMoveLam _ | EReductionLam _ | EMorphLam _ | EFunctorLam _
-      | EViewLam _ | EComposeWith _ -> Some "creates a closure"
+      | ELam _ | EReductionLam _ | EComposeWith _ -> Some "creates a closure"
       | EProduce _ -> Some "makes a producer"
       | ESpawn _ -> Some "spawns processes"
       | _ -> None in

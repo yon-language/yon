@@ -1,0 +1,9 @@
+place Entry {
+  fun main: Number {
+    base := 3
+    m1 := fun(x: Number) => x + base
+    m2 := fun(x: Number) => x * 2
+    mm := compose m1 with m2
+    return mm(1)
+  }
+}

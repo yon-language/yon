@@ -11,18 +11,14 @@
 module S = Surface_ast
 module C = Ast
 
-(* Accumulator for the synthetic functions generated when an inline handle
-   lambda is lifted to top level. Filled by desugar_expr when it meets an
-   EMoveLam/EReductionLam/EMorphLam, drained by desugar_program into TopFun
-   declarations plus the matching TopMove/TopReduction/TopMorph. *)
+(* Accumulator for the synthetic functions generated when a lambda or an inline
+   reduction is lifted to top level. Filled by desugar_expr, drained by
+   desugar_program into TopFun declarations. *)
 let synth_counter : int ref = ref 0
 let fresh_synth_name (prefix : string) : string =
   incr synth_counter;
   Printf.sprintf "__%s_inline_%d" prefix !synth_counter
 
-(* The synthetic declarations to emit at the end of the program, one list per
-   handle kind: move, reduction, and morph each have a different surface decl. *)
-let synth_moves : S.move_decl list ref = ref []
 let produce_counter = ref 0
 let spawn_counter = ref 0
 (* Forward reference: desugar_expr (earlier rec group) reaches the
@@ -32,7 +28,6 @@ let produce_block_ref : (S.stmt list -> C.term) ref =
 let spawn_block_ref : (S.expr option -> S.stmt list -> C.term) ref =
   ref (fun _ _ -> failwith "[desugar] spawn_block_ref not initialized")
 let synth_reductions : S.reduction_decl list ref = ref []
-let synth_morphs : S.morph_decl list ref = ref []
 let synth_funs : S.fun_decl list ref = ref []
 
 (* For each lifted lambda (__arg_lam_inline_N), how many of its leading params are
@@ -222,21 +217,14 @@ let build_sum_registry (p : S.program) : unit =
           | _ -> ()) pd.S.pd_members
     | _ -> ()) p
 
-(* Local bindings name -> handle-lambda. Filled by the statement desugar when a
- * name is bound to an EFunctorLam/EMoveLam/EMorphLam/etc. Consulted by
- * analyze_handle in compose: `compose f with g` with f, g local resolves the
- * names to the lambdas and reuses the inline lowering. This is not a hack: it
- * is the binding resolution, exactly as for ordinary functions. *)
+(* Local bindings name -> inline reduction, filled by the statement desugar.
+ * Consulted by analyze_handle in compose: `compose r with f` with r local
+ * resolves the name to the reduction, as for ordinary functions. *)
 let handle_bindings : (string * S.expr) list ref = ref []
 
 (* Local bindings to a plain lambda, name -> its parameters: a composite that
    names one reads its source type here. *)
 let lambda_bindings : (string * (string * S.ty) list) list ref = ref []
-
-(* Mapping from topos name to its first place. Filled in process_top_decl for
- * S.TopTopos. Consulted by EMorphLam to choose the correct return type: for
- * `morph from T1 to T2`, the first place of T2 is the actual target. *)
-let topos_to_first_place : (string * string) list ref = ref []
 
 (* A global tracker of the current locals, used when lifting an S.ELam in
  * argument position (a bare lambda) to compute the capture. Updated by
@@ -269,17 +257,7 @@ let rec free_vars_in_expr (bound : string list) (e : S.expr) : string list =
   | S.ELam (params, body, _) ->
       let bound' = bound @ List.map fst params in
       free_vars_in_expr bound' body
-  | S.EMoveLam (params, body, _, _, _)
-  | S.EMorphLam (params, body, _, _, _) ->
-      let bound' = bound @ List.map fst params in
-      free_vars_in_expr bound' body
-  | S.EFunctorLam (params, body, _, _, _, _) ->
-      let bound' = bound @ List.map fst params in
-      free_vars_in_expr bound' body
   | S.EReductionLam (params, body, _, _) ->
-      let bound' = bound @ List.map fst params in
-      free_vars_in_expr bound' body
-  | S.EViewLam (params, body, _, _) ->
       let bound' = bound @ List.map fst params in
       free_vars_in_expr bound' body
   | S.EComposeWith (h1, h2, _) ->
@@ -303,7 +281,7 @@ let rec free_vars_in_expr (bound : string list) (e : S.expr) : string list =
       free_vars_in_expr bound a @ free_vars_in_expr bound b
   | S.EFst (sub, _) | S.ESnd (sub, _) -> free_vars_in_expr bound sub
   | S.EWireTo _ | S.EAll _ -> []
-  | S.EPathApp (p, _, _) | S.EQuote (_, p, _) -> free_vars_in_expr bound p
+  | S.EPathApp (p, _, _) -> free_vars_in_expr bound p
   | S.EPathAbs (i, body, _) -> free_vars_in_expr (i :: bound) body
   | S.EHITConstr (c, args, _) ->
       (if List.mem c bound then [] else [c])
@@ -316,7 +294,7 @@ let rec free_vars_in_expr (bound : string list) (e : S.expr) : string list =
             | S.PatWitness w -> [w]
             | S.PatFields fs -> List.map snd fs in
           free_vars_in_expr (binders @ bound) b) branches
-  | S.EJ (a, b, c, _) | S.EElMatch (a, b, c, _) ->
+  | S.EJ (a, b, c, _) ->
       free_vars_in_expr bound a @ free_vars_in_expr bound b @ free_vars_in_expr bound c
   | S.ESpawn (Some e, _, _) -> free_vars_in_expr bound e
   (* the statements of a block are not walked here: a block is a value of its
@@ -332,27 +310,30 @@ let uniq_strs (xs : string list) : string list =
 
 let reset_synth () =
   synth_counter := 0;
-  synth_moves := [];
   synth_reductions := [];
-  synth_morphs := [];
   synth_funs := [];
   synth_cap_count := [];
   compose_synth_bodies := [];
   user_fun_sigs := [];
   handle_bindings := [];
-  lambda_bindings := [];
-  topos_to_first_place := []
+  lambda_bindings := []
 
-(* Lift a lambda (a plain arg-lambda OR a categorical handle-lambda: move, morph,
-   reduction, functor, view) to a synth top-level fun and return the value that
+(* The ends of a composite as the checker read them, where both are known types. *)
+let composite_ends (loc : S.location) : (S.ty * S.ty) option =
+  let known t = match S.deref_lambda_unknown t with
+    | S.TyMetaVar _ | S.TyPrim "unknown" -> None
+    | t -> Some t in
+  match Hashtbl.find_opt S.composite_ends (S.span_of loc) with
+  | Some (a, c) ->
+      (match known a, known c with Some a, Some c -> Some (a, c) | _ -> None)
+  | None -> None
+
+(* Lift a lambda, or an inline reduction, to a synth top-level fun and return the value that
    stands for it. If the body captures outer locals, they become LEADING params
    and the value is the partial application `synth captured...`: the emit turns
    that into a content-addressed closure node (tag = the synth's dense index,
    payload = the captured env) and a call dispatches through __yon_closure_call.
-   If nothing is captured, the value is the bare synth name. Shared by the plain
-   lambda and all five handle-lambdas, so capture is one code path, not six, and
-   the categorical typing survives in the synth signature (fn_return = the target
-   place); the closure is only the invocation vehicle. *)
+   If nothing is captured, the value is the bare synth name. *)
 let lift_capturing_lambda (prefix : string)
     (params : (string * S.ty) list) (body : S.expr) (ret_ty : S.ty)
     (loc : S.location) : C.term =
@@ -750,9 +731,6 @@ let rec desugar_ty (t : S.ty) : C.ty =
   | S.TyMorphHandle (_s1, _s2) ->
       (* TyMorphHandle is lowered to an opaque string in the Core. *)
       C.TyPlace "morph_handle"
-  | S.TyViewHandle _p ->
-      (* TyViewHandle is lowered to an opaque string in the Core. *)
-      C.TyPlace "view_handle"
   | S.TyWire _ ->
       (* Wire handle: opaque runtime handle in the Core. *)
       C.TyPlace "wire_handle"
@@ -792,7 +770,6 @@ and ty_name (t : S.ty) : string =
   | S.TyMoveHandle _ -> "move_handle"
   | S.TyReductionHandle _ -> "reduction_handle"
   | S.TyMorphHandle _ -> "morph_handle"
-  | S.TyViewHandle _ -> "view_handle"
   | S.TyWire _ -> "wire_handle"
   | S.TySubscription _ -> "subscription_handle"
   | S.TyEl c -> (match c with S.TyTermExpr e -> "El_" ^ S.ty_term_to_name e)
@@ -1232,16 +1209,6 @@ and desugar_expr (e0 : S.expr) : C.term =
            C.Comp (line_ty, phi, sides, desugar_expr base)
        | None, _ -> failwith "[desugar] comp type-line is not a supported refl/ua path"
        | _, None -> failwith "[desugar] malformed comp partial system")
-  | S.ECall ("apply_move", [S.EVar (vname, _); arg], _)
-    when Move_engine.lookup_move vname = None
-         && (match List.assoc_opt vname !handle_bindings with
-             | Some (S.EMoveLam _) -> true | _ -> false) ->
-      (* apply_move on a LOCAL move-lambda binding.
-       * The binding already holds the lifted function (__move_inline_N), so
-       * the application is the direct call m(arg) — the same binding
-       * resolution analyze_handle uses for compose. Declared moves keep the
-       * registered apply_move dispatch below. *)
-      C.App (C.Var vname, desugar_expr arg)
   | S.ECall ("transport", [S.ERefl (type_code, _); value], _) ->
       (* Constant type-line transport is a real cubical term.  Its reduction
          goes through Builtins.try_cubical/Cubical.reduce_transport, where a
@@ -1529,12 +1496,6 @@ and desugar_expr (e0 : S.expr) : C.term =
       C.Fst (desugar_expr p)
   | S.ESnd (p, _) ->
       C.Snd (desugar_expr p)
-  | S.EQuote (_c, a, _) ->
-      (* quote(c, a) lowers to a. *)
-      desugar_expr a
-  | S.EElMatch (target, _ret, body, _) ->
-      (* el_match lowers to (body target); ret is dropped. *)
-      C.App (desugar_expr body, desugar_expr target)
   | S.EJ (c, d, p, _) ->
       (* Surface ind_path(C, d, p) desugars to kernel J.
        * The motive binder name is synthesized; the carrier type is
@@ -1583,102 +1544,43 @@ and desugar_expr (e0 : S.expr) : C.term =
        * how to propagate the captured variables (Stream.iterate/take/sum_take
        * with compile-time lambda fusion already do this via pattern
        * matching). *)
-      let synth_name = fresh_synth_name "arg_lam" in
-      let lam_param_names = List.map fst params in
-      let free_in_body = free_vars_in_expr lam_param_names body in
-      let locals = !current_locals_ref in
-      let captured =
-        uniq_strs (List.filter (fun v -> List.mem v locals) free_in_body)
-      in
-      let cap_params = List.map (fun c ->
-        { S.param_name = c; S.param_ty = S.TyPrim "unknown" }
-      ) captured in
-      let _loc_unused = _loc in
-      let synth_fd : S.fun_decl = {
-        S.fn_name = synth_name;
-        S.fn_type_params = [];
-        S.fn_params = cap_params @
-          List.map (fun (n, t) -> { S.param_name = n; S.param_ty = t }) params;
-        S.fn_return = Some (S.TyPrim "number");
-        S.fn_on_error = None; fn_visits = []; fn_internal = false; fn_given = false; fn_home = None;
-        S.fn_body = [S.SReturn (body, _loc)];
-        S.fn_loc = _loc;
-      } in
-      synth_funs := synth_fd :: !synth_funs;
-      synth_cap_count := (synth_name, List.length captured) :: !synth_cap_count;
-      if captured = [] then
-        C.Var synth_name
-      else
-        (* There are captured variables: apply the captured args at the call
-         * site. We return a C.App chain (synth_name captured), producing a
-         * partially applied closure. This works for single-argument
-         * higher-order functions (sum_take/iterate); multi-argument ones need
-         * a check. *)
-        List.fold_left (fun acc c -> C.App (acc, C.Var c))
-          (C.Var synth_name) captured(* 3 inline handle lambdas.
-   * Strategy: lift to a synthetic top-level fun with the naming convention
-   * `__move_inline_N`, `__reduction_inline_N`, `__morph_inline_N`. The prefix
-   * is recognized by the type checker to derive the right handle type. *)
-  | S.EMoveLam (params, body, from_p, to_p, loc) ->
-      let _ = from_p in
-      lift_capturing_lambda "move" params body (S.TyUser to_p) loc
+      lift_capturing_lambda "arg_lam" params body (S.TyPrim "number") _loc
+  (* The inline reduction lifts to a synthetic top-level fun, `__reduction_inline_N`. *)
   | S.EReductionLam (params, body, of_p, loc) ->
       let _ = of_p in
       lift_capturing_lambda "reduction" params body (S.TyPrim "number") loc
-  | S.EMorphLam (params, body, from_s, to_s, loc) ->
-      let _ = from_s in
-      (* For `morph from T1 to T2`, the ret type of the lifted fun is the first
-       * place of T2 (the actual target place), NOT the topos name; look it up in
-       * topos_to_first_place (filled during TopTopos), else fall back to to_s. *)
-      let ret_ty =
-        match List.assoc_opt to_s !topos_to_first_place with
-        | Some place_name -> S.TyUser place_name
-        | None -> S.TyUser to_s
-      in
-      lift_capturing_lambda "morph" params body ret_ty loc
-  | S.EFunctorLam (params, body, from_w, to_w, _laws, loc) ->
-      (* A functor-lambda is a map W -> V. We desugar it like an EMorphLam, by
-         synthesizing a lifted function. The functor laws (identity,
-         composition) were already verified by the type checker; what remains
-         here is only the computational translation. *)
-      let _ = from_w in
-      let ret_ty =
-        match List.assoc_opt to_w !topos_to_first_place with
-        | Some place_name -> S.TyUser place_name
-        | None -> S.TyUser to_w
-      in
-      lift_capturing_lambda "functor" params body ret_ty loc
-  | S.EViewLam (params, body, of_p, loc) ->
-      (* A view is a projection P -> number; of_p is the source place. *)
-      let _ = of_p in
-      lift_capturing_lambda "view" params body (S.TyPrim "number") loc
   | S.EComposeWith (h1, h2, loc)
     when (let local h = match h with
             | S.EVar (v, _) -> List.mem v !current_locals_ref
                                && not (List.mem_assoc v !handle_bindings)
+            | S.ELam (ps, body, _) ->
+                List.exists (fun v -> List.mem v !current_locals_ref)
+                  (free_vars_in_expr (List.map fst ps) body)
             | _ -> false in
           local h1 || local h2) ->
       (* A composite of local values is a closure over them: it is the lambda
          x => h2(h1(x)) in the current scope, which captures h1 and h2 as any
          lambda captures the locals it names. *)
-      let src = match h1 with
-        | S.EVar (v, _) ->
+      let src = match composite_ends loc, h1 with
+        | Some (a, _), _ -> a
+        | None, S.EVar (v, _) ->
             (match List.assoc_opt v !lambda_bindings with
              | Some ((_, t) :: _) -> t | _ -> S.TyPrim "number")
-        | S.ELam ((_, t) :: _, _, _) -> t
-        | _ -> S.TyPrim "number" in
+        | None, S.ELam ((_, t) :: _, _, _) -> t
+        | None, _ -> S.TyPrim "number" in
       let x = S.EVar ("__compose_x", loc) in
       (* a named value is applied as the parser writes a call, h(a) *)
       let apply h a = match h with
         | S.EVar (v, _) -> S.ECall (v, [a], loc)
         | _ -> S.EApp (h, [a], loc) in
-      desugar_expr (S.ELam ([("__compose_x", src)], apply h2 (apply h1 x), loc))
+      let tgt = match composite_ends loc with Some (_, c) -> c | None -> S.TyPrim "number" in
+      lift_capturing_lambda "arg_lam" [("__compose_x", src)] (apply h2 (apply h1 x)) tgt loc
   | S.EComposeWith (h1, h2, loc) ->
       (* Handle composition. `compose h1 with h2` becomes a synthetic function
          computing h2(h1(x)). The dispatch is handle-aware: if h1 or h2 is the
          name of a move, we emit (apply_move name x) with the move's source and
-         target as the parameter and return types; otherwise (a fun/view/
-         reduction lambda) it is a direct call with number as the typical
+         target as the parameter and return types; otherwise (a fun or
+         an inline reduction) it is a direct call with number as the typical
          parameter and return type. The result is a synthetic function
          __compose_inline_N that chains the two. *)
       let name = fresh_synth_name "compose" in
@@ -1704,46 +1606,6 @@ and desugar_expr (e0 : S.expr) : C.term =
             let builder = fun arg ->
               C.App (C.App (C.Var "apply_move", C.Var vname), arg) in
             (src_ty, tgt_ty, builder)
-        | S.EMoveLam (params, _body, from_p, to_p, _) ->
-            (* Inline move lambda: input = from_p, output = to_p. The normal
-               lifting produces __move_inline_N with signature (P) -> Q; the
-               lambda's first parameter is the move's source. *)
-            let _ = params in
-            let h_term = desugar_expr h in
-            (S.TyUser from_p, S.TyUser to_p,
-             fun arg -> C.App (h_term, arg))
-        | S.EMorphLam (_params, _body, from_s, to_s, _) ->
-            (* Inline morph lambda: input and output are sections. The
-               pre-lift produces __morph_inline_N with the right signature from
-               the EMorphLam desugar, which handles the parameters itself. We
-               let the lambda's first parameter declare the source place; for
-               the target we fall back to number when we cannot derive the
-               place. In practice the call h_term(arg) propagates the type
-               correctly for the single call. *)
-            let _ = (from_s, to_s) in
-            let h_term = desugar_expr h in
-            let src_ty =
-              match _params with
-              | (_, t) :: _ -> t
-              | [] -> S.TyPrim "number"
-            in
-            (* Target type defaults to number; the backend reads the real one
-               from the MLIR of __morph_inline_N via fn_ret_mlir. *)
-            (src_ty, S.TyPrim "number",
-             fun arg -> C.App (h_term, arg))
-        | S.EFunctorLam (params, _body, from_w, to_w, _laws, _) ->
-            (* Inline functor-lambda inside a composition. Input is the first
-               parameter (the domain), output is to_w. The functor-lambda
-               already desugars to a lifted function; here we apply it like any
-               other handle. *)
-            let _ = (from_w, to_w) in
-            let h_term = desugar_expr h in
-            let src_ty = match params with (_, t) :: _ -> t | [] -> S.TyPrim "number" in
-            (src_ty, S.TyUser to_w, fun arg -> C.App (h_term, arg))
-        | S.EViewLam (_params, _body, of_p, _) ->
-            let h_term = desugar_expr h in
-            (S.TyUser of_p, S.TyPrim "number",
-             fun arg -> C.App (h_term, arg))
         | S.EReductionLam (_params, _body, of_p, _) ->
             (* Reduction inline: input = of_p, output = number (eliminator). *)
             let h_term = desugar_expr h in
@@ -1762,10 +1624,7 @@ and desugar_expr (e0 : S.expr) : C.term =
         | S.EVar (vname, _)
           when Move_engine.lookup_move vname = None
                && List.mem_assoc vname !handle_bindings ->
-            (* A local binding to a handle-lambda (`f := functor ...`).
-             * We resolve the name to the lambda and recurse: `compose f with g`
-             * becomes the composition of the lambdas, reusing the inline
-             * lowering. A binding resolution, not a hack. *)
+            (* A local binding to an inline reduction: the name is resolved to it. *)
             analyze_handle (List.assoc vname !handle_bindings)
         | _ ->
             (* fun lambda inline / EVar di fun named / other:
@@ -1776,6 +1635,7 @@ and desugar_expr (e0 : S.expr) : C.term =
       in
       let (h1_src, _h1_tgt, h1_apply) = analyze_handle h1 in
       let (_h2_src, h2_tgt, h2_apply) = analyze_handle h2 in
+      let (h1_src, h2_tgt) = Option.value (composite_ends loc) ~default:(h1_src, h2_tgt) in
       let x_param_name = "__compose_x" in
       let inner = h1_apply (C.Var x_param_name) in
       let outer = h2_apply inner in
@@ -2033,17 +1893,17 @@ and subst_var_in_stmt (old_n : string) (new_n : string) (s : S.stmt) : S.stmt =
  * the synthetic fun `new_n` with the captured args prepended.
  *
  * - `old_n(args)` -> `new_n(cap1, cap2, ..., args)`
- * - `old_n` (bare, as the argument of a higher-order function): a wrapper
- *   closure is not built, since it would need currying for use as a
- *   function pointer. Only the direct call is handled. *)
+ * - `old_n` (bare, as a value): the lambda itself, [lam], which is lifted where
+ *   it stands into a closure over the same locals. *)
 let rec inject_captured_args (old_n : string) (new_n : string)
-    (captured : string list) (loc_default : S.location) (e : S.expr) : S.expr =
-  let go = inject_captured_args old_n new_n captured loc_default in
+    (captured : string list) (lam : S.expr) (loc_default : S.location) (e : S.expr) : S.expr =
+  let go = inject_captured_args old_n new_n captured lam loc_default in
   match e with
   | S.ECall (n, args, loc) when n = old_n ->
       let cap_exprs = List.map (fun c -> S.EVar (c, loc)) captured in
       S.ECall (new_n, cap_exprs @ List.map go args, loc)
   | S.ECall (n, args, loc) -> S.ECall (n, List.map go args, loc)
+  | S.EVar (n, _) when n = old_n -> lam
   | S.EVar _ | S.ELit _ -> e
   | S.EField (sub, f, loc) -> S.EField (go sub, f, loc)
   | S.ENew (n, fas, loc) ->
@@ -2063,13 +1923,13 @@ let rec inject_captured_args (old_n : string) (new_n : string)
   | _ -> e
 
 and inject_captured_args_in_stmt (old_n : string) (new_n : string)
-    (captured : string list) (s : S.stmt) : S.stmt =
+    (captured : string list) (lam : S.expr) (s : S.stmt) : S.stmt =
   let loc = match s with
     | S.SLet (_, _, l) | S.SAssignHolds (_, _, l) | S.SAssignBecomes (_, _, l)
     | S.SReturn (_, l) | S.SCall (_, _, l) -> l
     | _ -> S.dummy_loc
   in
-  let goe = inject_captured_args old_n new_n captured loc in
+  let goe = inject_captured_args old_n new_n captured lam loc in
   match s with
   | S.SLet (n, e, l) -> S.SLet (n, goe e, l)
   | S.SAssignHolds (lv, e, l) -> S.SAssignHolds (lv, goe e, l)
@@ -2203,7 +2063,8 @@ and desugar_stmts_with_locals (locals : string list) (stmts : S.stmt list) : C.t
         if captured = [] then
           List.map (subst_var_in_stmt name synth_name) rest
         else
-          List.map (inject_captured_args_in_stmt name synth_name captured) rest
+          let lam = S.ELam (params, body, lam_loc) in
+          List.map (inject_captured_args_in_stmt name synth_name captured lam) rest
       in
       desugar_stmts_with_locals (name :: locals) rest_rewritten
   | S.SLet (name, e, _) :: rest when is_cubical_surface_value e ->
@@ -2215,11 +2076,10 @@ and desugar_stmts_with_locals (locals : string list) (stmts : S.stmt list) : C.t
       let rest' = List.map (subst_evar_in_stmt name e) rest in
       desugar_stmts_with_locals locals rest'
   | S.SLet (name, e, _) :: rest ->
-      (* If the value is a handle-lambda, record the binding name -> lambda so
+      (* If the value is an inline reduction, record the binding name -> lambda so
          that `compose name with ...` can resolve it. *)
       (match e with
-       | S.EFunctorLam _ | S.EMoveLam _ | S.EMorphLam _
-       | S.EReductionLam _ | S.EViewLam _ ->
+       | S.EReductionLam _ ->
            handle_bindings := (name, e) :: !handle_bindings
        | S.ELam (params, _, _) ->
            lambda_bindings := (name, params) :: !lambda_bindings
@@ -3094,30 +2954,15 @@ let rec v1_cell_expr cells (e : S.expr) : S.expr =
   | S.ELam (ps, b, loc) ->
       let inner = List.fold_left (fun a (n, _) -> V1SS.remove n a) cells ps in
       S.ELam (ps, v1_cell_expr inner b, loc)
-  | S.EMoveLam (ps, b, p1, p2, loc) ->
-      let inner = List.fold_left (fun a (n, _) -> V1SS.remove n a) cells ps in
-      S.EMoveLam (ps, v1_cell_expr inner b, p1, p2, loc)
   | S.EReductionLam (ps, b, pl, loc) ->
       let inner = List.fold_left (fun a (n, _) -> V1SS.remove n a) cells ps in
       S.EReductionLam (ps, v1_cell_expr inner b, pl, loc)
-  | S.EMorphLam (ps, b, s1, s2, loc) ->
-      let inner = List.fold_left (fun a (n, _) -> V1SS.remove n a) cells ps in
-      S.EMorphLam (ps, v1_cell_expr inner b, s1, s2, loc)
-  | S.EFunctorLam (ps, b, w1, w2, laws, loc) ->
-      let inner = List.fold_left (fun a (n, _) -> V1SS.remove n a) cells ps in
-      S.EFunctorLam (ps, v1_cell_expr inner b, w1, w2, laws, loc)
-  | S.EViewLam (ps, b, pl, loc) ->
-      let inner = List.fold_left (fun a (n, _) -> V1SS.remove n a) cells ps in
-      S.EViewLam (ps, v1_cell_expr inner b, pl, loc)
   | S.EProduce (b, loc) -> S.EProduce (v1_cell_block cells b, loc)
   | S.ESpawn (count, b, loc) ->
       S.ESpawn ((match count with Some e -> Some (r e) | None -> None),
                 v1_cell_block cells b, loc)
   | S.EWireTo _ -> e
   | S.EComposeWith (a, b, loc) -> S.EComposeWith (r a, r b, loc)
-  | S.EQuote (c, a, loc) -> S.EQuote (c, r a, loc)
-  | S.EElMatch (tgt, ret, bod, loc) -> S.EElMatch (r tgt, r ret, r bod, loc)
-
 (* The body of a producer is a body of its own: its loops are lowered here, and the
    cells it writes are its own (the type checker refuses a store into any other).
    They are [born]: a name becomes a cell at its declaration and stops being one at
@@ -3230,18 +3075,18 @@ let desugar_fun_decl (fn : S.fun_decl) : string * C.term =
  * definitional equality) cannot perturb lambda-lifting counters or the
  * synthesized-function accumulators. *)
 let with_saved_state (f : unit -> 'a) : 'a =
-  let s_counter = !synth_counter and s_moves = !synth_moves
-  and s_reductions = !synth_reductions and s_morphs = !synth_morphs
+  let s_counter = !synth_counter
+  and s_reductions = !synth_reductions
   and s_funs = !synth_funs and s_compose = !compose_synth_bodies
   and s_fun_sigs = !user_fun_sigs and s_handles = !handle_bindings
-  and s_topos = !topos_to_first_place and s_locals = !current_locals_ref
+  and s_locals = !current_locals_ref
   and s_produce = !produce_counter and s_spawn = !spawn_counter in
   let restore () =
-    synth_counter := s_counter; synth_moves := s_moves;
-    synth_reductions := s_reductions; synth_morphs := s_morphs;
+    synth_counter := s_counter;
+    synth_reductions := s_reductions;
     synth_funs := s_funs; compose_synth_bodies := s_compose;
     user_fun_sigs := s_fun_sigs; handle_bindings := s_handles;
-    topos_to_first_place := s_topos; current_locals_ref := s_locals;
+    current_locals_ref := s_locals;
     produce_counter := s_produce; spawn_counter := s_spawn
   in
   Fun.protect ~finally:restore f
@@ -3454,7 +3299,6 @@ let rec process_top_decl (res : desugar_result) (td : S.top_decl) : desugar_resu
       (* Register the move declaration so __apply_move can find it. *)
       Move_engine.register_move md;
       res
-  | S.TopView _ -> res
   | S.TopReduction rd ->
       let core_rd = desugar_reduction_decl rd in
       (* Also save the surface_ast reduction in res.reductions_surface so the
@@ -3510,12 +3354,6 @@ let rec process_top_decl (res : desugar_result) (td : S.top_decl) : desugar_resu
   | S.TopTopos td ->
       (* topos T raggruppa objects +
        * morphisms + props. *)
-      (* registry topos -> first place for EMorphLam ret type resolution. *)
-      (match td.S.tp_objects with
-       | pd :: _ ->
-           topos_to_first_place :=
-             (td.S.tp_name, pd.S.pd_name) :: !topos_to_first_place
-       | [] -> ());
       (* A topos `T in W` gives its objects world W when they don't name one.
          Under toml-only the inner places carry no `in W`, so without this they
          would stay __INFER (no world) and fail the checks. *)
@@ -3748,82 +3586,6 @@ let rewrite_top_decl (m : (string * string) list) (td : S.top_decl) : S.top_decl
               * a stmt body are rewritten to their real position after expansion
               * (where applicable). *)
 
-let rec rewrite_view_fields fields e =
-  let r = rewrite_view_fields fields in
-  match e with
-  | S.EVar (n, loc) when List.mem_assoc n fields ->
-      S.EField (S.EVar ("__view_s", loc), n, loc)
-  | S.EBinop (op, a, b, loc) -> S.EBinop (op, r a, r b, loc)
-  | S.EParen (e1, loc) -> S.EParen (r e1, loc)
-  | S.ECall (n, args, loc) -> S.ECall (n, List.map r args, loc)
-  | S.EField (e1, f, loc) -> S.EField (r e1, f, loc)
-  | other -> other
-
-(* View declaration lowering: each
-   `view V of P { show ... }` expands into a synthetic record place V
-   (one field per show clause) plus a constructor function V(s: P): V
-   building the record, so `V(x)` and `r.field` just work through the
-   existing machinery. `show f as "label"` keeps the field; the label
-   is presentation metadata. The inline view lambda path is untouched. *)
-let expand_views (p : S.program) : S.program =
-let place_info = List.filter_map (function
-    | S.TopPlace pd ->
-        let fields = List.filter_map (function
-          | S.FoField fd -> Some (fd.S.fd_name, fd.S.fd_ty)
-          | _ -> None) pd.S.pd_members in
-        Some (pd.S.pd_name, (pd.S.pd_world, fields))
-    | _ -> None) p in
-  let already_expanded view_name =
-    List.exists (function
-      | S.TopPlace pd -> pd.S.pd_name = view_name
-      | _ -> false) p
-    && List.exists (function
-      | S.TopFun fd -> fd.S.fn_name = view_name
-      | _ -> false) p
-  in
-  List.concat_map (function
-    | S.TopView vd ->
-        if already_expanded vd.S.vw_name then [S.TopView vd]
-        else (match List.assoc_opt vd.S.vw_of place_info with
-         | None -> [S.TopView vd]   (* unknown target: tycheck reports *)
-         | Some (world, fields) ->
-             let loc = vd.S.vw_loc in
-             let num = S.TyPrim "number" in
-             let shown = List.map (function
-               | S.VShowSimple f | S.VShowLabel (f, _) ->
-                   let ty = match List.assoc_opt f fields with
-                     | Some t -> t | None -> num in
-                   (f, ty,
-                    S.EField (S.EVar ("__view_s", loc), f, loc))
-               | S.VShowAs (f, e) -> (f, num, rewrite_view_fields fields e)
-             ) vd.S.vw_items in
-             let synth_place : S.place_decl = {
-               S.pd_name = vd.S.vw_name;
-               pd_type_params = []; pd_term_params = []; pd_fusion = None; pd_width = None;
-               pd_arms = [];
-               pd_world = world;
-               pd_members = List.map (fun (f, ty, _) ->
-                 S.FoField { S.fd_name = f; fd_ty = ty; fd_loc = loc }) shown;
-               pd_laws = [];
-               pd_subcontains = None;
-               pd_on_error = None;
-               pd_loc = loc } in
-             let assigns = List.map (fun (f, _, e) ->
-               { S.fa_name = f; fa_value = e; fa_loc = loc }) shown in
-             let synth_fun : S.fun_decl = {
-               S.fn_name = vd.S.vw_name;
-               fn_type_params = [];
-               fn_params = [ { S.param_name = "__view_s";
-                               param_ty = S.TyUser vd.S.vw_of } ];
-               fn_return = Some (S.TyUser vd.S.vw_name);
-               fn_on_error = None; fn_visits = []; fn_home = None;
-               fn_internal = false; fn_given = false;
-               fn_body = [ S.SReturn
-                 (S.ENew (vd.S.vw_name, assigns, loc), loc) ];
-               fn_loc = loc } in
-             [S.TopView vd; S.TopPlace synth_place; S.TopFun synth_fun])
-    | d -> [d]) p
-
 let () = produce_block_ref := desugar_produce_block
 let () = spawn_block_ref := desugar_spawn_block
 
@@ -3998,7 +3760,7 @@ let desugar_program ?(env : Tyenv.env option = None)
   build_sum_registry p;  (* ctor -> (tag, arg types) for the MerkleTree lowering *)
   (* Pre-rewriting that propagates a place's Space to the `P ⟨ ... ⟩`
    * sections inside functions. *)
-  reset_synth ();  (* reset the accumulator of handle lambdas *)
+  reset_synth ();  (* reset the accumulators of the lifted lambdas *)
   (* The place->space membership for the at_space routing. In project mode the
      driver passes it from the filesystem census (a place lives in the Space of
      its directory, ul_space): the single source of truth, read directly, never
@@ -4017,9 +3779,8 @@ let desugar_program ?(env : Tyenv.env option = None)
      (pullback); the census is no longer a routing table here. *)
   ignore place_to_space;
   let p = List.map (rewrite_top_decl []) p in
-  let p = expand_views p in
   (* The first fold collects synth_funs into the global refs (filled by
-   * desugar_expr for each EMoveLam/EReductionLam/EMorphLam). We then add them
+   * desugar_expr for each lambda and inline reduction). We then add them
    * to the program as TopFun declarations and re-process. *)
   let res = List.fold_left process_top_decl empty_result p in
   (* process_top_decl over the synth_funs may generate more of them (a lambda
@@ -4421,14 +4182,12 @@ let desugar_program ?(env : Tyenv.env option = None)
      | S.ELit _ | S.EVar _ | S.EWireTo _ -> false
      | S.EField (e,_,_) | S.EParen (e,_) | S.ENot (e,_) | S.EEscape (e,_) | S.ERefl (e,_)
      | S.EFst (e,_) | S.ESnd (e,_) | S.EPathAbs (_,e,_) | S.EPathApp (e,_,_)
-     | S.EIn (e,_,_) | S.EQuote (_,e,_) | S.ELam (_,e,_)
-     | S.EMoveLam (_,e,_,_,_) | S.EReductionLam (_,e,_,_)
-     | S.EMorphLam (_,e,_,_,_) | S.EFunctorLam (_,e,_,_,_,_)
-     | S.EViewLam (_,e,_,_) -> go e
+     | S.EIn (e,_,_) | S.ELam (_,e,_)
+     | S.EReductionLam (_,e,_,_) -> go e
      | S.ECall (_,args,_) | S.EHITConstr (_,args,_) -> List.exists go args
      | S.EApp (h,args,_) -> go h || List.exists go args
      | S.EBinop (_,a,b,_) | S.EPair (a,b,_) | S.EComposeWith (a,b,_) -> go a || go b
-     | S.EJ (a,b,c,_) | S.EElMatch (a,b,c,_) | S.EIfThenElse (a,b,c,_) ->
+     | S.EJ (a,b,c,_) | S.EIfThenElse (a,b,c,_) ->
          go a || go b || go c
      | S.EHITElim (scrut, branches, last, _) ->
          go scrut || List.exists (fun (_,_,be) -> go be) branches || go last
@@ -4807,43 +4566,37 @@ let desugar_program ?(env : Tyenv.env option = None)
           (free_names acc scrut) branches
     | C.HITConstr (_, args) -> List.fold_left free_names acc args
   in
-  (* Transitive closure: starting from main's free names, pull in the free names
-   * of each reached function, until fixpoint. *)
-  let fn_table = res.functions in
-  let reachable_from (start : C.term) : string list =
-    let rec fix (seen : string list) (frontier : string list) : string list =
-      match frontier with
-      | [] -> seen
-      | name :: rest ->
-          if List.mem name seen then fix seen rest
-          else
-            let seen' = name :: seen in
-            let more =
-              match List.assoc_opt name fn_table with
-              | Some body -> free_names [] body
-              | None -> []
-            in
-            fix seen' (more @ rest)
-    in
-    fix [] (free_names [] start)
+  (* The funs a term reaches, each after the funs its body names: a fun is bound
+   * outside those that call it, whatever the order the program writes them in. *)
+  let fn_table = Hashtbl.create 64 in
+  List.iter (fun (n, t) -> if not (Hashtbl.mem fn_table n) then Hashtbl.add fn_table n t)
+    res.functions;
+  let reachable_from (start : C.term) : (string * C.term) list =
+    let seen = Hashtbl.create 64 and callees_first = ref [] in
+    let rec visit name =
+      if name <> "main" && not (Hashtbl.mem seen name) then begin
+        Hashtbl.add seen name ();
+        match Hashtbl.find_opt fn_table name with
+        | None -> ()
+        | Some body ->
+            List.iter visit (free_names [] body);
+            callees_first := (name, body) :: !callees_first
+      end in
+    List.iter visit (free_names [] start);
+    !callees_first
   in
   let res =
   match res.main with
   | None -> res
   | Some main_body ->
-      let reach = reachable_from main_body in
+      (* Wrap into main's scope only the funs main reaches. This keeps the
+       * interpreter working (reached functions are in scope) while preventing
+       * dead functions from being inlined into @main in the compiled output. *)
       let wrapped =
         List.fold_left
-          (fun body (name, fn_term) ->
-             (* Wrap a function into main's scope only if main reaches it. This
-              * keeps the interpreter working (reached functions are in scope)
-              * while preventing dead functions from being inlined into @main in
-              * the compiled output. *)
-             if name = "main" then body
-             else if not (List.mem name reach) then body
-             else C.App (C.Lam (name, C.TyPlace "fun", body), fn_term))
+          (fun body (name, fn_term) -> C.App (C.Lam (name, C.TyPlace "fun", body), fn_term))
           main_body
-          res.functions
+          (reachable_from main_body)
       in
       { res with main = Some wrapped }
   in

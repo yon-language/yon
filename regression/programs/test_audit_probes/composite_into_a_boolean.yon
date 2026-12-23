@@ -1,0 +1,8 @@
+place Entry {
+  fun main: Number {
+    big := fun(x: Number) => x > 3
+    inc := fun(x) => x + 1
+    test := compose inc with big
+    return if test(3) then 9 else 8
+  }
+}

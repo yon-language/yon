@@ -1,14 +1,13 @@
-// A capturing handle-lambda (Stage C). The view `view(s: P) => base of P`
-// remembers the enclosing local `base`. The old closed-morphism discipline
-// forbade this; now a handle-lambda that captures is a content-addressed closure
-// (its dense tag + the captured env on the node), applied through the closure
-// dispatcher which coerces the section-typed argument across the f64 boundary.
+// A lambda that captures. `fun(s: P) => base` remembers the enclosing local
+// `base`: it is a content-addressed closure (its dense tag + the captured env on
+// the node), applied through the closure dispatcher, which coerces the
+// section-typed argument across the f64 boundary.
 place Entry {
   fun main: Number {
     base := 40
     sp := P ⟨ v 0 ⟩
-    vw := view(s: P) => base of P
-    forty := vw(sp)
+    read := fun(s: P) => base
+    forty := read(sp)
     return forty + 4
   }
 }

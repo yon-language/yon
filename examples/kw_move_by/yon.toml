@@ -1,0 +1,9 @@
+[package]
+name = "kw_move_by"
+
+[world.W]
+objects = ["X"]
+spaces  = ["w"]
+
+[runtime]
+backend = "memory"

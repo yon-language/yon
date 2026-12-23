@@ -86,9 +86,6 @@ type emitter = {
    * referenced when emitting __morph_in_<S>__<M>, before we emit an addressof
    * for a space that does not exist. *)
   mutable declared_spaces : Surface_ast.space_decl list;
-  (* name -> place for each declared view, so a let-binding whose value is a
-   * view name can be recognized as a __view_ref alias. *)
-  mutable views_list : (string * string) list;
   (* The runtime symbols the module refers to, each with the declaration it
      needs, newest first. Filled by refer_symbol where a reference is
      written; the declarations are written from it, so the module declares
@@ -107,7 +104,6 @@ let make_emitter () : emitter = {
   morphs_index = [];
   toposes_index = [];
   declared_spaces = [];
-  views_list = [];
   referenced = [];
 }
 
@@ -118,12 +114,6 @@ let refer_symbol (e : emitter) (sym : string) (decl : string) : unit =
     e.referenced <- (sym, decl) :: e.referenced
 
 let emit_indent e = Buffer.add_string e.buf (String.make (e.indent * 2) ' ')
-
-(* Global mutable channel carrying the program's declared views from the driver
- * (yoner_emit_mlir.ml) into emit_program. The driver sets it before the call;
- * emit_program reads it to recognize view-name let-bindings as __view_ref. *)
-let global_views_list : (string * string) list ref = ref []
-let set_views_list (vs : (string * string) list) = global_views_list := vs
 
 (* Global mutable channel carrying the STATIC inter-Space communication graph
  * (Space_graph, wire + import arcs) from the driver into emit_program. The
@@ -1385,21 +1375,6 @@ let rec infer_mlir_ty (e : emitter)
 and infer_app (e : emitter) (env : (string * string) Env.t)
     (funcs : (string * func_sig) list) (app : C.term) : string =
       (match uncurry_app app with
-       | Some ("Move__merge", [C.Var move_name; _; _]) ->
-           (* Move.merge returns the FIRST source place of the merge move,
-              the same choice as the emission and the kernel reducer. *)
-           (match Move_engine.lookup_move move_name with
-            | Some md ->
-                (match md.mv_from with
-                 | [a; _] -> Printf.sprintf "!topos.section<\"%s\">" a
-                 | _ ->
-                     failwith (Printf.sprintf
-                                 "[emit_mlir infer] merge move '%s' needs two sources."
-                                 move_name))
-            | None ->
-                failwith (Printf.sprintf
-                            "[emit_mlir infer] merge move '%s' not declared."
-                            move_name))
        | Some (fname, [C.Var move_name; _])
          when fname = "apply_move"
            || (String.length fname > 16
@@ -1435,7 +1410,7 @@ and infer_app (e : emitter) (env : (string * string) Env.t)
                 "f64"
             | Some (_, ty) when is_section_ty_str ty ->
                 (* a section-typed local in call position is a captured
-                   handle-lambda (move/morph/functor): its binding type IS its
+                   lambda: its binding type IS its
                    target place, and applying it yields that same place. The
                    dispatch produces an f64 handle at runtime, coerced back to
                    the section at the call site, so the inferred type is the
@@ -1465,16 +1440,9 @@ and infer_app (e : emitter) (env : (string * string) Env.t)
                      failwith (Printf.sprintf
                        "[emit_mlir morph infer] morph ref '%s' cannot be resolved."
                        real_fname))
-            (* Idem per __move_ref / __view_ref / __reduction_ref. *)
+            (* Idem per __move_ref / __reduction_ref. *)
             | Some (alias, _) when String.length alias > 11
                                    && String.sub alias 0 11 = "__move_ref:" ->
-                let real_fname = String.sub alias 11
-                  (String.length alias - 11) in
-                (match List.assoc_opt real_fname funcs with
-                 | Some fs -> closed_ret fs
-                 | None -> "f64")
-            | Some (alias, _) when String.length alias > 11
-                                   && String.sub alias 0 11 = "__view_ref:" ->
                 let real_fname = String.sub alias 11
                   (String.length alias - 11) in
                 (match List.assoc_opt real_fname funcs with
@@ -1683,13 +1651,11 @@ let closure_target_list (funcs : (string * func_sig) list)
     : (string * func_sig) list =
   let has_pfx p name =
     String.length name >= String.length p && String.sub name 0 (String.length p) = p in
-  (* a lifted lambda: the plain arg-lambda OR one of the five handle-lambdas,
-     all of which are content-addressed closures when they capture. *)
+  (* a lifted lambda or inline reduction: a content-addressed closure when it
+     captures. *)
   let is_lifted_lambda name =
-    has_pfx "__arg_lam_inline" name || has_pfx "__move_inline" name
-    || has_pfx "__morph_inline" name || has_pfx "__reduction_inline" name
-    || has_pfx "__functor_inline" name || has_pfx "__view_inline" name in
-  (* A handle-lambda operates on sections (place-typed source/target), which are
+    has_pfx "__arg_lam_inline" name || has_pfx "__reduction_inline" name in
+  (* A lambda may operate on sections (place-typed source/target), which are
      f64 handles at runtime; the closure carries them and the dispatcher coerces.
      A plain named user function must stay all-f64: admitting every
      section-returning function (an inductive fun, a place fun) would bloat
@@ -1737,10 +1703,10 @@ let emit_closure_node (e : emitter) (funcs : (string * func_sig) list)
     | None -> failwith (Printf.sprintf
         "[emit_mlir closure] '%s' is not a legal closure target." target) in
   (* The closure value is always an f64 handle at runtime, but a
-     handle-lambda whose target returns a place (a move/morph/functor) carries
+     lambda whose target returns a place carries
      that section as its logical type, matching infer_mlir_ty: it lets a later
-     `m(sp).v` project a real place. A plain closure (a `fun` or a
-     number-returning view) stays f64. *)
+     `m(sp).v` project a real place. A plain closure (a `fun` to a
+     number) stays f64. *)
   let logical_ty =
     match List.assoc_opt target funcs with
     | Some fs when is_section_ty_str fs.fn_ret_mlir
@@ -4294,12 +4260,6 @@ let rec emit_term (e : emitter)
                 let env' = Env.add x (Printf.sprintf "__morph_ref:%s" fname,
                                        "morph_handle") env in
                 emit_term e env' funcs rest
-            (* let-binding of a view name: alias it as a view handle *)
-            | C.Var fname when List.exists
-                (fun (vname, _) -> vname = fname) e.views_list ->
-                let env' = Env.add x (Printf.sprintf "__view_ref:%s" fname,
-                                       "view_handle") env in
-                emit_term e env' funcs rest
             | _ ->
                 let (vv, tv) = emit_term e env funcs value in
                 (* the binder ANNOTATION wins when it declares a SECTION and
@@ -4533,8 +4493,7 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
                 | C.TyArrow _   (* also nested TyArrow *)
                 | C.TyPlace "move_handle"
                 | C.TyPlace "reduction_handle"
-                | C.TyPlace "morph_handle"
-                | C.TyPlace "view_handle" -> true
+                | C.TyPlace "morph_handle" -> true
                 | _ -> false
               ) (List.assoc fname funcs).fn_params
            && List.length args = List.length (List.assoc fname funcs).fn_params
@@ -4549,8 +4508,7 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
                       | _ -> false)
                  | C.TyPlace "move_handle"
                  | C.TyPlace "reduction_handle"
-                 | C.TyPlace "morph_handle"
-                 | C.TyPlace "view_handle" ->
+                 | C.TyPlace "morph_handle" ->
                      true
                  | _ -> true
                ) fs.fn_params args)
@@ -4757,7 +4715,7 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
              | Some t -> t
              | None ->
                  failwith (Printf.sprintf
-                             "[emit_mlir A6] move '%s' has no target (Form B)."
+                             "[emit_mlir A6] move '%s' has no target."
                              move_name)
            in
            let source_place =
@@ -4770,16 +4728,12 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
            in
            let target_ty = Printf.sprintf "!topos.section<\"%s\">" target_place in
            let (v_inst, _) = emit_term e env funcs instance_term in
-           (* Extract the mappings (Form A). For each mapping target_field
-            * <- source_field by fn, compute the conversion value and store. *)
+           (* For each mapping target_field <- source_field by fn, compute the
+            * conversion value and store. *)
            let mappings =
              let open Surface_ast in
              match mv_decl.mv_body with
              | MoveMapping ms -> ms
-             | MoveMerge _ ->
-                 failwith (Printf.sprintf
-                             "[emit_mlir] move '%s' Form B (merge) not handled."
-                             move_name)
            in
            let target_fields =
              match List.assoc_opt target_place e.places_table with
@@ -4984,164 +4938,6 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
                 emit_line e (Printf.sprintf
                                "%s = func.call @yon_rt_section(%s, %s, %s) : (i32, !llvm.ptr, i32) -> i64"
                                v_xc v_heap v_buf v_size));
-           let v_result = fresh_ssa e in
-           emit_line e (Printf.sprintf
-                          "%s = topos.xcoord_to_section %s : %s"
-                          v_result v_xc target_ty);
-           (v_result, target_ty)
-       (* Move.merge(MoveName, s1, s2): the Form B (merge) move applied to
-        * two runtime instances. The result lives in the FIRST source place
-        * (the same arbitrary-but-fixed choice as the kernel reducer in
-        * move_engine.ml). Semantics mirror apply_merge_move: a field in
-        * merge_shares reads from s1; a field in merge_conflicts computes
-        * resolver(s1.f, s2.f); every other target field copies from s1. *)
-       | Some ("Move__merge", [C.Var move_name; s1_term; s2_term]) ->
-           let mv_decl =
-             match Move_engine.lookup_move move_name with
-             | Some md -> md
-             | None ->
-                 failwith (Printf.sprintf
-                             "[emit_mlir] merge move '%s' not declared."
-                             move_name)
-           in
-           let mg =
-             let open Surface_ast in
-             match mv_decl.mv_body with
-             | MoveMerge mg -> mg
-             | MoveMapping _ ->
-                 failwith (Printf.sprintf
-                             "[emit_mlir] move '%s' is Form A (mapping): use apply_move."
-                             move_name)
-           in
-           let (p1, p2) =
-             match mv_decl.mv_from with
-             | [a; b] -> (a, b)
-             | _ ->
-                 failwith (Printf.sprintf
-                             "[emit_mlir] merge move '%s' needs exactly two sources."
-                             move_name)
-           in
-           let target_place = p1 in
-           let target_ty =
-             Printf.sprintf "!topos.section<\"%s\">" target_place in
-           let (v_s1, _) = emit_term e env funcs s1_term in
-           let (v_s2, _) = emit_term e env funcs s2_term in
-           let fields_of p =
-             match List.assoc_opt p e.places_table with
-             | Some fs -> fs
-             | None ->
-                 failwith (Printf.sprintf
-                             "[emit_mlir] place '%s' has no layout." p)
-           in
-           let mlir_ty_size = Carrier.field_bytes in
-           let (o1, target_total) = fields_offsets (fields_of p1) in
-           let (o2, _) = fields_offsets (fields_of p2) in
-           let v_x1 = fresh_ssa e in
-           emit_line e (Printf.sprintf
-                          "%s = topos.section_to_xcoord %s : !topos.section<\"%s\"> to i64"
-                          v_x1 v_s1 p1);
-           let v_x2 = fresh_ssa e in
-           emit_line e (Printf.sprintf
-                          "%s = topos.section_to_xcoord %s : !topos.section<\"%s\"> to i64"
-                          v_x2 v_s2 p2);
-           let v_one = fresh_ssa e in
-           emit_line e (Printf.sprintf "%s = arith.constant 1 : i64" v_one);
-           let v_buf = fresh_ssa e in
-           emit_line e (Printf.sprintf
-                          "%s = llvm.alloca %s x !llvm.array<%d x i8> : (i64) -> !llvm.ptr"
-                          v_buf v_one (target_total + 8));
-           (* identity head: root of the TARGET place at buffer offset 0 *)
-           let v_rt = fresh_ssa e in
-           emit_line e (Printf.sprintf "%s = arith.constant %Ld : i64"
-                          v_rt (place_root_of e.places_decls target_place));
-           let v_rz = fresh_ssa e in
-           emit_line e (Printf.sprintf "%s = arith.constant 0 : i32" v_rz);
-           let v_rg = fresh_ssa e in
-           emit_line e (Printf.sprintf
-                          "%s = llvm.getelementptr %s[%s] : (!llvm.ptr, i32) -> !llvm.ptr, i8"
-                          v_rg v_buf v_rz);
-           emit_line e (Printf.sprintf "llvm.store %s, %s : i64, !llvm.ptr" v_rt v_rg);
-
-           (* Load one field given an xcoord, an offset and a type. *)
-           let load_field v_xc soff sty =
-             let v_off = fresh_ssa e in
-             emit_line e (Printf.sprintf "%s = arith.constant %d : i32"
-                            v_off soff);
-             let v_size = fresh_ssa e in
-             emit_line e (Printf.sprintf "%s = arith.constant %d : i32"
-                            v_size (mlir_ty_size sty));
-             let v_t1 = fresh_ssa e in
-             emit_line e (Printf.sprintf "%s = arith.constant 1 : i64" v_t1);
-             let v_tbuf = fresh_ssa e in
-             emit_line e (Printf.sprintf
-                            "%s = llvm.alloca %s x i64 : (i64) -> !llvm.ptr"
-                            v_tbuf v_t1);
-             let v_st = fresh_ssa e in
-             emit_line e (Printf.sprintf
-                            "%s = func.call @yon_rt_field_load_or_stop(%s, %s, %s, %s) : (i64, i32, i32, !llvm.ptr) -> i32"
-                            v_st v_xc v_off v_size v_tbuf);
-             let _ = v_st in
-             let v_l = fresh_ssa e in
-             emit_line e (Printf.sprintf "%s = llvm.load %s : !llvm.ptr -> %s"
-                            v_l v_tbuf sty);
-             v_l
-           in
-           List.iter (fun (fname, fty, toff) ->
-             (* A product field holds the handle of its record: a shared field moves the
-                handle; a resolver takes the two products, and its answer gets a record of
-                its own, in the heap of the merged section. *)
-             let root1 = product_field_root p1 fname in
-             let from_s1 () =
-               if root1 <> None then load_field v_x1 toff "i64" else load_field v_x1 toff fty in
-             let value_of v_x off ty is_product =
-               if is_product then emit_product_of_handle e (load_field v_x off "i64") ty
-               else load_field v_x off ty in
-             let v_val =
-               if List.mem fname mg.Surface_ast.merge_shares then from_s1 ()
-               else match List.assoc_opt fname mg.Surface_ast.merge_conflicts with
-                 | Some resolver ->
-                     (match List.find_opt (fun (n, _, _) -> n = fname) o2 with
-                      | Some (_, sty2, soff2) ->
-                          let v1 = value_of v_x1 toff fty (root1 <> None) in
-                          let v2 = value_of v_x2 soff2 sty2
-                                     (product_field_root p2 fname <> None) in
-                          let ret_ty =
-                            match List.assoc_opt resolver funcs with
-                            | Some fs -> fs.fn_ret_mlir
-                            | None -> fty
-                          in
-                          let v_call = fresh_ssa e in
-                          emit_line e (Printf.sprintf
-                                         "%s = func.call @%s(%s, %s) : (%s, %s) -> %s"
-                                         v_call resolver v1 v2 fty sty2 ret_ty);
-                          (match root1 with
-                           | Some root ->
-                               let v_rheap = fresh_ssa e in
-                               emit_line e (Printf.sprintf "%s = arith.constant 0 : i32" v_rheap);
-                               emit_product_record e v_rheap v_call fty root
-                           | None -> v_call)
-                      | None -> from_s1 ())
-                 | None -> from_s1 ()
-             in
-             let v_toff = fresh_ssa e in
-             emit_line e (Printf.sprintf "%s = arith.constant %d : i32"
-                            v_toff (toff + 8));
-             let v_gep = fresh_ssa e in
-             emit_line e (Printf.sprintf
-                            "%s = llvm.getelementptr %s[%s] : (!llvm.ptr, i32) -> !llvm.ptr, i8"
-                            v_gep v_buf v_toff);
-             emit_line e (Printf.sprintf "llvm.store %s, %s : %s, !llvm.ptr"
-                            v_val v_gep (if root1 <> None then "i64" else fty))
-           ) o1;
-           let v_size = fresh_ssa e in
-           emit_line e (Printf.sprintf "%s = arith.constant %d : i32"
-                          v_size (target_total + 8));
-           let v_heap = fresh_ssa e in
-           emit_line e (Printf.sprintf "%s = arith.constant 0 : i32" v_heap);
-           let v_xc = fresh_ssa e in
-           emit_line e (Printf.sprintf
-                          "%s = func.call @yon_rt_section(%s, %s, %s) : (i32, !llvm.ptr, i32) -> i64"
-                          v_xc v_heap v_buf v_size);
            let v_result = fresh_ssa e in
            emit_line e (Printf.sprintf
                           "%s = topos.xcoord_to_section %s : %s"
@@ -5367,7 +5163,7 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
               environment off the node and routes. The caller just passes the
               handle and the call arguments, padded to the fixed a1..a4 arity. *)
            (* Each argument crosses the all-f64 dispatch boundary: a section (a
-              place-typed handle-lambda argument) is an f64 at runtime, so coerce
+              place-typed lambda argument) is an f64 at runtime, so coerce
               it to f64 here; the dispatcher coerces back to the target's real
               parameter type. coerce_to_param is a no-op on f64. The closure
               handle itself is ALWAYS a merkle node, so physically an f64, even
@@ -5395,7 +5191,7 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
              "%s = func.call @__yon_closure_call(%s, %s) : (f64, f64, f64, f64, f64) -> f64"
              v v_clo (String.concat ", " padded));
            (* The dispatch yields f64. If the closure is a section-typed
-              handle-lambda (a move/morph/functor whose binding type is its
+              lambda (whose binding type is its
               target place), the application yields that same section, so
               coerce the f64 handle back to the section type; a plain f64
               closure stays f64. This keeps the result type in step with
@@ -5604,8 +5400,7 @@ let extract_func_sig (e : emitter)
     | C.TyPlace "arrow"
     | C.TyPlace "move_handle"
     | C.TyPlace "reduction_handle"
-    | C.TyPlace "morph_handle"
-    | C.TyPlace "view_handle" -> true
+    | C.TyPlace "morph_handle" -> true
     | _ -> false
   ) params in
   let ret_ty_mlir =
@@ -6564,7 +6359,7 @@ let emit_main (e : emitter) (funcs : (string * func_sig) list)
     let caps = List.rev !caps in
     let lam = p - m in
     let passed = List.init lam (fun j -> Printf.sprintf "%%a%d" (j + 1)) in
-    (* the target's real param types: a handle-lambda has section params
+    (* the target's real param types: a lambda may have section params
        (place-typed source/target). Every arg arrives here as f64 (read off the
        node, or from the a1..a4 slots), so coerce each to its real type, and coerce
        the section-or-f64 return back to f64. coerce_to_param is a no-op on f64. *)
@@ -6711,8 +6506,6 @@ let emit_program (dr : Desugar.desugar_result) : string =
      place_name -> [(field_name, field_mlir_ty)]. *)
   e.places_decls <- places;
   e.reductions_decls <- reductions;
-  (* fill views_list from the global channel *)
-  e.views_list <- !global_views_list;
   (* Fill space_fold_name directly from the fold declared on the space. *)
   e.space_fold_name <- List.filter_map (fun (sd : Surface_ast.space_decl) ->
     match sd.Surface_ast.sd_fold with
@@ -7570,18 +7363,17 @@ let emit_program (dr : Desugar.desugar_result) : string =
      polymorphic ones are emitted on demand as specializations at the end of
      the module. *)
   (* Identify higher-order functions: those with at least one handle-typed
-     parameter (arrow, move, reduction, morph, or view). These are not emitted
+     parameter (arrow, move, reduction or morph). These are not emitted
    * as func.func; the call site inlines them with the concrete value
    * passed. *)
   let is_hof_fun (fs : func_sig) : bool =
-    (* The 4 handles stay skipped (inlining only).
+    (* The three handles stay skipped (inlining only).
      * TyArrow base and nested: NOT skipped (emitted as real func.func). *)
     List.exists (fun (_, t) ->
       match t with
       | C.TyPlace "move_handle"
       | C.TyPlace "reduction_handle"
-      | C.TyPlace "morph_handle"
-      | C.TyPlace "view_handle" -> true
+      | C.TyPlace "morph_handle" -> true
       | _ -> false
     ) fs.fn_params
   in

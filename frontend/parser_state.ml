@@ -104,9 +104,6 @@ let retag_home (house : string) (n : int) : unit =
         | Surface_ast.TopMorph mp ->
             written mp.Surface_ast.mp_loc;
             if house <> "Entry" then record mp.Surface_ast.mp_loc; d
-        | Surface_ast.TopView vd ->
-            written vd.Surface_ast.vw_loc;
-            if house <> "Entry" then record vd.Surface_ast.vw_loc; d
         | Surface_ast.TopMove mv ->
             written mv.Surface_ast.mv_loc;
             if house <> "Entry" then record mv.Surface_ast.mv_loc; d

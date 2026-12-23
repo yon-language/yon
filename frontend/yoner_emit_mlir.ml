@@ -588,13 +588,8 @@ let main () =
           (fun n -> Hashtbl.find_opt pw n) prog
     | None -> prog
   in
-  (* Expand views only after filesystem world assignment. The synthetic view
-     place copies its source place's world; expanding earlier would freeze
-     __INFER and orphan the view in multi-world projects. *)
-  (* qualify BEFORE expanding: the synthetic view fun copies show-exprs
-     verbatim (same ordering fix as Project.load; qualify is idempotent). *)
   let prog = Prop_quantifiers.expand (Algebra_models.complete prog) in
-  let prog = Desugar.expand_views (Method_sugar.qualify_homes prog) in
+  let prog = Method_sugar.qualify_homes prog in
   (* Lower the Id-proposition sugar (Same / bare clear) before check + desugar. *)
   let prog = Tycheck.elaborate_id_sugar prog in
   let cr = Tycheck.check_program prog in
@@ -703,15 +698,9 @@ let main () =
      yon_rt_space_expect_inputs(id, in_degree). Built from the SAME per-file arc
      collection (space_edges) and declared-Space census (declared_spaces) that
      Space_graph.dump / --dump-space-graph consumes — one source of truth, no
-     re-derivation. Same one-line-setter plumbing as set_views_list below. *)
+     re-derivation. *)
   Emit_mlir.set_space_graph
     (Space_graph.build ~declared:declared_spaces (List.rev !space_edges));
-  (* Extract the view decls from the program and propagate them to
-   * emit_program via a global setter. *)
-  Emit_mlir.set_views_list (List.filter_map (function
-    | Surface_ast.TopView vd -> Some (vd.Surface_ast.vw_name, vd.Surface_ast.vw_of)
-    | _ -> None
-  ) prog);
   let mlir_output =
     try Emit_mlir.emit_program desugared
     with Emit_mlir.Cubical_stuck msg ->

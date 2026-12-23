@@ -1,12 +1,12 @@
 place Entry {
   fun main: Number {
-    m1 := move(s: P) => Q ⟨ v 1 ⟩ from P to Q
-    m2 := move(s: Q) => R ⟨ v 2 ⟩ from Q to R
+    m1 := fun(s: P) => Q ⟨ v s.v + 1 ⟩
+    m2 := fun(s: Q) => R ⟨ v s.v + 2 ⟩
     mm := compose m1 with m2
-    sp := P ⟨ v 0 ⟩
+    sp := P ⟨ v 1 ⟩
     sr := mm(sp)
-    vw := view(s: P) => 40 of P
-    forty := vw(sp)
+    read := fun(s: R) => s.v + 36
+    forty := read(sr)
     return forty + 4
   }
 }

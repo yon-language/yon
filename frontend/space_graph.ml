@@ -45,17 +45,14 @@ let rec wires_expr (e : S.expr) : (string * S.location) list =
   | S.EField (a, _, _) | S.EParen (a, _) | S.ENot (a, _) | S.EEscape (a, _)
   | S.ERefl (a, _) | S.EFst (a, _) | S.ESnd (a, _)
   | S.EPathApp (a, _, _) | S.EPathAbs (_, a, _) | S.EIn (a, _, _)
-  | S.ELam (_, a, _) | S.EMoveLam (_, a, _, _, _)
-  | S.EReductionLam (_, a, _, _) | S.EMorphLam (_, a, _, _, _)
-  | S.EFunctorLam (_, a, _, _, _, _) | S.EViewLam (_, a, _, _) -> wires_expr a
+  | S.ELam (_, a, _) | S.EReductionLam (_, a, _, _) -> wires_expr a
   | S.ECall (_, args, _) | S.EHITConstr (_, args, _) ->
       List.concat_map wires_expr args
   | S.EApp (h, args, _) -> wires_expr h @ List.concat_map wires_expr args
   | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EComposeWith (a, b, _) ->
       wires_expr a @ wires_expr b
-  | S.EIfThenElse (a, b, c, _) | S.EJ (a, b, c, _) | S.EElMatch (a, b, c, _) ->
+  | S.EIfThenElse (a, b, c, _) | S.EJ (a, b, c, _) ->
       wires_expr a @ wires_expr b @ wires_expr c
-  | S.EQuote (S.TyTermExpr t, a, _) -> wires_expr t @ wires_expr a
   | S.EHITElim (e0, branches, x, _) ->
       wires_expr e0
       @ List.concat_map (fun (_, _, be) -> wires_expr be) branches
@@ -104,10 +101,6 @@ let wires_topdecl (td : S.top_decl) : (string * S.location) list =
   | S.TopGeomMorphism gm ->
       (match gm.S.gm_pull with Some fd -> wires_fun fd | None -> [])
       @ (match gm.S.gm_push with Some fd -> wires_fun fd | None -> [])
-  | S.TopView vw ->
-      List.concat_map (function
-          | S.VShowAs (_, e) -> wires_expr e
-          | S.VShowSimple _ | S.VShowLabel _ -> []) vw.S.vw_items
   | S.TopNatTransform nt ->
       List.concat_map (fun (_, fd) -> wires_fun fd) nt.S.nt_components
   | S.TopPlace pd ->

@@ -1,0 +1,10 @@
+place Entry {
+  fun main: Number {
+    base := 3
+    m1 := fun(s: P) => Q ⟨ v s.v + base ⟩
+    m2 := fun(s: Q) => R ⟨ v s.v + 2 ⟩
+    mm := compose m1 with m2
+    sr := mm(P ⟨ v 1 ⟩)
+    return sr.v
+  }
+}

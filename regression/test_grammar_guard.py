@@ -182,14 +182,10 @@ DECLARED_PRECEDENCE = [
      "form": re.compile(r"\|\s*CLEAR\s+e\s*=\s*operand"),
      "why": "`clear e` against a bare `clear`: an atom after `clear` continues it; it goes when "
             "`stay e` takes the place of `clear e`"},
-    {"prec": re.compile(r"^functor_laws:\s*\n\s*\|\s*%prec\s+CLAUSE_END", re.M),
-     "form": re.compile(r"laws\s*=\s*functor_laws"),
-     "why": "the `law` after a functor lambda belongs to it; it goes with the law of the functor "
-            "lambda"},
 ]
 DECLARED_LEVELS = [
     "%nonassoc CLAUSE_END",
-    "%nonassoc LAW IDENT QIDENT VIEW REDUCTION PRODUCE MOVE MORPH_KW FUNCTOR FUN DOTARROW",
+    "%nonassoc IDENT QIDENT VIEW REDUCTION PRODUCE MOVE MORPH_KW FUNCTOR FUN DOTARROW",
 ]
 
 

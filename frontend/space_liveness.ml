@@ -43,16 +43,13 @@ let rec names_expr (e : S.expr) : (string * S.location) list =
   | S.EField (a, _, _) | S.EParen (a, _) | S.ENot (a, _) | S.EEscape (a, _)
   | S.ERefl (a, _) | S.EFst (a, _) | S.ESnd (a, _)
   | S.EPathApp (a, _, _) | S.EPathAbs (_, a, _) | S.EIn (a, _, _)
-  | S.ELam (_, a, _) | S.EMoveLam (_, a, _, _, _)
-  | S.EReductionLam (_, a, _, _) | S.EMorphLam (_, a, _, _, _)
-  | S.EFunctorLam (_, a, _, _, _, _) | S.EViewLam (_, a, _, _) -> names_expr a
+  | S.ELam (_, a, _) | S.EReductionLam (_, a, _, _) -> names_expr a
   | S.EApp (h, args, _) -> names_expr h @ List.concat_map names_expr args
   | S.EHITConstr (_, args, _) -> List.concat_map names_expr args
   | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EComposeWith (a, b, _) ->
       names_expr a @ names_expr b
-  | S.EIfThenElse (a, b, c, _) | S.EJ (a, b, c, _) | S.EElMatch (a, b, c, _) ->
+  | S.EIfThenElse (a, b, c, _) | S.EJ (a, b, c, _) ->
       names_expr a @ names_expr b @ names_expr c
-  | S.EQuote (S.TyTermExpr t, a, _) -> names_expr t @ names_expr a
   | S.EHITElim (e0, branches, x, _) ->
       names_expr e0
       @ List.concat_map (fun (_, _, be) -> names_expr be) branches

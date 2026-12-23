@@ -4,21 +4,13 @@
  *
  * A move declaration specifies how to transport values between worlds:
  *
- *   Form A (mapping):
- *     move M from W1 to W2 {
- *       field_a maps to field_b by fn1
- *       field_c converts to field_d by fn2
- *       field_e aggregates to field_f by fn3
- *     }
- *
- *   Form B (merge):
- *     move M unifies W1, W2 {
- *       share field_x
- *       conflict_on field_y resolves to fn4
- *     }
+ *   move M from W1 to W2 {
+ *     field_a to field_b by fn1
+ *     field_c to field_d by fn2
+ *   }
  *
  * At runtime, a move can be applied to instances of places in the
- * source world(s) to produce instances in the target world.
+ * source world to produce instances in the target world.
  *
  * This module:
  *   - Stores move declarations indexed by name
@@ -101,7 +93,7 @@ let register_user_fun (name : string) (body : Ast.term) : unit =
 let lookup_user_fun (name : string) : Ast.term option =
   Hashtbl.find_opt user_fun_store name
 
-(* ─── Move application: Form A (mapping) ───────────────────────────── *)
+(* ─── Move application ───────────────────────────── *)
 
 (* Apply a mapping move M from W1 to W2 to a record r of a place in W1.
  *
@@ -120,7 +112,6 @@ let apply_mapping_move
     (target_place : string)
     (apply_fn : Ast.term -> Ast.term -> Ast.term) : Ast.term option =
   match md.mv_body with
-  | MoveMerge _ -> None  (* wrong form *)
   | MoveMapping mappings ->
       match get_record source with
       | None -> None
@@ -141,75 +132,11 @@ let apply_mapping_move
           in
           Some (new_record target_place target_fields)
 
-(* ─── Move application: Form B (merge) ─────────────────────────────── *)
-
-(* Apply a merge move M unifies W1, W2 to two records.
- * - share field_x: the field appears in both with the same value;
- *   we copy from the first.
- * - conflict_on field_y resolves to fn4: when both have field_y with
- *   different values, call fn4 to resolve. *)
-
-let apply_merge_move
-    (md : move_decl)
-    (source1 : Ast.term)
-    (source2 : Ast.term)
-    (target_place : string)
-    (apply_fn2 : Ast.term -> Ast.term -> Ast.term -> Ast.term) : Ast.term option =
-  match md.mv_body with
-  | MoveMapping _ -> None
-  | MoveMerge mg ->
-      match get_record source1, get_record source2 with
-      | Some r1, Some r2 ->
-          let merged_fields = Hashtbl.create 16 in
-          (* Shared fields: take from r1 (assumed equal between r1 and r2). *)
-          List.iter
-            (fun shared ->
-               match Hashtbl.find_opt r1.rec_fields shared with
-               | Some v -> Hashtbl.replace merged_fields shared v
-               | None ->
-                   match Hashtbl.find_opt r2.rec_fields shared with
-                   | Some v -> Hashtbl.replace merged_fields shared v
-                   | None -> ())
-            mg.merge_shares;
-          (* All fields from r1 not yet processed: copy. *)
-          Hashtbl.iter
-            (fun k v ->
-               if not (Hashtbl.mem merged_fields k) then
-                 Hashtbl.replace merged_fields k v)
-            r1.rec_fields;
-          (* All fields from r2: if collision, apply resolver. *)
-          Hashtbl.iter
-            (fun k v ->
-               match Hashtbl.find_opt merged_fields k with
-               | None -> Hashtbl.replace merged_fields k v
-               | Some v1 ->
-                   if v <> v1 then
-                     match List.assoc_opt k mg.merge_conflicts with
-                     | Some resolver_name ->
-                         (match lookup_user_fun resolver_name with
-                          | Some fn ->
-                              let resolved = apply_fn2 fn v1 v in
-                              Hashtbl.replace merged_fields k resolved
-                          | None ->
-                              (* No resolver registered: keep r1's value *)
-                              ())
-                     | None -> ()
-                     (* No conflict_on declared: keep r1's value *))
-            r2.rec_fields;
-          let id = fresh_record_id () in
-          Hashtbl.add record_store id {
-            rec_place = target_place;
-            rec_fields = merged_fields;
-          };
-          Some (encode_record id)
-      | _ -> None
-
 (* ─── Runtime hooks ────────────────────────────────────────────────── *)
 
 (* Engine integrates with builtins by recognizing two calls:
  *
- *   Move__apply(move_name, source)  ->  the result of Form A
- *   Move__merge(move_name, s1, s2)  ->  the result of Form B
+ *   Move__apply(move_name, source)  ->  the moved record
  *   Record__field(record, fld)       ->  field access
  *   Record__set(record, fld, val)    ->  field update (persistent)
  *   Record__new(place_name, fields)  ->  construct a new record

@@ -126,17 +126,11 @@ let rec map_expr (f : S.expr -> S.expr option) (e : S.expr) : S.expr =
       | S.EFst (x, l) -> S.EFst (r x, l)
       | S.ESnd (x, l) -> S.ESnd (r x, l)
       | S.EJ (a, b, c, l) -> S.EJ (r a, r b, r c, l)
-      | S.EQuote (c, x, l) -> S.EQuote (c, r x, l)
-      | S.EElMatch (a, b, c, l) -> S.EElMatch (r a, r b, r c, l)
       | S.ENot (x, l) -> S.ENot (r x, l)
       | S.EEscape (x, l) -> S.EEscape (r x, l)
       | S.EIfThenElse (a, b, c, l) -> S.EIfThenElse (r a, r b, r c, l)
       | S.ELam (p, b, l) -> S.ELam (p, r b, l)
-      | S.EMoveLam (p, b, a, c, l) -> S.EMoveLam (p, r b, a, c, l)
       | S.EReductionLam (p, b, a, l) -> S.EReductionLam (p, r b, a, l)
-      | S.EMorphLam (p, b, a, c, l) -> S.EMorphLam (p, r b, a, c, l)
-      | S.EFunctorLam (p, b, a, c, d, l) -> S.EFunctorLam (p, r b, a, c, d, l)
-      | S.EViewLam (p, b, a, l) -> S.EViewLam (p, r b, a, l)
       | S.EComposeWith (a, b, l) -> S.EComposeWith (r a, r b, l)
 
 and map_stmt f (s : S.stmt) : S.stmt =
@@ -422,13 +416,6 @@ let qualify_homes (p : S.program) : S.program =
                 { pm with S.param_ty = rw_ty pm.S.param_ty }) fd.S.fn_params;
             S.fn_body =
               List.map (map_stmt by_name) (List.map (rw_stmt sibs h) fd.S.fn_body) }
-    | S.TopView vd ->
-        in_house vd.S.vw_loc (fun sibs h ->
-          S.TopView { vd with S.vw_items =
-            List.map (function
-              | S.VShowAs (n, e) -> S.VShowAs (n, rw_expr sibs h e)
-              | it -> it) vd.S.vw_items })
-          (S.TopView vd)
     | S.TopReduction rd ->
         in_house rd.S.rd_loc (fun sibs h ->
           S.TopReduction { rd with S.rd_clauses =

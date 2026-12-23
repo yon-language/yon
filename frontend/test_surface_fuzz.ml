@@ -68,11 +68,6 @@ let classify (src : string) : verdict =
               | `Reject -> Reject "type-erase"
               | `E e -> Bug ("type_erase", Printexc.to_string e)
               | `Er ds ->
-                Emit_mlir.set_views_list
-                  (List.filter_map (function
-                     | Surface_ast.TopView vd ->
-                       Some (vd.Surface_ast.vw_name, vd.Surface_ast.vw_of)
-                     | _ -> None) prog);
                 (match (try ignore (Emit_mlir.emit_program ds); `Ok
                         with Emit_mlir.Cubical_stuck _ -> `Reject
                            | e -> `E e) with

@@ -92,6 +92,10 @@ KEYWORD_ALLOWLIST = {
     "aggregates",  # refused as `maps to` is: move/dev_aggregates_to
     "requires",  # a word of a refused form: move/dev_requires
     "ind_path",  # a word of a refused form: hott/dev_ind_path
+    "view",    # refused, a fun of the place reads it: view/dev_view
+    "unifies", # refused, a move has one source and one target: merge/dev_merge
+    "quote",   # a form of the kernel, refused on the surface: hott/dev_quote_carrier
+    "el_match",  # a form of the kernel, refused on the surface: hott/dev_el_match
     "error",   # an error is a place under Error, the word is refused: error/dev_error_kw
 }
 

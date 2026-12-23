@@ -532,14 +532,7 @@ let rec try_reduce_builtin (t : term) : term option =
                           let result_term = List.fold_left
                             (fun acc v -> App (acc, v)) head_t ordered
                           in
-                          Some result_term)
-                 | Surface_ast.MoveMerge _ ->
-                     (* Merge (Form B) is fully wired: the surface MoveMerge is
-                      * lowered at the call site by emit_mlir (Move__merge,
-                      * ~line 4208). The builtin reducer just does not
-                      * constant-fold it — returning None leaves the call intact
-                      * for emit to handle. *)
-                     None)
+                          Some result_term))
             | _ -> None)
        | _ -> None)
   | App (Var "refl", arg) ->

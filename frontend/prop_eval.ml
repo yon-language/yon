@@ -139,15 +139,8 @@ let rec collect_names (e : expr) : string list =
       (* Inline lambda. The free vars of the body minus the parameter names;
        * we return all names of the body (an over-approximation). *)
       collect_names body
-  | EMoveLam (_, body, _, _, _)
   | EReductionLam (_, body, _, _) ->
       collect_names body
-  | EFunctorLam (_, body, _, _, _, _) ->
-      collect_names body
-  | EMorphLam (_, body, _, _, _) ->
-      collect_names body  (* handle lambda *)
-  | EViewLam (_, body, _, _) ->
-      collect_names body  (* 5o handle lambda *)
   | EProduce (_, _) | EWireTo (_, _) ->
       []  (* no referable names inside *)
   | EComposeWith (h1, h2, _) ->
@@ -155,10 +148,6 @@ let rec collect_names (e : expr) : string list =
       collect_names h1 @ collect_names h2
   | ESpawn (count, _body, _) ->
       (match count with Some e -> collect_names e | None -> [])
-  | EQuote (_c, a, _) -> collect_names a
-  | EElMatch (target, ret, body, _) ->
-      collect_names target @ collect_names ret @ collect_names body
-
 (* Are all names mentioned in this expression visible from the current
  * place? A name is visible if:
  *   - It's a local binding (parameter, let): always OK

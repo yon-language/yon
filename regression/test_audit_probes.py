@@ -320,6 +320,29 @@ def test_compose_of_two_bound_lambdas_computes_their_composite(tmp_path):
     _verdict(code == 8, f"computed {code}, expected 8")
 
 
+# The composite has the source of the first arrow and the target of the second, whatever they
+# are, and an arrow that captured a local is a value like any other.
+_ARROW_PLACES = {"w/Topos.yon": "topos WTopos where {\n}\n",
+                 **{f"w/{n}.yon": f"place {n} {{ v Number }}\n" for n in "PQR"}}
+_ARROW_WORLD = '[world.W]\nobjects = ["X"]\nspaces = ["w"]\n'
+
+
+@pytest.mark.parametrize("name, value", [
+    ("composite_of_a_lambda_over_a_local", 8),
+    ("composite_between_places_over_a_local", 6),
+    ("composite_of_a_fun_and_a_lambda_between_places", 10),
+    ("composite_into_a_boolean", 9),
+    ("lambda_over_a_local_passed_and_called", 11),
+])
+def test_an_arrow_is_a_value_with_its_own_ends(tmp_path, name, value):
+    proj = _project(tmp_path, program(f"test_audit_probes/{name}.yon"),
+                    extra=_ARROW_WORLD, files=_ARROW_PLACES)
+    rc, out = _compile(proj, tmp_path / "exe")
+    _verdict(rc == 0, f"well-typed arrow refused: {out.strip()[-200:]}")
+    code, _ = _run(tmp_path / "exe")
+    _verdict(code == value, f"computed {code}, expected {value}")
+
+
 # ---------------------------------------------------------------- terminal types
 
 def test_a_unit_body_still_rejects_an_unbound_name(tmp_path):
@@ -390,21 +413,6 @@ def test_a_user_function_named_like_a_stream_combinator_is_called(tmp_path):
     entry = program("test_audit_probes/test_a_user_function_named_like_a_stream_combinator_is_called_1.yon")
     code = _value_checker(tmp_path, entry)
     _verdict(code == 42, f"take(40, 2) computed {code}, expected 42")
-
-
-# ---------------------------------------------------------------- handle lambdas
-
-def test_a_view_lambda_reads_its_section(tmp_path):
-    entry = program("test_audit_probes/test_a_view_lambda_reads_its_section_1.yon")
-    assert _value_checker(tmp_path, entry, world=True) == 42
-
-
-@pytest.mark.xfail(strict=True, raises=ProbeOutcome,
-                   reason="the body of a view lambda is type-checked")
-def test_a_view_lambda_body_is_type_checked(tmp_path):
-    entry = program("test_audit_probes/test_a_view_lambda_body_is_type_checked_1.yon")
-    _must_reject_checker(tmp_path, entry, "Number + Text in a view body",
-                         'E2001', 'operator requires matching', world=True)
 
 
 # ---------------------------------------------------------------- move handlers

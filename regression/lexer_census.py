@@ -106,7 +106,7 @@ def precedence_names(mly: str, declared) -> list:
     return out
 
 
-REFUSAL = re.compile(r"\{\s*\(?\s*(failwith|form_gone)\b")
+REFUSAL = re.compile(r"\{\s*\(?\s*(failwith|\w+_gone)\b")
 
 
 def parser_refused(mly: str, tokens: set) -> list:

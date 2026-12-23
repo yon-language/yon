@@ -1,6 +1,6 @@
 status: reject_clean
 exit: 1
-code: E2001
-match: expects morph
+code: E1003
+match: `morph from W to V` is not a type
 note: |
-  A plain arrow passed where a morphism is required; handle-type stratification.
+  An arrow between two topoi has a name: it is not the type of a parameter.

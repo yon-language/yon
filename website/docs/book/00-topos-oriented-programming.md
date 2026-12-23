@@ -29,7 +29,7 @@ is primary, content is incidental. TOP inverts this completely:
   are its structure, and the arrows that touch it are declared in it.
 - A value is a **section** of a place, immutable content, identified by
   that content (chapter 14).
-- All behaviour lives in **arrows**: moves, views, reductions, morphisms
+- All behaviour lives in **arrows**: funs, moves, reductions, morphisms
   between worlds (chapter 7). Nothing "happens to" a value; arrows take you
   from one value to another.
 - **Identity is the exception**, not the rule: it exists only where you ask
@@ -54,7 +54,7 @@ philosophy:
    rules are written and audited as "Yoneda-coherent": if `f` calls `g` and
    `g` visits a world, `f` transitively does.
 2. **There are no typeclasses.** Where Haskell would attach an instance,
-   Yon attaches arrows: a place's interface *is* the bundle of moves, views
+   Yon attaches arrows: a place's interface *is* the bundle of funs, moves
    and reductions defined on it, its presheaf of observations.
 3. **Content addressing is extensionality made physical** (chapter 13):
    two values indistinguishable by observation are not only equal, they

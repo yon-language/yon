@@ -1,0 +1,14 @@
+place Entry {
+  fun ident(x: Number): Number { return x }
+  fun double(x: Number): Number { return x * 2 }
+  move Squeeze from Wide to Narrow {
+    x to x by ident
+    y to total by double
+  }
+  fun main: Number {
+    wide := Wide ⟨ x 4
+      y 5 ⟩
+    narrow := Squeeze(wide)
+    return narrow.x + narrow.total   // 4 + 10 = 14
+  }
+}

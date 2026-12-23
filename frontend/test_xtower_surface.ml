@@ -17,7 +17,7 @@
  *
  * Grounded on: stdlib_runtime.ml:843 lookup_stdlib_signature; tycheck.ml:4194
  * check_program; the real pipeline in yoner_emit_mlir.ml (check_program -> desugar
- * with env -> Type_erase.erase -> set_views_list -> emit_program).
+ * with env -> Type_erase.erase -> emit_program).
  *)
 
 open Surface_ast
@@ -52,7 +52,6 @@ let mlir_of (fn : fun_decl) : string =
     let cr = Tycheck.check_program prog in
     let dr = Desugar.desugar_program ~env:(Some cr.Tycheck.cr_env) prog in
     let dr = Type_erase.erase dr in
-    Emit_mlir.set_views_list [];
     Emit_mlir.emit_program dr
   with _ -> ""
 

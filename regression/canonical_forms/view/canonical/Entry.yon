@@ -1,8 +1,0 @@
-place Entry {
-  fun main: Number {
-    acc := Account ⟨ balance 50
-      fee 8 ⟩
-    snap := Snapshot(acc)
-    return snap.net + snap.fee - snap.balance + 8    // 42 + 8 - 50 + 8 = 8
-  }
-}

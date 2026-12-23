@@ -33,8 +33,8 @@
  * element only through its canonical class. Same universal property, two
  * regimes -- runtime decides it on data, the compiler proves it on functions.
  *
- * The pure kernel engine takes canon and field as Core terms. Surface views
- * over quotient worlds are wired to it by Tycheck.check_view_decl. *)
+ * The pure kernel engine takes canon and field as Core terms. The funs
+ * of a place over a quotient world are judged with it by Tycheck.descent_errors. *)
 
 module C = Ast
 module S = Set.Make (String)

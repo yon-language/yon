@@ -17,7 +17,7 @@ TOKEN	QIDENT
 TOKEN	PLACE
 TOKEN	FUN
 TOKEN	MOVE
-TOKEN	VIEW
+TOKEN	VIEW	refused=by every production of parser.mly
 TOKEN	REDUCTION
 TOKEN	OPERATION
 TOKEN	MUT
@@ -54,7 +54,7 @@ TOKEN	NOT
 TOKEN	BY
 TOKEN	FROM
 TOKEN	WITH
-TOKEN	UNIFIES
+TOKEN	UNIFIES	refused=by every production of parser.mly
 TOKEN	REQUIRES	refused=by every production of parser.mly
 TOKEN	ESCAPE
 TOKEN	IS_GIVEN
@@ -65,8 +65,6 @@ TOKEN	PARALLEL
 TOKEN	COMPOSE
 TOKEN	HCOMP
 TOKEN	COMP
-TOKEN	SHARE
-TOKEN	RESOLVES
 TOKEN	WHEN
 TOKEN	OTHERWISE
 TOKEN	FOR
@@ -119,7 +117,6 @@ TOKEN	AMPQ
 TOKEN	PIPEQ
 TOKEN	CARETQ
 TOKEN	TILDEQ
-TOKEN	SHOW
 TOKEN	AS
 TOKEN	MAPS	refused=by every production of parser.mly
 TOKEN	CONVERTS	refused=by every production of parser.mly
@@ -142,8 +139,8 @@ TOKEN	FST
 TOKEN	SND
 TOKEN	IND_PATH	refused=by every production of parser.mly
 TOKEN	EL
-TOKEN	QUOTE
-TOKEN	EL_MATCH
+TOKEN	QUOTE	refused=by every production of parser.mly
+TOKEN	EL_MATCH	refused=by every production of parser.mly
 TOKEN	HIT_ELIM	refused=by every production of parser.mly
 TOKEN	LBRACKET
 TOKEN	RBRACKET
@@ -205,7 +202,7 @@ KEYWORD	space	SPACE
 KEYWORD	nat	NAT
 KEYWORD	fun	FUN
 KEYWORD	move	MOVE
-KEYWORD	view	VIEW
+KEYWORD	view	VIEW	refused=by every production of parser.mly
 KEYWORD	reduction	REDUCTION
 KEYWORD	operation	OPERATION
 KEYWORD	cell	CELL
@@ -245,10 +242,8 @@ KEYWORD	with	WITH
 KEYWORD	compose	COMPOSE
 KEYWORD	hcomp	HCOMP
 KEYWORD	comp	COMP
-KEYWORD	unifies	UNIFIES
+KEYWORD	unifies	UNIFIES	refused=by every production of parser.mly
 KEYWORD	requires	REQUIRES	refused=by every production of parser.mly
-KEYWORD	share	SHARE
-KEYWORD	resolves	RESOLVES
 KEYWORD	heyting	HEYT_INT_KW
 KEYWORD	when	WHEN
 KEYWORD	forces	FORCES
@@ -275,7 +270,6 @@ KEYWORD	while	WHILE_KW
 KEYWORD	and	AND	refused=by every production of parser.mly
 KEYWORD	or	OR	refused=by every production of parser.mly
 KEYWORD	where	WHERE
-KEYWORD	show	SHOW
 KEYWORD	as	AS
 KEYWORD	Same	SAME	refused=by every production of parser.mly
 KEYWORD	clear	CLEAR
@@ -300,8 +294,8 @@ KEYWORD	fst	FST
 KEYWORD	snd	SND
 KEYWORD	ind_path	IND_PATH	refused=by every production of parser.mly
 KEYWORD	El	EL
-KEYWORD	quote	QUOTE
-KEYWORD	el_match	EL_MATCH
+KEYWORD	quote	QUOTE	refused=by every production of parser.mly
+KEYWORD	el_match	EL_MATCH	refused=by every production of parser.mly
 KEYWORD	hit_elim	HIT_ELIM	refused=by every production of parser.mly
 KEYWORD	match	MATCH_KW
 KEYWORD	hit	HIT_KW	refused=by every production of parser.mly

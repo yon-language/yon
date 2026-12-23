@@ -7,17 +7,16 @@
  * (A) Small-step operational semantics of the Core term:
  *     beta-reduction, scope-enter, scope-exit, operation handling, emit.
  *
- * (B) The seven families of R_Yon:
+ * (B) The six families of R_Yon:
  *     1. Alpha-renaming (implicit in Subst, no explicit rule needed)
  *     2. Beta-reduction (operational beta; treated as equality)
  *     3. Eta-equivalence
  *     4. Place equivalence
  *     5. Reduction equivalence
  *     6. Move equivalence (decided in catt_r_yon.ml, not here)
- *     7. View equivalence (decided in catt_r_yon.ml, not here)
  *
  * The dispatcher orders reductions:
- *     structural (Families 4-7) -> cubical -> computational (Families 1-3)
+ *     structural (Families 4-6) -> cubical -> computational (Families 1-3)
  * We have Families 1-5; the cubical AST nodes (PLam/PApp/Transp/Comp/HComp/
  * Glue/HIT) are matched here for congruence and refl-beta, with their head
  * computation delegated to the Cubical engine via the bridge in builtins.ml.

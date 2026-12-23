@@ -132,7 +132,7 @@ let rec encode_ty (env : TE.env) (ctx : string list) buf (t : ty) : unit =
   | TyUniverse _ | TyVar _ | TyMetaVar _
   | TyPi _ | TySigma _ | TyId _ | TyPathP _ | TyHeytInt _
   | TyWire _ | TySubscription _
-  | TyMoveHandle _ | TyReductionHandle _ | TyMorphHandle _ | TyViewHandle _ ->
+  | TyMoveHandle _ | TyReductionHandle _ | TyMorphHandle _ ->
       raise No_root
 
 and encode_variants (env : TE.env) (ctx : string list) buf (variants : variant list) : unit =

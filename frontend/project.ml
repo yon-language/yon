@@ -151,6 +151,7 @@ let load ~(root : string) ?(overrides : (string * string) list = []) () : loaded
   Hashtbl.reset Surface_ast.mut_sites;
   Hashtbl.reset Surface_ast.explicit_type_args;
   Hashtbl.reset Surface_ast.elaborated_calls;
+  Hashtbl.reset Surface_ast.composite_ends;
   Hashtbl.reset Surface_ast.instance_call_types;
   Hashtbl.reset Surface_ast.own_instance_calls;
   Hashtbl.reset Surface_ast.transport_sites;
@@ -652,11 +653,7 @@ let prepare_for_typecheck (l : loaded) : S.program =
       let prog =
         Manifest.assign_place_worlds
           ~world_of_space:(Manifest.world_of_space wm) world_of_place prog in
-      (* the house gives the name BEFORE the view freezes its exprs into a
-         synthetic fun: expand_views copies show-exprs verbatim, so sibling
-         calls must already be qualified (idempotent — tycheck/desugar rerun
-         qualify_homes harmlessly). *)
-      Desugar.expand_views (Method_sugar.qualify_homes prog)
+      Method_sugar.qualify_homes prog
 
 (* Whole-program type errors as canonical diagnostics. Each carries the file its
  * location was stamped with, so a caller (the LSP) can attribute it to the file
