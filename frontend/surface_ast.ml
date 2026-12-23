@@ -1409,9 +1409,10 @@ let model_arrows : (string, unit) Hashtbl.t = Hashtbl.create 8
 (* The funs named as values: first-class on any carrier. *)
 let fun_values : (string, unit) Hashtbl.t = Hashtbl.create 16
 
-(* The places where a generic fun is named as a value: the domains and the codomain of the
-   instance it stands at, whose unknowns the use fixes. *)
-let generic_value_sites : (string * int * int * int * int, ty list * ty) Hashtbl.t =
+(* The places where a fun is named as a value: whether it is generic, and the domains and the
+   codomain it has there; those of a generic fun are of the instance it stands at, whose unknowns
+   the use fixes. *)
+let fun_value_sites : (string * int * int * int * int, bool * ty list * ty) Hashtbl.t =
   Hashtbl.create 16
 
 let elaborated_call (name : string) (args : expr list) (l : location) : expr option =

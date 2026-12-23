@@ -2698,6 +2698,22 @@ let rec indices_of (env : Tyenv.env) (loc : location) (t : ty) : unit tc_result 
   | TyChannel a -> each [a]
   | _ -> ok ()
 
+(* The house of an internal fun, read from outside it: called or named as a value, the fun is no
+   arrow of the interface. *)
+let internal_to_another (name : string) : string option =
+  match Hashtbl.find_opt internal_homes name with
+  | Some h when !current_home <> Some h -> Some h
+  | _ -> None
+
+let reached_from_outside (name : string) (loc : location) : ty tc_result =
+  let h = Hashtbl.find internal_homes name in
+  let base = let lp = String.length h + 2 in
+    String.sub name lp (String.length name - lp) in
+  err_coded Error_codes.Internal_reached loc (Printf.sprintf
+    "%s.%s is internal to %s: it is part of how %s is built, reachable \
+     only from the funs of %s"
+    h base h h h)
+
 (* The type of the point [arm] of the coproduct [c], written at [loc]. A point of a generic
    coproduct is a point of one instance of it: its parameters are unknowns of this place, which
    the use fixes. *)
@@ -3471,23 +3487,22 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
            | Some mp -> ok (TyMorphHandle (Some mp.mp_source, Some mp.mp_target))
            | None ->
            match Tyenv.lookup_fun env x with
+           | Some _ when internal_to_another x <> None -> reached_from_outside x loc
            | Some fs ->
                (* a generic function named as a value is a value at one instance: its type
                   parameters are unknowns of this site, which the use fixes, as those of a call *)
                let fs =
                  let tvs = List.concat_map (fun (_, t) -> Ty_subst.type_vars t)
                              fs.fs_params @ Ty_subst.type_vars fs.fs_return in
-                 if tvs = [] then begin
-                   if fs.fs_params <> [] then Hashtbl.replace Surface_ast.fun_values x ();
-                   fs
-                 end else
                  let m = List.map (fun v -> (v, Ty_subst.call_unknown x v loc)) tvs in
-                 let fs =
+                 let fs = if tvs = [] then fs else
                    { fs with fs_params = List.map (fun (n, t) -> (n, Ty_subst.subst_type_vars m t)) fs.fs_params;
                              fs_return = Ty_subst.subst_type_vars m fs.fs_return } in
-                 if fs.fs_params <> [] then
-                   Hashtbl.replace Surface_ast.generic_value_sites (Surface_ast.span_of loc)
-                     (List.map snd fs.fs_params, fs.fs_return);
+                 if fs.fs_params <> [] then begin
+                   if tvs = [] then Hashtbl.replace Surface_ast.fun_values x ();
+                   Hashtbl.replace Surface_ast.fun_value_sites (Surface_ast.span_of loc)
+                     (tvs <> [], List.map snd fs.fs_params, fs.fs_return)
+                 end;
                  fs in
                if fs.fs_params = [] then ok fs.fs_return
                else
@@ -5642,16 +5657,8 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
          | _ -> name)
   in
   match Tyenv.lookup_fun env name with
-  | Some _ when (match Hashtbl.find_opt internal_homes name with
-                 | Some h -> !current_home <> Some h
-                 | None -> false) ->
-      let h = Hashtbl.find internal_homes name in
-      let base = let lp = String.length h + 2 in
-        String.sub name lp (String.length name - lp) in
-      err_coded Error_codes.Internal_reached loc (Printf.sprintf
-        "%s.%s is internal to %s: it is part of how %s is built, reachable \
-         only from the funs of %s"
-        h base h h h)
+  | Some _ when internal_to_another name <> None ->
+      reached_from_outside name loc
   | Some fs ->
       (* A generic function is instantiated at each call: its type
          parameters become fresh unknowns, solved by unifying the declared

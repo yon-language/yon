@@ -139,6 +139,8 @@ MUTANTS = [
       r"^let folds_alike ", "true", "every constant folded as a double"),
     O("call_unknown", "frontend/ty_subst.ml", "Ty_subst.call_unknown",
       r"^let call_unknown ", "TyPrim \"unknown\"", "a type parameter that agrees with every type"),
+    O("internal_to_another", "frontend/tycheck.ml", "Tycheck.internal_to_another",
+      r"^let internal_to_another ", "None", "an internal fun that every place reaches"),
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),

@@ -165,7 +165,7 @@ let load ~(root : string) ?(overrides : (string * string) list = []) () : loaded
   Hashtbl.reset Surface_ast.carrier_taken;
   Hashtbl.reset Surface_ast.model_arrows;
   Hashtbl.reset Surface_ast.fun_values;
-  Hashtbl.reset Surface_ast.generic_value_sites;
+  Hashtbl.reset Surface_ast.fun_value_sites;
   (* the algebras are read again from these sources: written, deduced, with
      their carriers and their models *)
   Hashtbl.reset Surface_ast.algebra_places;

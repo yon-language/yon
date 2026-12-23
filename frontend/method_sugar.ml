@@ -203,6 +203,8 @@ let base_name home name =
 
 let nullary_points (p : S.program) : S.program =
   let global = Hashtbl.create 64 and housed = Hashtbl.create 64 in
+  (* the arrows of a house with a domain: named and not applied, they are values *)
+  let arrows = Hashtbl.create 256 in
   List.iter (fun n -> Hashtbl.replace global n ()) ["XTower__depth"; "Args__count"];
   List.iter (function
     | S.TopFun fd when fd.S.fn_params = [] ->
@@ -211,6 +213,8 @@ let nullary_points (p : S.program) : S.program =
              Hashtbl.replace housed (h, base_name h fd.S.fn_name) ();
              Hashtbl.replace global (h ^ "__" ^ base_name h fd.S.fn_name) ()
          | None -> Hashtbl.replace global fd.S.fn_name ())
+    | S.TopFun { S.fn_home = Some h; fn_name; _ } ->
+        Hashtbl.replace arrows (h, base_name h fn_name) ()
     | S.TopPlace pd ->
         List.iter (function
           | S.FoOp o when o.S.op_params = [] ->
@@ -247,10 +251,13 @@ let nullary_points (p : S.program) : S.program =
         (match home with
          | Some h when Hashtbl.mem housed (h, x) ->
              let n = h ^ "__" ^ x in mark l n; Some (S.ECall (n, [], l))
+         | Some h when Hashtbl.mem arrows (h, x) -> Some (S.EVar (h ^ "__" ^ x, l))
          | _ ->
              if Hashtbl.mem global x then (mark l x; Some (S.ECall (x, [], l))) else None)
     | S.EField (S.EVar (m, _), f, l) when not (bound m) && Hashtbl.mem global (m ^ "__" ^ f) ->
         let n = m ^ "__" ^ f in mark l n; Some (S.ECall (n, [], l))
+    | S.EField (S.EVar (m, _), f, l) when not (bound m) && Hashtbl.mem arrows (m, f) ->
+        Some (S.EVar (m ^ "__" ^ f, l))
     | _ -> None in
   List.map (function
     | S.TopFun fn ->

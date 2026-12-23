@@ -1012,10 +1012,14 @@ and desugar_expr (e0 : S.expr) : C.term =
   | S.EVar (x, _) when Hashtbl.mem Surface_ast.fusion_places x ->
       (* the fused face in TERM position is its prim's Tarski code *)
       C.Var (Hashtbl.find Surface_ast.fusion_places x)
-  | S.EVar (x, loc) when Hashtbl.mem S.generic_value_sites (S.span_of loc) ->
+  | S.EVar (x, loc)
+    when (match Hashtbl.find_opt S.fun_value_sites (S.span_of loc) with
+          | Some (generic, _, _) -> generic || Hashtbl.mem given_names x
+          | None -> false) ->
       (* a generic fun named as a value is its component at the instance of its use: the arrow
-         that sends a point of that instance where the fun sends it *)
-      let (domains, codomain) = Hashtbl.find S.generic_value_sites (S.span_of loc) in
+         that sends a point of that instance where the fun sends it. A given fun has no code of
+         its own to name, and is the same arrow *)
+      let (_, domains, codomain) = Hashtbl.find S.fun_value_sites (S.span_of loc) in
       let params = List.mapi (fun i t ->
           (Printf.sprintf "__at%d" (i + 1), S.solved_ty t)) domains in
       lift_capturing_lambda "arg_lam" params
