@@ -316,12 +316,12 @@ type_param ::= IDENT
 
 visits_clause ::= (VISITS ident_list)?
 
-move_decl ::= MOVE IDENT FROM IDENT TO IDENT optional_requires LBRACE
+move_decl ::= MOVE IDENT FROM IDENT TO IDENT move_requires LBRACE
               mapping_decl* RBRACE
-            | MOVE IDENT UNIFIES ident_list optional_requires LBRACE
-              merge_body RBRACE
+            | MOVE IDENT UNIFIES ident_list move_requires LBRACE merge_body
+              RBRACE
 
-optional_requires ::= (REQUIRES IDENT (COMMA IDENT)*)?
+move_requires ::= REQUIRES?
 
 mapping_decl ::= IDENT TO IDENT BY IDENT
                | IDENT TO IDENT BY FUN LPAREN (lambda_param (COMMA

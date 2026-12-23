@@ -4781,30 +4781,6 @@ and emit_app (e : emitter) (env : (string * string) Env.t)
            in
            let target_ty = Printf.sprintf "!topos.section<\"%s\">" target_place in
            let (v_inst, _) = emit_term e env funcs instance_term in
-           (* Capability flow check. If mv_requires_caps is non-empty, emit a
-            * runtime Cap.check for each required capability. If a capability is
-            * missing, emit a warning to stderr but do not block (emit an audit
-            * comment plus a best-effort check). *)
-           List.iter (fun cap_name ->
-             emit_line e (Printf.sprintf
-               "// yon.capability: apply_move(%s) requires cap '%s'"
-               move_name cap_name);
-             (* Emit a runtime check: hash the cap name -> check via Cap.check *)
-             let cap_hash =
-               let h = ref 0x811c9dc5 in
-               String.iter (fun c ->
-                 h := !h lxor (Char.code c);
-                 h := (!h * 0x01000193) land 0xFFFFFFFF
-               ) cap_name;
-               !h
-             in
-             let v_hash = fresh_ssa e in
-             emit_line e (Printf.sprintf
-               "%s = arith.constant %d.0 : f64" v_hash cap_hash);
-             let v_chk = fresh_ssa e in
-             emit_line e (Printf.sprintf
-               "%s = func.call @yon_rt_cap_check(%s) : (f64) -> f64" v_chk v_hash)
-           ) mv_decl.mv_requires_caps;
            (* Extract the mappings (Form A). For each mapping target_field
             * <- source_field by fn, compute the conversion value and store. *)
            let mappings =

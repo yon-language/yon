@@ -44,7 +44,7 @@ export default function prismIncludeLanguages(PrismObject) {
     // BEGIN generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)
     keyword: new RegExp(
       '\\b(?:' +
-        'absent|algebra|as|back|by|carried|cell|clear|comp|compose|do|drop|each|el_match|else|emit|escape|every|fold|for|forces|forever|from|fst|fun|functor|geomorph|hcomp|heyting|if|import|in|ind_path|induct|internal|is|iter|law|match|morph|morphism|move|multishot|mut|nat|not|of|operation|otherwise|pair|parallel|place|present|produce|proof|prop|pull|push|quote|reduction|refl|requires|resolves|return|scope|share|show|snd|space|spawn|stream|then|this|through|to|topos|unifies|unknown|uses|via|view|visits|walk|when|where|while|wire|with' +
+        'absent|algebra|as|back|by|carried|cell|clear|comp|compose|do|drop|each|el_match|else|emit|escape|every|fold|for|forces|forever|from|fst|fun|functor|geomorph|hcomp|heyting|if|import|in|ind_path|induct|internal|is|iter|law|match|morph|morphism|move|multishot|mut|nat|not|of|operation|otherwise|pair|parallel|place|present|produce|proof|prop|pull|push|quote|reduction|refl|resolves|return|scope|share|show|snd|space|spawn|stream|then|this|through|to|topos|unifies|unknown|uses|via|view|visits|walk|when|where|while|wire|with' +
         ')\\b',
     ),
     boolean: /\b(?:false|true)\b/,

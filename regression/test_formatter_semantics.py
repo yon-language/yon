@@ -69,7 +69,6 @@ UNITS = _units()
 # Strict: an entry whose unit formats again fails the run and must go.
 KNOWN_DEFECTS = {
     "examples/false_coherence.yon": "yonfmt writes 1.0 as 1",
-    "examples/kw_heyting": "yonfmt writes heyting(v) as the internal __heyt_int_make(v, 0)",
     "prelude": "yonfmt writes the negative literal -n as 0 - n",
     "examples/kw_paths": "yonfmt writes ind_path(0, d, p) as induct(d, p), and the 0 that was written is lost",
     "regression/yon_tests/runtime/j_computes.yon":

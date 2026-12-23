@@ -943,7 +943,6 @@ let test_move_mapping () =
         m_loc = Surface_ast.dummy_loc };
     ];
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = Surface_ast.dummy_loc;
   } in
   Move_engine.register_move move_decl;
@@ -999,7 +998,6 @@ let test_move_merge () =
       merge_loc = Surface_ast.dummy_loc;
     };
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = Surface_ast.dummy_loc;
   } in
   Move_engine.register_move move_decl;
@@ -1156,7 +1154,6 @@ let test_catt_reduction_equiv () =
     ];
     rd_shot_ordering = OrdSequential;
     rd_type_params = [];
-    rd_fold_name = None;
     rd_loc = mk_loc;
   } in
   let r2 = {
@@ -1167,7 +1164,6 @@ let test_catt_reduction_equiv () =
     ];
     rd_shot_ordering = OrdSequential;
     rd_type_params = [];
-    rd_fold_name = None;
     rd_loc = mk_loc;
   } in
   (* r3 differs in the parameter type of `put` *)
@@ -1179,7 +1175,6 @@ let test_catt_reduction_equiv () =
     ];
     rd_shot_ordering = OrdSequential;
     rd_type_params = [];
-    rd_fold_name = None;
     rd_loc = mk_loc;
   } in
   (* r4 targets a different place *)
@@ -1213,7 +1208,6 @@ let test_catt_move_equiv () =
       mk_mapping "b" "y" "g";
     ];
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = mk_loc;
   } in
   (* m2: same mappings but listed in different order *)
@@ -1224,7 +1218,6 @@ let test_catt_move_equiv () =
       mk_mapping "a" "x" "f";
     ];
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = mk_loc;
   } in
   (* m3: different `by` function *)
@@ -1235,7 +1228,6 @@ let test_catt_move_equiv () =
       mk_mapping "b" "y" "g";
     ];
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = mk_loc;
   } in
   (* m4: merge form (different body shape) *)
@@ -1247,7 +1239,6 @@ let test_catt_move_equiv () =
       merge_loc = mk_loc;
     };
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = mk_loc;
   } in
   let eq12 = Catt_r_yon.move_equiv m1 m2 in
@@ -1273,7 +1264,6 @@ let test_catt_move_merge_equiv () =
       merge_loc = mk_loc;
     };
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = mk_loc;
   } in
   (* m2: same merge, shares in different order *)
@@ -1285,7 +1275,6 @@ let test_catt_move_merge_equiv () =
       merge_loc = mk_loc;
     };
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = mk_loc;
   } in
   (* m3: different conflict resolver *)
@@ -1297,7 +1286,6 @@ let test_catt_move_merge_equiv () =
       merge_loc = mk_loc;
     };
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = mk_loc;
   } in
   let eq12 = Catt_r_yon.move_equiv m1 m2 in
@@ -1862,7 +1850,6 @@ let test_reduce_ctx_with_place () =
     r_name = "TestReduction";
     r_target = "TargetPlace";
     r_multi_shot = false;
-    r_fold_name = None;
     r_handlers = [];
   } in
   let ctx = Reduce.declare_reduction Reduce.empty_ctx r in
@@ -3132,7 +3119,6 @@ let test_sheafification_auto () =
     mv_to = Some "PlaceB";
     mv_body = MoveMapping [];
     mv_policy = [];
-    mv_requires_caps = [];
     mv_loc = Surface_ast.dummy_loc;
   } in
   (* Sheafification is triggered when the move's target has a declared
@@ -3271,7 +3257,6 @@ let test_lawful_move () =
     mv_to = Some "US_Region";
     mv_body = MoveMapping [];
     mv_policy = ["GDPR"; "anonymized"];
-    mv_requires_caps = [];
     mv_loc = Surface_ast.dummy_loc;
   } in
   match mv.mv_policy with
@@ -3368,7 +3353,6 @@ let test_shot_ordering () =
     rd_shot_ordering = OrdParallel;
     rd_clauses = [];
     rd_type_params = [];
-    rd_fold_name = None;
     rd_loc = Surface_ast.dummy_loc;
   } in
   if rd.rd_multi_shot && rd.rd_shot_ordering = OrdParallel then
@@ -3400,7 +3384,6 @@ let test_reduction_polymorphism () =
     rd_shot_ordering = OrdSequential;
     rd_type_params = ["ConsistencyMode"; "ShardingStrategy"];
     rd_clauses = [];
-    rd_fold_name = None;
     rd_loc = Surface_ast.dummy_loc;
   } in
   match rd.rd_type_params with

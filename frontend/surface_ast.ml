@@ -869,9 +869,6 @@ type move_decl = {
   mv_policy : string list;  (* lawful policy tags (e.g. ["GDPR"; "HIPAA"]). The
                                topos kernel checks that the move is compatible
                                with the target world's compliance requirements. *)
-  mv_requires_caps : string list;  (* the required capability tokens. The type
-                                      checker verifies at compile time that the
-                                      caller declares the caps. *)
   mv_loc : location;
 }
 
@@ -914,7 +911,6 @@ type reduction_decl = {
   rd_shot_ordering : shot_ordering;
   rd_type_params : string list;
   rd_clauses : reduction_clause list;
-  rd_fold_name : string option;           (* the canonical fold name, e.g. "sum_f64" *)
   rd_loc : location;
 }
 

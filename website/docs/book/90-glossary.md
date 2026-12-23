@@ -46,8 +46,7 @@ one (see **law**), and the keyword `cell` declares a higher one.
 at different levels (see chapter 6's ladder).
 
 **move**, an arrow between places that transports sections, mapping fields
-clause by clause (a morphism of objects); it may declare `requires CAP`,
-a capability that is not yet enforced (chapter 20).
+clause by clause (a morphism of objects), and applied like a fun, `M(s)`.
 
 **view**, a read-only arrow out of a place (an observation; part of the
 place's presheaf).

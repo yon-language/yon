@@ -221,7 +221,6 @@ let console_reduction : reduction_decl = {
   r_name = "__Console";
   r_target = "Output";
   r_multi_shot = false;
-  r_fold_name = None;
   r_handlers = [
     { hc_op = "print";
       hc_params = [("s", TyPlace "text")];

@@ -1,5 +1,5 @@
 place Entry {
-  reduction Accumulate of Counter fold "sum_f64" {
+  reduction Accumulate of Counter {
     seed := 0
     on tick(n: Number) {
       return n

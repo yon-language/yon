@@ -79,6 +79,7 @@ KEYWORD_ALLOWLIST = {
     "along",   # the second half of the old transport, refused: hott/dev_old_carry
     "and",     # refused, written `&&`: expression/dev_word_and
     "or",      # refused, written `||`: expression/dev_word_or
+    "requires",  # a word of a refused form: move/dev_requires
     "at",      # a word of a refused form: repeat/dev_repeat
     "most",    # a word of a refused form: repeat/dev_repeat
     "repeat",  # a word of a refused form: repeat/dev_repeat

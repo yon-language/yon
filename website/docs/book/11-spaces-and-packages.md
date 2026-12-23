@@ -98,7 +98,7 @@ move ToKitchen from Order to Ticket {
 place Entry { }
 fun main: Number {
   table4 := Order ⟨ total 40 ⟩
-  fired := apply_move(ToKitchen, table4)
+  fired := ToKitchen(table4)
   return fired.total          // 44: read on the transported instance
 }
 ```
@@ -109,7 +109,7 @@ To run it, save these files under `restaurant/` and compile the directory:
 ./toolchain/yonc restaurant -o /tmp/restaurant && /tmp/restaurant; echo $?
 ```
 
-The exit code is `44`. The `Order` lives in `sala`; `apply_move(ToKitchen,
+The exit code is `44`. The `Order` lives in `sala`; `ToKitchen(
 table4)` transports it into `cucina` as a `Ticket`, applying `withTax` on the
 way, and you read `.total` on the transported instance.
 

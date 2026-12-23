@@ -569,7 +569,6 @@ let with_builtins (env : env) : env =
     rd_clauses = [];
     rd_shot_ordering = OrdSequential;
     rd_type_params = [];
-    rd_fold_name = None;
     rd_loc = dummy_loc;
   } in
   (* Between Boolean and the classifier.

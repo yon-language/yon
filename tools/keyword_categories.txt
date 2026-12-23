@@ -86,7 +86,6 @@ word	push	word
 word	quote	hott
 word	reduction	declaration
 word	refl	hott
-word	requires	word
 word	resolves	word
 word	return	control
 word	scope	control

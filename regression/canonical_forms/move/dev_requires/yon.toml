@@ -1,0 +1,5 @@
+[package]
+name = "dev_requires"
+
+[runtime]
+backend = "memory"

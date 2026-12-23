@@ -167,10 +167,6 @@
    * conversion/mapping. Lifting via the Parser_state module. *)
   let lift_inline_lambda_to_fun = Parser_state.lift_inline_lambda_to_fun
 
-  (* The fold name is never inferred from a reduction's name: a substring
-   * heuristic would be categorically impure. The fold is declared
-   * explicitly on the reduction, with the `fold` clause (fold_decl_opt):
-   *   reduction R of P fold "sum_f64" { ... } *)
 
   (* Builder for the geomorph declaration. Extracts the declared
    * categorical flags and rebuilds the AST declaration. *)
@@ -190,23 +186,6 @@
       gm_f_star_exact = true;   (* f^* is exact by definition *)
       gm_loc = loc }
 
-  (* Whitelist of the canonical folds the runtime supports. Called on an
-     explicit `fold "name"`; raises if the name is unknown. Only the runtime
-     truly knows the supported folds, but the parser front-runs the diagnostic
-     with a clear error instead of letting malformed MLIR through. *)
-  let validate_fold_name (name : string) (loc_start : Lexing.position) : string =
-    let known = [
-      "sum_f64"; "max_f64"; "min_f64";
-      "sum_i64"; "max_i64"; "min_i64";
-      "sum_vec_f64"; "max_vec_f64"; "or_bitset"
-    ] in
-    if List.mem name known then name
-    else
-      failwith (Printf.sprintf
-        "[parser] line %d: fold name '%s' not recognized. Canonical folds: %s"
-        loc_start.Lexing.pos_lnum
-        name
-        (String.concat ", " known))
 %}
 
 /* ─── Tokens ────────────────────────────────────────────────────────── */
@@ -1466,26 +1445,24 @@ visits_clause:
 
 move_decl:
   | MOVE name = IDENT FROM src = IDENT TO dst = IDENT
-    caps = optional_requires
+    move_requires
     LBRACE body = list(mapping_decl) RBRACE
     { { mv_name = name; mv_from = [src]; mv_to = Some dst; mv_on_error = None;
         mv_body = MoveMapping body;
         mv_policy = [];
-        mv_requires_caps = caps;
         mv_loc = mk_loc $startpos $endpos } }
   | MOVE name = IDENT UNIFIES srcs = ident_list
-    caps = optional_requires
+    move_requires
     LBRACE body = merge_body RBRACE
     { { mv_name = name; mv_from = srcs; mv_to = None; mv_on_error = None;
         mv_body = MoveMerge body;
         mv_policy = [];
-        mv_requires_caps = caps;
         mv_loc = mk_loc $startpos $endpos } }
 
-(* optional `requires CAP1, CAP2` clause. *)
-optional_requires:
-  | /* empty */         { [] }
-  | REQUIRES cs = separated_nonempty_list(COMMA, IDENT)  { cs }
+(* `requires CAP` is read to be refused. *)
+move_requires:
+  | /* empty */ { () }
+  | REQUIRES    { form_gone "`requires` is not a clause of a move: a capability that is not enforced is not written" }
 
 mapping_decl:
   | src = IDENT TO dst = IDENT BY fn = IDENT
@@ -1543,7 +1520,7 @@ reduction_decl:
     tp = loption(reduction_type_params)
     OF target = IDENT
     multi = boption(WITH_MULTI_SHOT)
-    explicit_fold = fold_decl_opt
+    fold_decl_opt
     LBRACE clauses = list(reduction_clause) RBRACE
     { (* No more distributed policy. The fold, if present, is explicit. The
        * cross-space semantics live in geom_morphism, not in the reduction. *)
@@ -1551,14 +1528,12 @@ reduction_decl:
         rd_clauses = clauses;
         rd_shot_ordering = OrdSequential;
         rd_type_params = tp;
-        rd_fold_name = explicit_fold;
         rd_loc = mk_loc $startpos $endpos } }
 
-(* The explicit keyword `fold "sum_f64"` declares the canonical fold. When
-   absent the reduction has no fold. *)
+(* `fold "…"` on a reduction is read to be refused. *)
 fold_decl_opt:
-  |                          { None }
-  | FOLD name = STR_LIT      { Some (validate_fold_name name $startpos(name)) }
+  |              { () }
+  | FOLD STR_LIT { form_gone "a reduction takes no `fold \"\xe2\x80\xa6\"`: how a reduction is carried out is not a name written in the source" }
 
 (* A reduction carries no distribution policy clause: the distributed
  * semantics lives entirely in geomorph. *)
@@ -2027,10 +2002,8 @@ other_atom:
    * synthesized builtin. *)
   | HEYT_INT_KW LPAREN v = expr COMMA m = expr RPAREN
     { ECall ("__heyt_int_make", [v; m], mk_loc $startpos $endpos) }
-  | HEYT_INT_KW LPAREN v = expr RPAREN
-    { (* heyt_int(value): no mask means mask 0 (no Unknown bits) *)
-      let loc = mk_loc $startpos $endpos in
-      ECall ("__heyt_int_make", [v; ELit (LitNumber 0.0, loc)], loc) }
+  | HEYT_INT_KW LPAREN expr RPAREN
+    { form_gone "`heyting(v)` takes its mask: a value of heyting<N> is built one way, from a value and the mask of its unknown trits, heyting(v, 0) when all are known" }
   (* handle lambdas inline.
    * Categorical stratification preserved: the lambda has a dedicated tag
    * (move/reduction/morph), produces TyMoveHandle/etc.

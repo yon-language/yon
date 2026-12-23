@@ -1,5 +1,5 @@
 place Entry {
-  move EurToUsd from Account_EUR to Account_USD requires MoneyTransfer {
+  move EurToUsd from Account_EUR to Account_USD {
     balance to balance by scale_eur_usd
   }
   fun scale_eur_usd(x: Number): Number {
@@ -18,7 +18,7 @@ place Entry {
 
     /* Apply move — emit runtime Cap.check sotto */
     alice_eur := Account_EUR ⟨ balance 100 ⟩
-    alice_usd := apply_move(EurToUsd, alice_eur)
+    alice_usd := EurToUsd(alice_eur)
     return alice_usd.balance
   }
 }

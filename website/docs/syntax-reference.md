@@ -163,11 +163,11 @@ functions, a function has one type.
 | [`hit`](/book/keywords#hit), [`hit_elim`](/book/keywords#hit_elim) | ✗ | Forms of the **kernel**, refused on the surface: a nullary arm is its name, an injection `x ↪ Arm`, the eliminator `match` |
 | [`comp(line)[faces]`](/book/keywords#comp) / [`hcomp T[faces]`](/book/keywords#hcomp) | ✓ | Kan composition along a line / homogeneous composition; reduced by the kernel (`regression/yon_tests/prove`) |
 | [`quote(c, a)`](/book/keywords#quote) / [`el_match(target, ret, body)`](/book/keywords#el_match) | ✓ | Universe-code introduction / elimination for `El(c)`; lowers to the inhabitant / the body application. The deeper Tarski reflection is still ahead |
-| `heyting(v)`, `heyting(v, mask)` | ✓ | Heyting-integer constructor (mask marks Unknown trits) |
+| `heyting(v, mask)` | ✓ | Heyting-integer constructor (the mask marks the Unknown trits, `0` when there is none) |
 
 The **inline handle lambdas** are one per arrow kind. They can be bound to a
 name, composed, and applied: a bound or composed handle is called like a
-function, and `apply_move` accepts a locally bound move lambda. Composition is
+function. Composition is
 kind-checked: both sides of the same kind, or a view or reduction
 post-composed with a `fun`.
 
@@ -373,7 +373,7 @@ accepted in silence.
 
 | Form | Status | Meaning |
 |---|---|---|
-| `move m from P to Q [requires CAP1, CAP2] { a to b by f ... }` | ✓ | Move between places; the body is a list of **mapping clauses**; [`requires`](/book/keywords#requires) lists capabilities |
+| `move m from P to Q { a to b by f ... }` | ✓ | Move between places; the body is a list of **mapping clauses**; applied like a fun, `m(s)` |
 | `move m unifies A, B { share f1, f2  conflict on f resolves to fn }` | ✓ | Merge move: shared fields plus per-field conflict resolution; applied with `Move.merge(m, s1, s2)`, result in the first source place |
 | `a to b by f` | ✓ | The clause of a move: the field `b` of the target is `f` of the field `a`; `by fun(x) => e` inline lambda allowed |
 | `morph F from W to V { on object(...) { } on morphism op via op2 }` | ✓ | Functor by components; `on object: fun(...) => e` inline form allowed; `on`, `object`, `morphism` stay free as user identifiers |
@@ -381,7 +381,7 @@ accepted in silence.
 | `nat transform t from F to G { for each X by fnX }` | ✓ | Natural transformation: one component per object |
 | `geomorph g from P to Q { pull(...) { } push(...) { } }` | ✓ | Geometric morphism, the adjoint pair f* ⊣ f∗: [`pull`](/book/keywords#pull) is the inverse image, [`push`](/book/keywords#push) the direct image. No clause states that they are exact: it is proven, not written |
 | `view V of P { show f  show f = e  show f as "label" }` | ✓ | Derived projection of a place, lowered to a record place plus a constructor: `V(x)` builds the projection, fields read normally |
-| `reduction R[<T>] of P [with multishot] [fold "sum_f64"] { on op(params) { } x := e }` | ✓ | A reduction; clauses are contextual `on` handlers and `x := e` definitions. (The `forward`/`backward`/`bi` directions and the `lawful`/`invertible` modifiers are retired: they were obligations nobody verified) |
+| `reduction R[<T>] of P [with multishot] { on op(params) { } x := e }` | ✓ | A reduction; clauses are contextual `on` handlers and `x := e` definitions. (The `forward`/`backward`/`bi` directions and the `lawful`/`invertible` modifiers are retired: they were obligations nobody verified) |
 
 ## Topos declarations
 
@@ -441,8 +441,7 @@ and **transparently recovered** after a crash (virgin channel, epoch advanced,
 one retry).
 
 Hermeticity model: **cross-package = process isolation** (kernel MMU, values
-only on the wire); **intra-package = typed/logical** (visibility, `internal`;
-a move's `requires` check is emitted but not yet enforced, chapter 20) with opt-in physical heap separation
+only on the wire); **intra-package = typed/logical** (visibility, `internal`) with opt-in physical heap separation
 (`YON_BACKEND=separate`).
 
 ## Standard library (module index)

@@ -2391,6 +2391,13 @@ let nullary_decl_refusal (fn : fun_decl) : type_error list =
       "a pure fun without arguments is declared without (): fun %s: T" base)
   else []
 
+(* The two places of a declared move, where the name is not a fun nor a variable. *)
+let move_ends (env : Tyenv.env) (name : string) : (string * string) option =
+  if Tyenv.lookup_fun env name <> None || Tyenv.lookup_var env name <> None then None
+  else match Move_engine.lookup_move name with
+    | Some { mv_from = [src]; mv_to = Some dst; _ } -> Some (src, dst)
+    | _ -> None
+
 (* A pure nullary is a point: it is named without (). One that acts is called with (). *)
 let nullary_refusal (env : Tyenv.env) (name : string) (args : expr list) (loc : location)
     : string option =
@@ -2699,6 +2706,24 @@ and infer_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
   | EHITElim (EVar ("__match", _), branches, x, loc)
     when scrutinee_has_cells env ctx x ->
       cell_match env ctx branches x loc None
+
+  | ECall ("apply_move", args, loc) ->
+      let m = match args with EVar (m, _) :: _ -> m | _ -> "M" in
+      err_coded Error_codes.Writing_refused loc (Printf.sprintf
+        "`apply_move` is a second way to apply a move: a move is applied like a fun, %s(s)" m)
+
+  (* A move from P to Q applied: its argument is a section of P, its value a section of Q. *)
+  | ECall (name, args, loc) when move_ends env name <> None ->
+      let (src, dst) = Option.get (move_ends env name) in
+      (match args with
+       | [arg] ->
+           let* () = check env ctx arg (TyUser src) in
+           Hashtbl.replace Surface_ast.elaborated_calls (Surface_ast.span_of loc)
+             (ECall ("apply_move", [EVar (name, loc); arg], loc));
+           ok (TyUser dst)
+       | _ ->
+           err loc (Printf.sprintf "%s is a move from %s to %s: it applies to one section of %s"
+                      name src dst src))
 
   | ECall (name, args, loc) when nullary_refusal env name args loc <> None ->
       err loc (Option.get (nullary_refusal env name args loc))

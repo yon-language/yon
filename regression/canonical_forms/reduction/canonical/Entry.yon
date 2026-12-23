@@ -1,5 +1,5 @@
 place Entry {
-  reduction Sum<T> of Tally with multishot fold "sum_f64" {
+  reduction Sum<T> of Tally with multishot {
     seed := 0
     on add(x: Number) {
       return x

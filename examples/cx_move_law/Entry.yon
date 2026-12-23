@@ -9,7 +9,7 @@ place Entry {
   }
   fun main: Number {
     c := Celsius ⟨ degrees 100 ⟩
-    f := apply_move(ToFahrenheit, c)
+    f := ToFahrenheit(c)
     return f.degrees
   }
 }

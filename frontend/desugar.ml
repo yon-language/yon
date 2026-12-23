@@ -2746,8 +2746,7 @@ let desugar_reduction_decl (rd : S.reduction_decl) : C.reduction_decl =
   { C.r_name = rd.S.rd_name;
     C.r_target = rd.S.rd_of;
     C.r_handlers = handlers;
-    C.r_multi_shot = rd.S.rd_multi_shot;
-    C.r_fold_name = rd.S.rd_fold_name; }
+    C.r_multi_shot = rd.S.rd_multi_shot; }
 
 (* desugar_world_decl: reify a surface world into the Core site C(W). The
  * topology J is read off the CONSTRUCTION (the world is a Core citizen;

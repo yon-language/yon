@@ -149,8 +149,7 @@ place Ticket {
 }
 ```
 
-A move may declare `requires CAP`; the check is emitted at each `apply_move`
-but not yet enforced (chapter 20). A move can touch only the fields its clauses
+A move is applied like a fun: `ToKitchen(order)`. A move can touch only the fields its clauses
 name.
 
 ## `reduction`: what the operations mean

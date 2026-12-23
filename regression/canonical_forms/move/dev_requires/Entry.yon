@@ -1,0 +1,7 @@
+place Entry {
+  fun scale(x: Number): Number { return x * 2 }
+  move EurToUsd from Eur to Usd requires MoneyTransfer {
+    balance to balance by scale
+  }
+  fun main: Number { return 0 }
+}

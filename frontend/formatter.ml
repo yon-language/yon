@@ -165,6 +165,8 @@ and fmt_expr (e : expr) : string =
       let open_paren = String.index call '(' in
       String.sub call 0 open_paren ^ "<" ^ String.concat ", " targs ^ ">"
       ^ String.sub call open_paren (String.length call - open_paren)
+  | ECall ("__heyt_int_make", [v; m], _) ->
+      Printf.sprintf "heyting(%s, %s)" (fmt_expr v) (fmt_expr m)
   | ECall ("__is", [a; p], _) -> fmt_expr a ^ " is " ^ fmt_expr p
   | ECall (name, [a; b], _) when List.mem_assoc name connectives ->
       Printf.sprintf "%s %s %s" (fmt_expr a) (List.assoc name connectives) (fmt_expr b)
@@ -606,9 +608,7 @@ let fmt_move (f : fmt) (mv : move_decl) : unit =
       (* Form A: `move N from W1 to W2 (requires Cap)? { mappings }` *)
       let from_w = match mv.mv_from with [w] -> w | _ -> raise Exit in
       let to_w = match mv.mv_to with Some w -> w | None -> raise Exit in
-      let reqs = match mv.mv_requires_caps with
-        | [] -> "" | cs -> " requires " ^ String.concat ", " cs in
-      line f (Printf.sprintf "move %s from %s to %s%s {" mv.mv_name from_w to_w reqs);
+      line f (Printf.sprintf "move %s from %s to %s {" mv.mv_name from_w to_w);
       f.indent <- f.indent + 1;
       List.iter (fun (m : mapping_decl) ->
         line f (Printf.sprintf "%s to %s by %s"
@@ -719,10 +719,8 @@ let fmt_top (f : fmt) (td : top_decl) : unit =
        let tps = match rd.rd_type_params with
          | [] -> "" | ps -> "<" ^ String.concat ", " ps ^ ">" in
        let multi = if rd.rd_multi_shot then " with multishot" else "" in
-       let fold = match rd.rd_fold_name with
-         | Some n -> Printf.sprintf " fold \"%s\"" n | None -> "" in
-       line f (Printf.sprintf "reduction %s%s of %s%s%s {"
-                 rd.rd_name tps rd.rd_of multi fold);
+       line f (Printf.sprintf "reduction %s%s of %s%s {"
+                 rd.rd_name tps rd.rd_of multi);
        f.indent <- f.indent + 1;
        List.iter (function
          | RcLet (n, e, _) -> line f (Printf.sprintf "%s := %s" n (fmt_expr e))

@@ -671,7 +671,7 @@ _TEMPS_lowering = dict(_TOPOS_lowering, **{"w/Celsius.yon": program("test_audit_
 _MOVE_lowering = ("place Entry {{\n{local}"
          "  move M from Celsius to Fahrenheit {{\n    degrees to degrees by {by}\n  }}\n"
          "  fun main: Number {{\n    mut c := Celsius ⟨ degrees 100 ⟩\n"
-         "    f := apply_move(M, c)\n    return f.degrees + {bias}\n  }}\n}}\n")
+         "    f := M(c)\n    return f.degrees + {bias}\n  }}\n}}\n")
 
 
 def test_a_move_applies_a_local_handler(tmp_path):

@@ -49,13 +49,11 @@ def _refused_by_the_parser(f: Path) -> bool:
 # the formatter writes is read with other sites beside the tree (Ast_compare.sites). Strict: a file
 # that formats again fails the run, and its entry must go with the defect.
 DECIMAL = "yonfmt writes 1.0 as 1"
-HEYTING = "yonfmt writes heyting(v) as the internal __heyt_int_make(v, 0)"
 NEGATIVE = "yonfmt writes the negative literal -n as 0 - n"
 MOTIVE = "yonfmt writes ind_path(0, d, p) as induct(d, p), and the 0 that was written is lost"
 USES = "yonfmt drops `uses algebra` from a place declared by its arms"
 KNOWN_DEFECTS = {
     ROOT / "examples" / "false_coherence.yon": DECIMAL,
-    ROOT / "examples" / "kw_heyting" / "Entry.yon": HEYTING,
     ROOT / "prelude" / "heap" / "FnvHeap.yon": NEGATIVE,
     ROOT / "examples" / "kw_paths" / "Entry.yon": MOTIVE,
     ROOT / "regression" / "yon_tests" / "runtime" / "j_computes.yon": MOTIVE,
@@ -107,7 +105,6 @@ def test_formatter_is_idempotent_on_corpus(tmp_path):
 # the defect is fixed.
 DEFECT_PROGRAMS = [
     ("decimal_literal.yon", "x + 1.0", DECIMAL),
-    ("heyting_literal.yon", "heyting(5)", HEYTING),
     ("negative_literal.yon", "-3750763034362895579", NEGATIVE),
     ("ind_path_motive.yon", "ind_path(0, diag,", MOTIVE),
     ("uses_algebra_on_arms.yon", "place Coin uses algebra Turn {", USES),
@@ -123,6 +120,17 @@ def test_formatter_keeps_what_was_written(tmp_path, name, kept, defect):
     f.write_text(program("test_formatter/" + name))
     rc, out = _fmt(f)
     assert rc == 0, f"the round-trip refuses the formatting ({defect})"
+    assert kept in out, f"{kept!r} is not in the formatted text"
+
+
+@pytest.mark.skipif(not FMT.exists(), reason="yonfmt not built")
+@pytest.mark.parametrize("name,kept", [
+    ("heyting_literal.yon", "heyting(5, 0)")])
+def test_formatter_writes_the_form_of_the_source(tmp_path, name, kept):
+    f = tmp_path / name
+    f.write_text(program("test_formatter/" + name))
+    rc, out = _fmt(f)
+    assert rc == 0, out
     assert kept in out, f"{kept!r} is not in the formatted text"
 
 

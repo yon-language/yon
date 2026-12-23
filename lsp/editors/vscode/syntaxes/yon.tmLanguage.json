@@ -69,7 +69,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.operator.word.yon",
-          "match": "\\b(algebra|as|by|carried|comp|compose|drop|each|fold|from|hcomp|in|is|law|multishot|not|of|parallel|pull|push|requires|resolves|share|show|spawn|through|to|unifies|uses|via|visits|where|with)\\b"
+          "match": "\\b(algebra|as|by|carried|comp|compose|drop|each|fold|from|hcomp|in|is|law|multishot|not|of|parallel|pull|push|resolves|share|show|spawn|through|to|unifies|uses|via|visits|where|with)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",

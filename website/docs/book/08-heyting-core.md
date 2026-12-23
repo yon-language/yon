@@ -24,7 +24,7 @@ fun main: Number {
   p := present
   both := p ∧ u            // unknown: conjunction with the undecided
   imp := u → p             // present: anything implies the present
-  h1 := heyting(5)          // trits 101, all certain
+  h1 := heyting(5, 0)        // trits 101, all certain
   h2 := heyting(5, 2)       // middle trit unknown
   hand := h1 &? h2           // trit-wise, unknown propagates
   return match decide(imp) { Present => 42, Absent => 0, Unknown => 1 }
@@ -39,7 +39,7 @@ The operator families keep the two logics visually distinct:
   (`present ∧ unknown` is `unknown`; `unknown → present` is `present`);
 - `&? |? ^? ~?` are **trit-wise** on `heyting<N>`: an integer whose bits
   each carry their own certainty, with an Unknown mask that propagates
-  bit by bit. `heyting(v)` has no unknown bits; `heyting(v, mask)` marks
+  bit by bit. `heyting(v, 0)` has no unknown bits; `heyting(v, mask)` marks
   the masked ones.
 
 Bridges: `to_prop` sends a Boolean into Ω. The way back is `decide(p)`,

@@ -69,9 +69,8 @@ date.
   allows only to a cell (chapter 14). `Vec` is to become a persistent trie of 32
   ways on the FNV heap, and `XSet` is to go, in favour of `XRelSet`. Until then a
   process holds at most 256 `XSet`s, and a slot of that pool is never reclaimed.
-- **Capabilities are declared, not enforced.** A move whose `requires`
-  capability is absent is not yet refused, and the static rule (a caller of a
-  `requires` move must itself hold the capability) is not yet checked
+- **Capabilities are not enforced.** There is a registry of tokens, and no
+  rule that who calls an arrow which needs a capability must hold it
   (chapter 20).
 - **Deadlocks are not detected.** Spaces share no memory, so a data race cannot
   happen by construction; but two Spaces whose synchronous calls form a cycle

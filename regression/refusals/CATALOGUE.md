@@ -640,7 +640,7 @@ error[E1003]: `heyting(v)` takes its mask
  3 |     h := heyting(5)
    |          ^^^^^^^^^^
    = why: a value of heyting<N> is built one way, from a value and a mask
-   = write: heyting(v, m), with m the full mask
+   = write: heyting(v, 0), with 0 the mask when every trit is known
 ```
 
 ### NO-046 `imp-classic` · E1003 · grammar
@@ -837,10 +837,14 @@ error[E1003]: a reduction takes no `fold "…"`
 ### NO-059 `requires` · E1003 · grammar
 
 - book: book 20-capabilities, «Status»
-- proof to write: to be written from the move of examples/capability_flow_demo/Entry.yon, with its places
+- proof: `regression/canonical_forms/move/dev_requires`
 
 ```
 error[E1003]: `requires` is not a clause of a move
+  --> Entry.yon:3:33
+   |
+ 3 |   move EurToUsd from Eur to Usd requires MoneyTransfer {
+   |                                 ^^^^^^^^^^^^^^^^^^^^^^
    = why: a capability that is not enforced is not written
    = write: this form has no successor
 ```

@@ -1,6 +1,6 @@
 place Entry {
   fun main: Number {
-    h1 := heyting(5)
+    h1 := heyting(5, 0)
     return 0
   }
 }

@@ -135,7 +135,6 @@ and reduction_decl = {
   r_target : string;
   r_handlers : handler_clause list;
   r_multi_shot : bool;
-  r_fold_name : string option;       (* canonical fold name, declared explicitly via `fold "..."` *)
 }
 
 (* A generator of the Grothendieck topology J on the site C(W). Each way of

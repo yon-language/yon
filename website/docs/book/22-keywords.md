@@ -295,7 +295,7 @@ The ordinary function, and the inline lambda form `fun(x) => e` where an argumen
 
 #### `move`
 
-A map between two places: `move m from A to B { }` with a body of mapping clauses, or the inline `move(s: P) => e from P to Q`. Applied with `apply_move`.
+A map between two places: `move m from A to B { }` with a body of mapping clauses, or the inline `move(s: P) => e from P to Q`. Applied like a fun, `m(s)`.
 
 #### `view`
 
@@ -432,7 +432,7 @@ place Entry {
     m := Move.merge(Merge, a, b)
     wide := Wide ⟨ x 4
       y 5 ⟩
-    narrow := apply_move(Squeeze, wide)
+    narrow := Squeeze(wide)
     return m.v + m.w + narrow.x + narrow.total   // 7 + 1 + 4 + 10 = 22
   }
 }`}
@@ -456,7 +456,7 @@ States a law of an algebra over its carrier, with the symbols of logic: `law com
 
 #### `fold`
 
-Names a reduction's canonical fold: `reduction R of P fold "sum_f64" { ... }`.
+`List.fold_left`, `s.fold(...)`: the word of the fold in the names of funs and methods. Refused (E1003) in `reduction R of P fold "..."`.
 
 <CodeWindow file="kw_algebra/"
             run="yonc kw_algebra/ -o kw_alg && ./kw_alg; echo $?"
@@ -704,7 +704,7 @@ fun main(): Number visits Output {
 
 #### `requires`
 
-`move m ... requires CAP1, CAP2`: the capabilities a move declares. The check is emitted at each `apply_move` but not yet enforced (chapter 20).
+Refused (E1003): a capability that is not enforced is not written (chapter 20).
 
 #### `multishot`
 
@@ -851,7 +851,7 @@ fun main(): Number visits Output {
   p := present
   both := p ∧ u              // unknown: conjunction with the undecided
   imp := u → p               // present: anything implies the present
-  h1 := heyting(5)           // trits 101, all certain
+  h1 := heyting(5, 0)         // trits 101, all certain
   h2 := heyting(5, 2)        // middle trit unknown
   hand := h1 &? h2           // trit-wise, the unknown propagates
   return match decide(imp) { Present => 42, Absent => 0, Unknown => 1 }
