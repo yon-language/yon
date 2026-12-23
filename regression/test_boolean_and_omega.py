@@ -1,11 +1,11 @@
 """Boolean and Omega are two places, each with its algebra, and the connectives are theirs.
 
-Boolean is the coproduct of two points with the algebra of Boole: `and`, `or`, `not` (and `=>`,
-written `not a or b`) take Booleans and give a Boolean. Omega is the subobject classifier, three
-points (present, absent, unknown) of its carrier, with the algebra of Heyting G3: `&&?`, `||?`,
-`!?`, `=>?`. A connective of Boolean on an Omega, or on a Number, is refused with the spelling it
+Boolean is the coproduct of two points with the algebra of Boole: `&&`, `||`, `!`
+take Booleans and give a Boolean. Omega is the subobject classifier, three points (present,
+absent, unknown) of its carrier, with the algebra of Heyting G3: `∧`, `∨`, `¬`, `→`. A
+connective of Boolean on an Omega, or on a Number, is refused with the spelling it
 asks for; the one arrow between the two places is the canonical injection Boolean -> Omega.
-In G3, unknown =>? unknown is present; `not a or b` would give unknown, and is refused on Omega.
+In G3, unknown → unknown is present; `!a || b` would give unknown, and is refused on Omega.
 """
 import subprocess
 from pathlib import Path
@@ -45,10 +45,9 @@ _DECIDE = "match decide({}) {{ Present => 42, Absent => 0, Unknown => 20 }}"
 
 
 @pytest.mark.parametrize("expr, words", [
-    ("p or q", "`or` is an operation of Boolean, and this operand is an Omega: on Omega it is written `||?`"),
-    ("p and q", "`and` is an operation of Boolean, and this operand is an Omega: on Omega it is written `&&?`"),
-    ("not p", "`not` is the negation of Boolean, and this is an Omega: on Omega it is written `!?`"),
-    ("p => q", "on Omega it is written `!?` (and `a => b` is `a =>? b`)"),
+    ("p || q", "`||` is an operation of Boolean, and this operand is an Omega: on Omega it is written `∨`"),
+    ("p && q", "`&&` is an operation of Boolean, and this operand is an Omega: on Omega it is written `∧`"),
+    ("!p", "`!` is the negation of Boolean, and this is an Omega: on Omega it is written `¬`"),
 ])
 def test_a_connective_of_boolean_on_omega_is_refused(tmp_path, expr, words):
     rc, out = _emit(tmp_path, "  fun f(p: Omega, q: Omega): Omega { return " + expr + " }\n"
@@ -57,9 +56,9 @@ def test_a_connective_of_boolean_on_omega_is_refused(tmp_path, expr, words):
 
 
 @pytest.mark.parametrize("expr, words", [
-    ("not 0", "`not` takes a Boolean, and this is Number"),
-    ("3 and 0", "`and` takes Booleans, and this operand is Number"),
-    ("3 or 0", "`or` takes Booleans, and this operand is Number"),
+    ("!0", "`!` takes a Boolean, and this is Number"),
+    ("3 && 0", "`&&` takes Booleans, and this operand is Number"),
+    ("3 || 0", "`||` takes Booleans, and this operand is Number"),
 ])
 def test_a_connective_of_boolean_on_a_number_is_refused(tmp_path, expr, words):
     rc, out = _emit(tmp_path, "  fun main: Number { return if " + expr + " then 1 else 2 }\n")
@@ -68,14 +67,14 @@ def test_a_connective_of_boolean_on_a_number_is_refused(tmp_path, expr, words):
 
 def test_the_connectives_of_boolean_on_booleans(tmp_path):
     assert _run(tmp_path, "  fun main: Number {\n    a := 1 < 2\n    b := 2 < 1\n"
-                          "    return if (a and not b) or b then 42 else 1\n  }\n") == 42
+                          "    return if (a && !b) || b then 42 else 1\n  }\n") == 42
 
 
 @pytest.mark.parametrize("expr, exit", [
-    ("unknown =>? unknown", 42),       # a -> a is the top in G3
-    ("unknown ||? !? unknown", 20),    # the excluded middle is no law of G3
-    ("!? unknown", 0),                 # the pseudo-complement of unknown is absent
-    ("present &&? unknown", 20),
+    ("unknown → unknown", 42),         # a -> a is the top in G3
+    ("unknown ∨ ¬unknown", 20),        # the excluded middle is no law of G3
+    ("¬unknown", 0),                   # the pseudo-complement of unknown is absent
+    ("present ∧ unknown", 20),
 ])
 def test_the_connectives_of_omega_compute_in_g3(tmp_path, expr, exit):
     assert _run(tmp_path, "  fun main: Number { return " + _DECIDE.format(expr) + " }\n") == exit

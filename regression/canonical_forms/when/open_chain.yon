@@ -2,7 +2,10 @@ place Entry {
   fun main: Number {
     x := 42
     mut r := 0
-    when x == 1 { r <- 1 } when x == 42 { r <- 42 }
+    when x == 42 { r <- r + 1 }
+    when x > 0 { r <- r + 1 }
+    when x == 42 { r <- r + 10 } otherwise when x > 0 { r <- r + 100 }
+    when x == 1 { r <- r + 100 } otherwise when x == 2 { r <- r + 100 } otherwise { r <- r + 30 }
     return r
   }
 }

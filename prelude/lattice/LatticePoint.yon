@@ -53,9 +53,9 @@ internal place LatticePoint carried by i64 {
            else DomainError ⟨ message "not an orbit of the shell under M24, an integer in [0, 12)" ⟩
   }
   fun orbit_count(o: Number) on error DomainError: Number {
-    return if o == 0 or o == 1 or o == 2 or o == 3 then 276
+    return if o == 0 || o == 1 || o == 2 || o == 3 then 276
            else if o == 4 then 1518 else if o == 5 then 42504 else if o == 6 then 53130
-           else if o == 7 or o == 8 then 24 else if o == 9 then 12144
+           else if o == 7 || o == 8 then 24 else if o == 9 then 12144
            else if o == 10 then 24288 else if o == 11 then 61824
            else DomainError ⟨ message "not an orbit of the shell under M24, an integer in [0, 12)" ⟩
   }

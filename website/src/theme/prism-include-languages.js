@@ -44,7 +44,7 @@ export default function prismIncludeLanguages(PrismObject) {
     // BEGIN generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)
     keyword: new RegExp(
       '\\b(?:' +
-        'absent|aggregates|algebra|and|as|at|back|by|carried|cell|clear|comp|compose|converts|do|drop|each|el_match|else|emit|escape|every|exact|fold|for|forces|forever|from|fst|fun|functor|geomorph|given|hcomp|here|heyting|if|import|in|ind_path|induct|internal|is|iter|law|maps|match|morph|morphism|most|move|multishot|mut|nat|not|of|operation|or|otherwise|over|pair|parallel|place|present|produce|promote|proof|prop|pull|push|quote|reduction|refl|repeat|requires|resolves|return|scope|sequence|share|show|snd|space|spawn|stream|then|this|through|times|to|topos|unifies|unknown|uses|via|view|visits|walk|when|where|while|wire|with' +
+        'absent|aggregates|algebra|as|at|back|by|carried|cell|clear|comp|compose|converts|do|drop|each|el_match|else|emit|escape|every|exact|fold|for|forces|forever|from|fst|fun|functor|geomorph|hcomp|here|heyting|if|import|in|ind_path|induct|internal|is|iter|law|maps|match|morph|morphism|most|move|multishot|mut|nat|not|of|operation|otherwise|over|pair|parallel|place|present|produce|promote|proof|prop|pull|push|quote|reduction|refl|repeat|requires|resolves|return|scope|sequence|share|show|snd|space|spawn|stream|then|this|through|times|to|topos|unifies|unknown|uses|via|view|visits|walk|when|where|while|wire|with' +
         ')\\b',
     ),
     boolean: /\b(?:false|true)\b/,
@@ -52,7 +52,7 @@ export default function prismIncludeLanguages(PrismObject) {
     function: /\b[a-z_][A-Za-z0-9_]*(?=\s*\()/,
     number: /\b\d[\d_]*(?:\.\d+)?(?:ms|s|min|h|d|y)?\b/,
     // BEGIN generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py): operators
-    operator: /&&\?|<=>|=>\?|>->|\|->|\|\|\?|!=|!\?|&&|&\?|\+\+|->|:=|:U|<-|<=|==|=>|>=|\^\?|\|>|\|\?|\|\||~\?|!|%|&|\*|\+|-|\/|<|=|>|@|\^|\||~|¬|→|↔|↦|↪|∧|∨|≠|⟨|⟩/,
+    operator: /<=>|!=|&&|&\?|->|:=|:U|<-|<=|==|=>|>=|\^\?|\|\?|\|\||~\?|!|%|&|\*|\+|-|\/|<|=|>|@|\^|\||~|¬|→|↔|↦|↪|∧|∨|≠|⟨|⟩/,
     // END generated from regression/GRAMMAR.tokens: operators
     punctuation: /[{}()[\];:,]/,
   };

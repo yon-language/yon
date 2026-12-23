@@ -6,8 +6,8 @@ place Entry {
   fun main: Number {
     t := true
     f := false
-    conj := (t and f)
-    disj := (t or f)
+    conj := (t && f)
+    disj := (t || f)
     return 0
   }
 }

@@ -85,14 +85,14 @@ def test_the_space_has_a_region_for_each_heap_made_when_it_starts(tmp_path):
     # the LeechHeap's root (64 words of state, the next generation of each
     # of the 202,902 places of the tree over the shell)
     body = ("  f := SystemOs.fnv_heap_region\n  l := SystemOs.leech_heap_region\n"
-            "  return if SystemOs.words(f) == 65664 and SystemOs.words(l) == 202966"
-            " and f != l then 42 else 1\n")
+            "  return if SystemOs.words(f) == 65664 && SystemOs.words(l) == 202966"
+            " && f != l then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 
 
 def test_the_region_of_the_space_is_the_same_at_every_ask(tmp_path):
     body = ("  return if SystemOs.fnv_heap_region == SystemOs.fnv_heap_region"
-            " and SystemOs.leech_heap_region == SystemOs.leech_heap_region"
+            " && SystemOs.leech_heap_region == SystemOs.leech_heap_region"
             " then 42 else 1\n")
     assert _value(tmp_path, body, main="main") == 42
 
@@ -114,7 +114,7 @@ def test_shared_map_twice_under_one_name_is_one_region_of_the_same_words(tmp_pat
             f"  b := SystemOs.shared_map(\"{name}\", 8)\n"
             "  return match a {\n"
             "    Region as ra => (match b {\n"
-            "      Region as rb => (if SystemOs.words(ra) == 8 and SystemOs.words(rb) == 8\n"
+            "      Region as rb => (if SystemOs.words(ra) == 8 && SystemOs.words(rb) == 8\n"
             f"                       then (match SystemOs.shared_remove(\"{name}\") {{\n"
             "                         Boolean as gone => (if gone then 42 else 3),\n"
             "                         DomainError as d => 4 })\n"
@@ -184,7 +184,7 @@ def test_a_timeout_of_zero_is_a_domain_error(tmp_path):
 
 def test_the_monotonic_clock_does_not_go_back(tmp_path):
     body = ("  a := SystemOs.monotonic_ns()\n  b := SystemOs.monotonic_ns()\n"
-            "  return if b >= a and a > 0 then 42 else 1\n")
+            "  return if b >= a && a > 0 then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 
 

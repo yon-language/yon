@@ -54,6 +54,8 @@ REFUSED = {
     "hit_elim": ("variant/dev_old_hit_elim", "hit_elim is a form of the kernel"),
     "plam": ("variant/dev_old_plam", "written walk i => e"),
     "carry": ("hott/dev_old_carry", "carry x along e is not written"),
+    "and": ("expression/dev_word_and", "written a && b"),
+    "or": ("expression/dev_word_or", "written a || b"),
     "along": ("hott/dev_old_carry", "carry x along e is not written"),
 }
 

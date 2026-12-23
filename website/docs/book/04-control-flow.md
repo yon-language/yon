@@ -9,9 +9,9 @@ sidebar_position: 4
 <!-- yon-gate: exit 42 -->
 ```yon
 fun main: Number {
-  x := present
+  x := 7
   mut acc := 0
-  when x is present { acc <- 10 }
+  when x is 7 { acc <- 10 }
   otherwise { acc <- 1 }
 
   grade := if acc > 5 then 2 else 3            // expression form
@@ -35,9 +35,10 @@ fun main: Number {
 through it, every `acc <- e` updates it. Mutability shows where it is born: a
 name defined with plain `:=` is a value, and writing it is refused (E2008).
 
-**`when` is the statement conditional.** It chains (`when c1 { } when c2 { }
-otherwise { }`) and accepts *pattern conditions*: `x is present`,
-`x is not 0`, combinable with `and`/`or`. One rule to know: a function's value
+**`when` is the statement conditional.** It chains, `when c1 { } otherwise when
+c2 { } otherwise { }`, and one branch runs; two `when` in a row are two
+decisions, and both may run. The condition is a Boolean, tests included:
+`x is 7`, `x is not 0`, combined with `&&`, `||`, `!`. One rule to know: a function's value
 is the value of its body, so `return` stands where the body ends — its last
 statement, or the last statement of each branch of a `when … otherwise` that
 ends the body. A `return` anywhere else is refused (E2002): a `when` without

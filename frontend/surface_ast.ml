@@ -306,7 +306,7 @@ let mut_sites : (string * int * int, unit) Hashtbl.t = Hashtbl.create 32
 let arm_coproduct_sites : (string * int * int, string) Hashtbl.t = Hashtbl.create 32
 
 (* The arrows, by site and name: application ↦, injection ↪, the old pipe refused. *)
-type arrow_kind = Apply | Inject | Old_pipe
+type arrow_kind = Apply | Inject
 let arrow_sites : (string * int * int * string, arrow_kind) Hashtbl.t = Hashtbl.create 32
 let arm_call_sites : (string * int * int * string, unit) Hashtbl.t = Hashtbl.create 32
 (* a name, or an application, that is a cell of a place, by site *)
@@ -523,20 +523,9 @@ and field_assignment = {
   fa_loc : location;
 }
 
-and condition =
-  | CondExpr of expr
-  | CondIs of expr * pattern                          (* "e is pattern" *)
-  | CondIsNot of expr * pattern                       (* "e is not pattern" *)
-  | CondAnd of condition * condition
-  | CondOr of condition * condition
-
-and pattern =
-  | PatVar of string                                  (* exact identifier match *)
-  | PatLit of literal
-  | PatType of ty                                     (* type match: "x is number" *)
-  | PatPresent                                        (* the Heyting "is present" *)
-  | PatAbsent                                         (* "is absent" *)
-  | PatUnknown                                        (* "is unknown" *)
+(* a condition is an expression of type Boolean; `e is p` is one of them, written
+   ECall ("__is", [e; p]), and `e is not p` its negation *)
+and condition = expr
 
 (* ─── Statements ───────────────────────────────────────────────────── *)
 
@@ -605,11 +594,6 @@ let sub_stmts (s : stmt) : stmt list list =
   | SLet _ | SAssignHolds _ | SAssignBecomes _ | SReturn _ | SCall _
   | SNew _ | SNewIn _ | SEmit _ | SPromote _ | SDrop _ -> []
 
-let rec cond_exprs (c : condition) : expr list =
-  match c with
-  | CondExpr e | CondIs (e, _) | CondIsNot (e, _) -> [e]
-  | CondAnd (a, b) | CondOr (a, b) -> cond_exprs a @ cond_exprs b
-
 (* The expressions a statement holds directly, every form at once (its
    blocks are sub_stmts). *)
 let stmt_exprs (s : stmt) : expr list =
@@ -618,10 +602,10 @@ let stmt_exprs (s : stmt) : expr list =
   | SReturn (e, _) | SEmit (e, _) | SPromote (e, _) -> [e]
   | SCall (_, args, _) -> args
   | SNew (_, fas, _) | SNewIn (_, _, fas, _) -> List.map (fun fa -> fa.fa_value) fas
-  | SWhen (c, _, alts, _, _) -> cond_exprs c @ List.concat_map (fun (ac, _) -> cond_exprs ac) alts
+  | SWhen (c, _, alts, _, _) -> c :: List.map fst alts
   | SForEvery (_, _, e, _, _) | SInSequence (_, e, _, _) | SIter (e, _, _)
   | SWhile (e, _, _) | SScope (_, _, e, _) -> [e]
-  | SForces (_, c, _, _) -> cond_exprs c
+  | SForces (_, c, _, _) -> [c]
   | SRepeat _ | SForever _ | SProduce _ | SDrop _ -> []
 
 (* The expressions an expression holds, and the blocks of statements it holds
@@ -641,7 +625,7 @@ let sub_exprs (e : expr) : expr list * stmt list list =
   | ESpawn (n, b, _) -> ((match n with Some n -> [n] | None -> []), [b])
   | ENew (_, fas, _) | ENewIn (_, _, fas, _) -> (List.map (fun fa -> fa.fa_value) fas, [])
   | EBinop (_, a, b, _) | EPair (a, b, _) | EComposeWith (a, b, _) -> ([a; b], [])
-  | EAll (_, c, _) -> (cond_exprs c, [])
+  | EAll (_, c, _) -> ([c], [])
   | EJ (a, b, c, _) | EElMatch (a, b, c, _) | EIfThenElse (a, b, c, _) -> ([a; b; c], [])
 
 (* The FACE name of a type (prelude spelling) — used to name the success arm

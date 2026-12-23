@@ -806,6 +806,6 @@ place Entry {
     kind := if full then arg(2) else 0
     n := if full then arg(3) else 1000
     _warm := hash_point_twin(0)
-    return if full then (if fam == 0 and kind == 0 then hash_point_row(n) else (if fam == 0 and kind == 1 then hash_number_row(n) else (if fam == 0 and kind == 2 then hash_text_row(n) else (if fam == 1 and kind == 0 then xrel_point_row(n) else (if fam == 1 and kind == 1 then xrel_number_row(n) else (if fam == 1 and kind == 2 then xrel_text_row(n) else 1)))))) else smoke(n)
+    return if full then (if fam == 0 && kind == 0 then hash_point_row(n) else (if fam == 0 && kind == 1 then hash_number_row(n) else (if fam == 0 && kind == 2 then hash_text_row(n) else (if fam == 1 && kind == 0 then xrel_point_row(n) else (if fam == 1 && kind == 1 then xrel_number_row(n) else (if fam == 1 && kind == 2 then xrel_text_row(n) else 1)))))) else smoke(n)
   }
 }

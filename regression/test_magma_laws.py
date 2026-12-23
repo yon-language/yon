@@ -88,7 +88,7 @@ def test_subtraction_modulo_5_on_one_generator_closes_on_five_elements(tmp_path)
 
 def test_the_closure_is_a_set_of_the_elements_it_reaches(tmp_path):
     body = ("  return match Generated.closure(" + _on("minus5", 1) + ") {\n"
-            "    Value as c => if HashSet.contains(c, 4) and not HashSet.contains(c, 5) then 1 else 0,\n"
+            "    Value as c => if HashSet.contains(c, 4) && !HashSet.contains(c, 5) then 1 else 0,\n"
             "    DomainError as d => 2\n  }")
     assert _value(tmp_path, body) == 1
 

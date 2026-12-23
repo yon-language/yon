@@ -1,7 +1,7 @@
-"""`and` and `or` read their right side only when it decides.
+"""`&&` and `||` read their right side only when it decides.
 
-a and b is `if a then b else false`, a or b is `if a then true else b`: the
-right side of an `and` whose left side is false, or of an `or` whose left
+a && b is `if a then b else false`, a || b is `if a then true else b`: the
+right side of a `&&` whose left side is false, or of a `||` whose left
 side is true, is never evaluated, so it can be a guard of the left.
 
 Layer/kind: native / end-to-end.
@@ -41,12 +41,12 @@ _SEEN = (
 
 
 @pytest.mark.parametrize("expr,value,reads", [
-    ("1 == 2 and seen(true)", False, 0),
-    ("1 == 1 and seen(true)", True, 1),
-    ("1 == 1 and seen(false)", False, 1),
-    ("1 == 1 or seen(false)", True, 0),
-    ("1 == 2 or seen(true)", True, 1),
-    ("1 == 2 or seen(false)", False, 1),
+    ("1 == 2 && seen(true)", False, 0),
+    ("1 == 1 && seen(true)", True, 1),
+    ("1 == 1 && seen(false)", False, 1),
+    ("1 == 1 || seen(false)", True, 0),
+    ("1 == 2 || seen(true)", True, 1),
+    ("1 == 2 || seen(false)", False, 1),
 ])
 def test_the_right_side_is_read_only_when_it_decides(tmp_path, expr, value, reads):
     r = _run(tmp_path, (

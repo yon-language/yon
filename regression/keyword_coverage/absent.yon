@@ -1,0 +1,7 @@
+// coverage: `absent`, the value of Omega that is certainly false
+place Entry {
+  fun main: Number {
+    p := absent
+    return match decide(p) { Present => 1, Absent => 42, Unknown => 2 }
+  }
+}

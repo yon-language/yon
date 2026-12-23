@@ -105,13 +105,13 @@ case("when_tail", FAIL + """fun g(x: Number) on error DomainError: Number {
 """ + main_of("g(0 - 1)"), 106)
 case("elif_bind", FAIL + """fun g(x: Number) on error DomainError: Number {
   mut acc := 0
-  when x > 10 { acc <- 1 } when escape fail("abcdefg") > 0 { acc <- 2 } otherwise { acc <- 3 }
+  when x > 10 { acc <- 1 } otherwise when escape fail("abcdefg") > 0 { acc <- 2 } otherwise { acc <- 3 }
   return acc
 }
 """ + main_of("g(20)"), 1)
 case("elif_bind_err", FAIL + """fun g(x: Number) on error DomainError: Number {
   mut acc := 0
-  when x > 10 { acc <- 1 } when escape fail("abcdefg") > 0 { acc <- 2 } otherwise { acc <- 3 }
+  when x > 10 { acc <- 1 } otherwise when escape fail("abcdefg") > 0 { acc <- 2 } otherwise { acc <- 3 }
   return acc
 }
 """ + main_of("g(5)"), 107)
@@ -298,19 +298,19 @@ case("refuse_produce", """fun f(x: Number) on error DomainError: Number {
 """ + main_of("f(4)"), ("E2011", ["a producer is a process of its own"]))
 case("when_and", """fun f(x: Number) on error DomainError: Number {
   mut acc := 0
-  when x > 0 and escape Number.sqrt(x) > 1 { acc <- 1 }
+  when x > 0 && escape Number.sqrt(x) > 1 { acc <- 1 }
   return acc
 }
 """ + main_of("f(4)"), 1)
 case("when_and_err", FAIL + """fun f(x: Number) on error DomainError: Number {
   mut acc := 0
-  when x > 0 and escape fail("abcd") > 1 { acc <- 1 }
+  when x > 0 && escape fail("abcd") > 1 { acc <- 1 }
   return acc
 }
 """ + main_of("f(4)"), 104)
 case("when_and_skip", FAIL + """fun f(x: Number) on error DomainError: Number {
   mut acc := 7
-  when x > 0 and escape fail("abcd") > 1 { acc <- 1 }
+  when x > 0 && escape fail("abcd") > 1 { acc <- 1 }
   return acc
 }
 """ + main_of("f(0 - 4)"), 7)

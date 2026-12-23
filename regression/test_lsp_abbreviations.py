@@ -80,15 +80,12 @@ def test_no_backslash_gives_the_names_of_the_program():
     assert all(not i["label"].startswith("\\") for i in items)
 
 
-def test_the_formatter_writes_the_ascii_forms_in_unicode(tmp_path):
+def test_the_formatter_keeps_the_symbols(tmp_path):
     src = tmp_path / "f.yon"
     src.write_text(
-        program("test_lsp_abbreviations/test_the_formatter_writes_the_ascii_forms_in_unicode_1.yon"))
+        program("test_lsp_abbreviations/test_the_formatter_keeps_the_symbols_1.yon"))
     r = subprocess.run([str(FMT), str(src)], capture_output=True, text=True, timeout=30)
     assert r.returncode == 0, r.stderr
     out = r.stdout
     assert "1 ↦ i" in out and "1 ↪ Full" in out
-    assert "|->" not in out and ">->" not in out
     assert "∧" in out and "→" in out and "∨" in out and "¬" in out
-    for ascii_form in ("&&?", "||?", "=>?", "!?"):
-        assert ascii_form not in out

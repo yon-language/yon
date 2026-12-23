@@ -200,11 +200,11 @@ def test_an_xrelset_of_points_crosses_by_its_points(tmp_path):
     # (195500 is Axial, orbit 0; 10 is Octadic, orbit 4)
     rc = _cross(tmp_path, "", "XRelSet<LatticePoint>", _POINTS,
                 "XRelSet.size(x) + (match LatticePoint.at_index(195500) {\n"
-                "    LatticePoint as p => (if XRelSet.contains(x, p) and LatticePoint.orbit(p) == 0\n"
+                "    LatticePoint as p => (if XRelSet.contains(x, p) && LatticePoint.orbit(p) == 0\n"
                 "                          then 10 else 0),\n"
                 "    DomainError as d => 0 })\n"
                 "  + (match LatticePoint.at_index(10) {\n"
-                "    LatticePoint as q => (if XRelSet.contains(x, q) and LatticePoint.orbit(q) == 4\n"
+                "    LatticePoint as q => (if XRelSet.contains(x, q) && LatticePoint.orbit(q) == 4\n"
                 "                          then 20 else 0),\n"
                 "    DomainError as d => 0 })")
     assert rc == 32

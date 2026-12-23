@@ -47,13 +47,13 @@ Marks a function as part of how its owner is built, not of what it offers. Insid
 
 Marks a function as a proof of the statement its type writes: `proof fun plus_zero(n: Nat): plus(n, zero) = n { ... }`. A proof fun terminates (the termination check certifies it), is never `is given`, uses no `while` or `forever`, and calls only proof funs and funs the termination check certifies; it is checked and has no run time, so code that runs does not call it, while naming it in `f <=> g by eta, eps` is allowed, because the compiler checks the laws and at run time the equivalence is its two funs. Inside a proof, the value of a proof fun is a proof of its statement: `plus_zero(m) through one_more`. It comes after `internal` when both are written: `internal proof fun`. A refusal has code E2010.
 
-#### `given`
+#### `is given`
 
 `fun f(x: T): U is given` — the body is axiomatic: the compiler realizes it, the language declares its face. It is Java's `native`, and it is the brother of `is <prim>`: that one says the *carrier* is a leaf of the recursion, this one says the *body* is.
 
 It is not a mute promise. The checker verifies that an implementation is actually wired under the name the house qualifies (`Math.floor` → `Math__floor`), and that the declared signature is the wired one — a missing name, a different arity, or a different type are errors. So the boundary with the silicon stops being invisible and becomes a line of Yon: you can read where the language ends and the machine begins.
 
-A `given` function emits nothing: calls resolve to the builtin exactly as before, and the declaration lives in the checker, not in the lowering.
+A fun that `is given` emits nothing: calls resolve to the builtin exactly as before, and the declaration lives in the checker, not in the lowering.
 
 The primitives of the runtime belong to the library, so `is given` is written in the prelude only (`prelude/num64/Math.yon` declares `fun floor(x: Number): Number is given`, `sqrt`, and the other functions on Number); in any other file it is refused (E2007). A program calls them without declaring anything:
 
@@ -86,7 +86,7 @@ Writes a cell: `c <- e`. Writing a name that is not declared `mut` is refused (E
 
 #### `when`
 
-The conditional chain: `when c { } when c2 { } otherwise { }`. Consecutive `when` blocks form one chain and the first true branch wins. Branches are for effects: a `return` stands only at the end of the body, in each branch of a final `when … otherwise` (elsewhere it is refused, E2002); select values with `if`/`then`/`else` instead.
+The conditional: `when c { } otherwise when c2 { } otherwise { }` is one chain, and the first true branch wins. Two `when` in a row are two decisions, and each one runs if its condition is true. Branches are for effects: a `return` stands only at the end of the body, in each branch of a final `when … otherwise` (elsewhere it is refused, E2002); select values with `if`/`then`/`else` instead.
 
 #### `otherwise`
 
@@ -267,11 +267,11 @@ The mediatrice: `P ⟨ field value ⟩` indicates the value of the place its fie
 
 #### `and`
 
-Conjunction, in expressions and in pattern conditions: `when a is present and b is present`.
+Refused (E1003). The conjunction of two Booleans is written `a && b`; on Ω it is `p ∧ q`.
 
 #### `or`
 
-Disjunction, same positions as `and`.
+Refused (E1003). The disjunction of two Booleans is written `a || b`; on Ω it is `p ∨ q`.
 
 #### `where`
 
@@ -641,7 +641,7 @@ Not a declaration: an error is a place under `Error`, and `this < Error` says so
 
 #### `escape`
 
-`y := escape Number.sqrt(x)`: inside a fun `on error E'`, a value of `S + E` (`E` below `E'`) is read as an `S`; if it is the error, the error leaves the fun as an `E'`. It is the bind of the monad `(-) + E'`, marked at the site. It is a prefix like `not`: `escape Number.sqrt(x) + 1` is `(escape Number.sqrt(x)) + 1`. A value of `S + E` read where an `S` is wanted without `escape` is refused with code E2012; `escape` on a value that cannot fail, or on the value a fun on error returns, is refused with E2013; `escape` where the error has no way out (a fun without `on error`, an error its signature does not contain, a lambda, a producer, a spawn) is refused with E2011.
+`y := escape Number.sqrt(x)`: inside a fun `on error E'`, a value of `S + E` (`E` below `E'`) is read as an `S`; if it is the error, the error leaves the fun as an `E'`. It is the bind of the monad `(-) + E'`, marked at the site. It is a prefix like `!`: `escape Number.sqrt(x) + 1` is `(escape Number.sqrt(x)) + 1`. A value of `S + E` read where an `S` is wanted without `escape` is refused with code E2012; `escape` on a value that cannot fail, or on the value a fun on error returns, is refused with E2013; `escape` where the error has no way out (a fun without `on error`, an error its signature does not contain, a lambda, a producer, a spawn) is refused with E2011.
 
 #### `of`
 
@@ -669,7 +669,7 @@ The source of a move, morph, geomorph or import.
 
 #### `is`
 
-The pattern condition `e is pattern` (a variable, a literal, `present`, `absent`, `unknown`). Literal and text equality compile to the single content-addressed comparison.
+The test `e is p`, where `p` is a literal or a name: a Boolean, true when the two values are equal, and `e is not p` is its negation. It stands wherever a Boolean does, `ok := x is 7`. A value of Ω is not tested with `is`: `decide(p)` gives its arm. Equality of literals and of texts compiles to the single content-addressed comparison.
 
 <CodeWindow file="kw_is_literal.yon"
             run="yonc kw_is_literal.yon -o is_literal && ./is_literal; echo $?"
@@ -805,32 +805,33 @@ The third truth value: not provable, not refutable. It is not false, and a propo
 
 #### `absent`
 
-The certain-false value as a pattern. A *false* proposition is still `present`, a known falsehood; only `unknown` is not present.
+The value of Ω that is certainly false. It is a value, `p := absent`, and not a pattern of `is`: a value of Ω has three readings, and `decide(p)` gives the arm it stands in.
 
 #### `not`
 
-Pattern negation, `e is not pattern`: the Heyting negation of the positive test, computed at runtime through `heyt_not`.
+Stands only in `e is not p`, the negation of the test `e is p`: both are Booleans. The negation of a Boolean is written `!a`; the word alone is refused (E1003).
 
 <CodeWindow file="kw_patterns.yon"
             run="yonc kw_patterns.yon -o patterns && ./patterns; echo $?"
-            out={["p is not absent", "u is unknown", "6"]}>
+            out={["p is not false", "u is unknown", "6"]}>
 {`fun chain_one(a: Number, b: Number): Number visits Output {
   p := (a < b)
-  when p is not absent {
-    _ := Text.print("p is not absent")
+  when p is not false {
+    _ := Text.print("p is not false")
   }
   return 1
 }
 fun chain_two(d: Number): Number visits Output {
   u := unknown
-  when u is unknown {
+  open := match decide(u) { Present => false, Absent => false, Unknown => true }
+  when open {
     _ := Text.print("u is unknown")
   }
   return d
 }
 fun chain_three(a: Number, b: Number): Number visits Output {
   p := (a < b)
-  when p is absent {
+  when p is false {
     _ := Text.print("NEVER printed: p is a known truth")
   }
   return 3
@@ -853,8 +854,8 @@ fun main(): Number visits Output {
 {`fun main: Number {
   u := unknown
   p := present
-  both := p &&? u            // unknown: conjunction with the undecided
-  imp := u =>? p             // present: anything implies the present
+  both := p ∧ u              // unknown: conjunction with the undecided
+  imp := u → p               // present: anything implies the present
   h1 := heyting(5)           // trits 101, all certain
   h2 := heyting(5, 2)        // middle trit unknown
   hand := h1 &? h2           // trit-wise, the unknown propagates
@@ -928,11 +929,11 @@ The old spelling, refused: the proposition that `X` and `Y` are the same value i
 
 #### `clear`
 
-THE surface spelling of reflexivity, one keyword with two shapes. `clear a` is the trivial path, the proof that `a` is clearly itself (kernel: `refl(a)`) — the journey that goes nowhere; read off at either end, it is just `a`. Bare `clear` is the proof that the two sides of a `Same` (or `Id`) return type are the same *by computation* — reflexivity of the endpoint, inferred from the goal; it is checked, not asserted: if the two sides do not reduce to one value the compiler rejects it, the same gate as the kernel `refl` written by hand, and it is valid only in return position, where the goal fixes which endpoint to reflect. Part of the *journey* vocabulary for paths (`clear`/`back`/`through`, `++`, `<=>`, `↦`), plain names for the cubical primitives.
+THE surface spelling of reflexivity, one keyword with two shapes. `clear a` is the trivial path, the proof that `a` is clearly itself (kernel: `refl(a)`) — the journey that goes nowhere; read off at either end, it is just `a`. Bare `clear` is the proof that the two sides of a `Same` (or `Id`) return type are the same *by computation* — reflexivity of the endpoint, inferred from the goal; it is checked, not asserted: if the two sides do not reduce to one value the compiler rejects it, the same gate as the kernel `refl` written by hand, and it is valid only in return position, where the goal fixes which endpoint to reflect. Part of the *journey* vocabulary for paths (`clear`/`back`/`through`, `concat`, `<=>`, `↦`), plain names for the cubical primitives.
 
 #### `back`
 
-`back p` is the path `p` travelled in reverse, sugar for `inv(p)`. Reverse a reverse and you return to the start: `back back p` is `p` (prefixes chain; parentheses only when an infix rides underneath: `back (p ++ q)`). If `p` runs from `a` to `b`, `back p` runs from `b` to `a`.
+`back p` is the path `p` travelled in reverse, sugar for `inv(p)`. Reverse a reverse and you return to the start: `back back p` is `p` (prefixes chain; parentheses only when an infix rides underneath: `back (p through f)`). If `p` runs from `a` to `b`, `back p` runs from `b` to `a`.
 
 #### `through`
 

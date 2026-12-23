@@ -32,7 +32,15 @@ let line f s = pad f; Buffer.add_string f.buf s; Buffer.add_char f.buf '\n'
 let binop_str = function
   | OpAdd -> "+" | OpSub -> "-" | OpMul -> "*" | OpDiv -> "/" | OpMod -> "%"
   | OpEq -> "==" | OpNeq -> "!=" | OpLt -> "<" | OpGt -> ">"
-  | OpLeq -> "<=" | OpGeq -> ">=" | OpAnd -> "and" | OpOr -> "or"
+  | OpLeq -> "<=" | OpGeq -> ">=" | OpAnd -> "&&" | OpOr -> "||"
+
+(* the operators the parser reads as calls: the connectives of Omega, the operations on the bits
+   and on a heyting integer *)
+let connectives =
+  [ "__heyt_and", "\xe2\x88\xa7"; "__heyt_or", "\xe2\x88\xa8"; "__heyt_imp", "\xe2\x86\x92";
+    "__band", "&"; "__bor", "|"; "__bxor", "^";
+    "__heyt_int_and", "&?"; "__heyt_int_or", "|?"; "__heyt_int_xor", "^?" ]
+let negations = [ "__heyt_not", "\xc2\xac"; "__bnot", "~"; "__heyt_int_not", "~?" ]
 
 (* the shortest decimal writing that reads back as the same float, without an exponent (the
    lexer reads `digits.digits`): %g kept six digits and changed the number (3.14159265358979
@@ -133,8 +141,7 @@ and fmt_expr (e : expr) : string =
       (* an arrow: application, or injection into an arm *)
       let sym = match Hashtbl.find Surface_ast.arrow_sites (l.file, l.start_line, l.start_col, name) with
         | Surface_ast.Apply -> "\xe2\x86\xa6"
-        | Surface_ast.Inject -> "\xe2\x86\xaa"
-        | Surface_ast.Old_pipe -> "|>" in
+        | Surface_ast.Inject -> "\xe2\x86\xaa" in
       let target = Str.global_replace (Str.regexp_string "__") "." name in
       (match args with
        | [(ELit _ | EVar _ | ECall _ | EField _ | EParen _) as a] ->
@@ -158,6 +165,11 @@ and fmt_expr (e : expr) : string =
       let open_paren = String.index call '(' in
       String.sub call 0 open_paren ^ "<" ^ String.concat ", " targs ^ ">"
       ^ String.sub call open_paren (String.length call - open_paren)
+  | ECall ("__is", [a; p], _) -> fmt_expr a ^ " is " ^ fmt_expr p
+  | ECall (name, [a; b], _) when List.mem_assoc name connectives ->
+      Printf.sprintf "%s %s %s" (fmt_expr a) (List.assoc name connectives) (fmt_expr b)
+  | ECall (name, [a], _) when List.mem_assoc name negations ->
+      List.assoc name negations ^ fmt_expr a
   | ECall (name, args, _) ->
       (* Undo the parser's normalization, to reprint the surface syntax the
        * user wrote:
@@ -188,7 +200,8 @@ and fmt_expr (e : expr) : string =
   | EBinop (op, a, b, _) ->
       Printf.sprintf "%s %s %s" (fmt_expr a) (binop_str op) (fmt_expr b)
   | EParen (inner, _) -> "(" ^ fmt_expr inner ^ ")"
-  | ENot (a, _) -> "not " ^ fmt_expr a
+  | ENot (ECall ("__is", [a; p], _), _) -> fmt_expr a ^ " is not " ^ fmt_expr p
+  | ENot (a, _) -> "!" ^ fmt_expr a
   | EEscape (a, _) -> "escape " ^ fmt_expr a
   | EIfThenElse (c, t, f, _) ->
       Printf.sprintf "if %s then %s else %s" (fmt_expr c) (fmt_expr t) (fmt_expr f)
@@ -294,22 +307,6 @@ let lvalue_str = function
   | LVar x -> x
   | LField (x, f) -> x ^ "." ^ f
 
-let pattern_str = function
-  | PatVar x -> x
-  | PatLit l -> lit_str l
-  | PatPresent -> "present"
-  | PatAbsent -> "absent"
-  | PatUnknown -> "unknown"
-  | PatType t -> fmt_ty t
-
-let rec cond_str (c : condition) : string =
-  match c with
-  | CondExpr e -> fmt_expr e
-  | CondIs (e, p) -> fmt_expr e ^ " is " ^ pattern_str p
-  | CondIsNot (e, p) -> fmt_expr e ^ " is not " ^ pattern_str p
-  | CondAnd (a, b) -> cond_str a ^ " and " ^ cond_str b
-  | CondOr (a, b) -> cond_str a ^ " or " ^ cond_str b
-
 (* `mut ` before a binding the parser recorded as a cell *)
 let mut_kw (l : location) : string =
   if Hashtbl.mem Surface_ast.mut_sites (l.file, l.start_line, l.start_col)
@@ -348,10 +345,10 @@ let rec fmt_stmt (f : fmt) (s : stmt) : unit =
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
       line f "}"
   | SWhen (c, body, branches, otherwise, _) ->
-      line f (Printf.sprintf "when %s {" (cond_str c));
+      line f (Printf.sprintf "when %s {" (fmt_expr c));
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
       List.iter (fun (bc, bbody) ->
-        line f (Printf.sprintf "} when %s {" (cond_str bc));
+        line f (Printf.sprintf "} otherwise when %s {" (fmt_expr bc));
         f.indent <- f.indent + 1; List.iter (fmt_stmt f) bbody; f.indent <- f.indent - 1
       ) branches;
       (match otherwise with
@@ -366,7 +363,7 @@ let rec fmt_stmt (f : fmt) (s : stmt) : unit =
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
       line f "}"
   | SForces (stage, c, body, _) ->
-      line f (Printf.sprintf "forces %s %s {" stage (cond_str c));
+      line f (Printf.sprintf "forces %s %s {" stage (fmt_expr c));
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
       line f "}"
   | SScope (name, body, _, _) ->
@@ -565,7 +562,7 @@ let fmt_place ?(close = true) (f : fmt) (pd : place_decl) : unit =
         let alg = match op.op_algebra with
           | Some a -> " uses algebra " ^ a | None -> "" in
         let sym = match op.op_symbol with
-          | Some s -> Printf.sprintf " as %S" s | None -> "" in
+          | Some s -> Printf.sprintf " as \"%s\"" s | None -> "" in
         let dom = if op.op_params = [] then "" else "(" ^ params ^ ")" in
         line f (Printf.sprintf "operation %s%s%s%s%s" op.op_name dom ret sym alg)
     | FoLaw (l, None) -> line f ("law " ^ l)

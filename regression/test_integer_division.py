@@ -68,6 +68,6 @@ def test_the_remainder_by_minus_one_is_zero(tmp_path):
 
 
 def test_a_divisor_that_is_not_zero_divides(tmp_path):
-    r = _run(tmp_path, ("  return if int64(-7) / int64(2) == int64(-3) and int64(-7) % int64(2) == int64(-1)\n"
-                        "            and int64(85) / int64(2) == int64(42) then 42 else 1\n"))
+    r = _run(tmp_path, ("  return if int64(-7) / int64(2) == int64(-3) && int64(-7) % int64(2) == int64(-1)\n"
+                        "            && int64(85) / int64(2) == int64(42) then 42 else 1\n"))
     assert r.returncode == 42, r.stderr

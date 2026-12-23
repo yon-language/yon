@@ -315,31 +315,7 @@ let rec try_reduce_builtin (t : term) : term option =
       (* Try recursing on a and b first to ensure they are evaluated. *)
       let a' = match try_reduce_builtin a with Some v -> v | None -> a in
       let b' = match try_reduce_builtin b with Some v -> v | None -> b in
-      (* Special-case __is for Heyting pattern matching. `is not` never
-         reaches here: it desugars to __heyt_not(__is ...) (desugar.ml). *)
       (match op, a', b' with
-       | "__is", value, Var "__pat_present" ->
-           Some (Heyting.encode_heyt
-             (match Heyting.decode_heyt value with
-              | Some Heyting.HPresent -> Heyting.HPresent
-              | Some Heyting.HAbsent  -> Heyting.HAbsent
-              | Some Heyting.HUnknown -> Heyting.HAbsent
-                  (* is-present at unknown: not provably present *)
-              | None ->
-                  (* Non-Heyting value: it's "present" if we have it. *)
-                  Heyting.HPresent))
-       | "__is", value, Var "__pat_absent" ->
-           Some (Heyting.encode_heyt
-             (match Heyting.decode_heyt value with
-              | Some Heyting.HAbsent -> Heyting.HPresent
-              | Some Heyting.HPresent -> Heyting.HAbsent
-              | Some Heyting.HUnknown -> Heyting.HUnknown
-              | None -> Heyting.HAbsent))
-       | "__is", value, Var "__pat_unknown" ->
-           Some (Heyting.encode_heyt
-             (match Heyting.decode_heyt value with
-              | Some Heyting.HUnknown -> Heyting.HPresent
-              | _ -> Heyting.HAbsent))
        (* AND/OR over Heyting: bridge __and/__or to Heyting operators
         * when arguments decode to Heyting values. *)
        | "__and", _, _ ->

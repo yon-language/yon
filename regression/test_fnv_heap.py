@@ -57,7 +57,7 @@ def test_the_same_value_put_twice_is_one_handle(tmp_path):
             "  a := FnvHeap.put(40, t)\n  b := FnvHeap.put(40, t)\n  c := FnvHeap.put(41, t)\n"
             "  same := FnvHeap.handle_word(a) == FnvHeap.handle_word(b)\n"
             "  other := FnvHeap.handle_word(a) != FnvHeap.handle_word(c)\n"
-            "  return if same and other then FnvHeap.value(a) + 2 else 1\n")
+            "  return if same && other then FnvHeap.value(a) + 2 else 1\n")
     assert _value(tmp_path, body) == 42
 
 
@@ -68,7 +68,7 @@ def test_a_handle_gives_back_the_value_of_its_type(tmp_path):
             "  i := FnvHeap.value(FnvHeap.put(int64(-7), t))\n"
             "  b := FnvHeap.value(FnvHeap.put(true, t))\n"
             "  f := FnvHeap.value(FnvHeap.put(false, t))\n"
-            "  return if n == 2.5 and i == int64(-7) and b and not f then 42 else 1\n")
+            "  return if n == 2.5 && i == int64(-7) && b && !f then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 
 
@@ -77,7 +77,7 @@ def test_the_same_bytes_with_two_types_are_two_handles(tmp_path):
             "  a := FnvHeap.put(w, Word64.from_int64(7))\n"
             "  b := FnvHeap.put(w, Word64.from_int64(8))\n"
             "  return if FnvHeap.handle_word(a) != FnvHeap.handle_word(b)\n"
-            "            and FnvHeap.tag(b) == Word64.from_int64(8) then 42 else 1\n")
+            "            && FnvHeap.tag(b) == Word64.from_int64(8) then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 
 
@@ -89,8 +89,8 @@ def test_a_last_byte_that_is_zero_is_a_byte_of_the_value(tmp_path):
             "  _ := FnvHeap.stage(w)\n  _ := FnvHeap.stage(Word64.from_int64(0))\n"
             "  e9 := FnvHeap.commit(9, t)\n"
             "  return if FnvHeap.handle_word(e8) != FnvHeap.handle_word(e9)\n"
-            "            and FnvHeap.length(e8) == 8 and FnvHeap.length(e9) == 9\n"
-            "            and FnvHeap.handle_word(e8) == FnvHeap.handle_word(FnvHeap.put(w, t))\n"
+            "            && FnvHeap.length(e8) == 8 && FnvHeap.length(e9) == 9\n"
+            "            && FnvHeap.handle_word(e8) == FnvHeap.handle_word(FnvHeap.put(w, t))\n"
             "         then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 
@@ -102,7 +102,7 @@ def test_the_bytes_past_the_length_are_not_part_of_the_value(tmp_path):
             "  _ := FnvHeap.stage(Word64.from_int64(16909060))\n  a := FnvHeap.commit(3, t)\n"
             "  _ := FnvHeap.stage(Word64.from_int64(151126788))\n  b := FnvHeap.commit(3, t)\n"
             "  return if FnvHeap.handle_word(a) == FnvHeap.handle_word(b)\n"
-            "            and FnvHeap.word(a, 0) == Word64.from_int64(131844) then 42 else 1\n")
+            "            && FnvHeap.word(a, 0) == Word64.from_int64(131844) then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 
 
@@ -113,8 +113,8 @@ def test_a_child_born_while_its_node_is_born_does_not_overwrite_it(tmp_path):
             "  c := FnvHeap.commit(8, Word64.from_int64(8))\n"
             "  _ := FnvHeap.stage(FnvHeap.handle_word(c))\n"
             "  p := FnvHeap.commit(16, t)\n"
-            "  return if FnvHeap.word(p, 0) == w and FnvHeap.word(p, 1) == FnvHeap.handle_word(c)\n"
-            "            and FnvHeap.word(c, 0) == Word64.from_int64(5) and FnvHeap.length(p) == 16\n"
+            "  return if FnvHeap.word(p, 0) == w && FnvHeap.word(p, 1) == FnvHeap.handle_word(c)\n"
+            "            && FnvHeap.word(c, 0) == Word64.from_int64(5) && FnvHeap.length(p) == 16\n"
             "         then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 
@@ -130,10 +130,10 @@ def test_a_value_of_16_mb_takes_a_segment_of_its_own(tmp_path):
             + "  big := FnvHeap.commit(16777216, t)\n" + stage.format(v="j")
             + "  again := FnvHeap.commit(16777216, t)\n"
             "  return if FnvHeap.length(big) == 16777216\n"
-            "            and FnvHeap.word(big, 2097151) == Word64.from_int64(2097151)\n"
-            "            and FnvHeap.handle_word(big) == FnvHeap.handle_word(again)\n"
-            "            and FnvHeap.handle_word(big) == Word64.from_int64(262144)\n"
-            "            and FnvHeap.segments() == 2 then 42 else 1\n")
+            "            && FnvHeap.word(big, 2097151) == Word64.from_int64(2097151)\n"
+            "            && FnvHeap.handle_word(big) == FnvHeap.handle_word(again)\n"
+            "            && FnvHeap.handle_word(big) == Word64.from_int64(262144)\n"
+            "            && FnvHeap.segments() == 2 then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 
 
@@ -149,10 +149,10 @@ def test_a_chain_of_segments_is_read_directly_by_its_handles(tmp_path):
             "    i <- i + 1\n  }\n"
             "  last := FnvHeap.put(Word64.from_int64(200000), t)\n"
             "  return if FnvHeap.segments() == 2\n"
-            "            and FnvHeap.handle_word(last) == Word64.from_int64(262144 + 3440)\n"
-            "            and FnvHeap.value(last) == Word64.from_int64(200000)\n"
-            "            and FnvHeap.value(first) == Word64.from_int64(0)\n"
-            "            and FnvHeap.handle_word(FnvHeap.put(Word64.from_int64(0), t))\n"
+            "            && FnvHeap.handle_word(last) == Word64.from_int64(262144 + 3440)\n"
+            "            && FnvHeap.value(last) == Word64.from_int64(200000)\n"
+            "            && FnvHeap.value(first) == Word64.from_int64(0)\n"
+            "            && FnvHeap.handle_word(FnvHeap.put(Word64.from_int64(0), t))\n"
             "                == FnvHeap.handle_word(first) then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 

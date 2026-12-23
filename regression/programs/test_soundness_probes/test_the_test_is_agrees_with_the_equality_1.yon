@@ -1,0 +1,22 @@
+place Entry {
+  // the operands come through parameters: computed when the program runs
+  fun run_is(p: Boolean, q: Boolean): Boolean { return p is q }
+  fun run_not(p: Boolean, q: Boolean): Boolean { return p is not q }
+  fun run_number(n: Number): Boolean { return n is 7 }
+  fun run_differ(p: Boolean, q: Boolean): Boolean { return p != q }
+  fun main: Number {
+    t := 3 < 5
+    f := 5 < 3
+    mut r := 0
+    when run_is(t, true) && run_is(f, false) { r <- r + 1 }
+    when run_is(t, f) || run_is(f, t) { r <- r + 100 }
+    when run_not(t, f) && !run_not(t, t) { r <- r + 2 }
+    when run_number(7) && !run_number(8) { r <- r + 4 }
+    when run_differ(t, f) && !run_differ(f, f) { r <- r + 8 }
+    // the same tests on constants
+    when true is true && false is false { r <- r + 16 }
+    when true is false || 7 is 8 { r <- r + 100 }
+    when 7 is 7 && 7 is not 8 && true is not false { r <- r + 11 }
+    return r
+  }
+}

@@ -1,6 +1,6 @@
 status: accept
 exit: 42
-covers: open_when open_chain stmts_after_open_when
+covers: when_stmt when_chain
 note: |
-  when c { } when d { } with no otherwise: the second `when` is the next arm of the chain, and
-  the statement after the chain does not begin with `when`.
+  Two `when` in a row are two decisions, and both true ones run (1 + 1). `otherwise when` makes
+  one analysis by cases, and one arm of it runs (10, then 30).

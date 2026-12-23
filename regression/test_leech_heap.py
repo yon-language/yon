@@ -98,15 +98,15 @@ def test_a_node_above_the_points_is_placed_by_its_level_and_its_interval(tmp_pat
             "  while i < 30 do {\n    _ := make_node(3, 100, 1)\n    i <- i + 1\n  }\n"
             "  g30 := make_node(3, 127, 2)\n"
             "  g31 := make_node(3, 96, 2)\n"
-            "  return if LeechHeap.level(r) == int64(0) and LeechHeap.place_of(r) == int64(0)\n"
-            "            and LeechHeap.word(r, 0) == word64(0) and LeechHeap.word(r, 23) == word64(23)\n"
-            "            and LeechHeap.place_of(one) == int64(1) and LeechHeap.word(one, 2) == word64(102)\n"
-            "            and LeechHeap.slot(one) == int64(1)\n"
-            "            and LeechHeap.generation(g30) == int64(30) and LeechHeap.segment(g30) == int64(0)\n"
-            "            and LeechHeap.slot(g30) == int64(30 * 6143 + 3)\n"
-            "            and LeechHeap.generation(g31) == int64(31) and LeechHeap.segment(g31) == int64(1)\n"
-            "            and LeechHeap.slot(g31) == int64(3) and LeechHeap.word(g31, 1) == word64(301)\n"
-            "            and LeechHeap.word(g31, 2) == word64(0)\n"
+            "  return if LeechHeap.level(r) == int64(0) && LeechHeap.place_of(r) == int64(0)\n"
+            "            && LeechHeap.word(r, 0) == word64(0) && LeechHeap.word(r, 23) == word64(23)\n"
+            "            && LeechHeap.place_of(one) == int64(1) && LeechHeap.word(one, 2) == word64(102)\n"
+            "            && LeechHeap.slot(one) == int64(1)\n"
+            "            && LeechHeap.generation(g30) == int64(30) && LeechHeap.segment(g30) == int64(0)\n"
+            "            && LeechHeap.slot(g30) == int64(30 * 6143 + 3)\n"
+            "            && LeechHeap.generation(g31) == int64(31) && LeechHeap.segment(g31) == int64(1)\n"
+            "            && LeechHeap.slot(g31) == int64(3) && LeechHeap.word(g31, 1) == word64(301)\n"
+            "            && LeechHeap.word(g31, 2) == word64(0)\n"
             "            then 42 else 1\n")
     assert _value(tmp_path, body, _NO_POINT + extra) == 42
 
@@ -122,12 +122,12 @@ def test_the_root_fills_a_segment_and_chains_the_next(tmp_path):
             "    i <- i + 1\n  }\n"
             "  _ := LeechHeap.stage(word64(196560))\n"
             "  last := LeechHeap.commit(0, 0, 1)\n"
-            "  return if LeechHeap.segments(0) == int64(2) and LeechHeap.segment(last) == int64(1)\n"
-            "            and LeechHeap.slot(last) == int64(0)\n"
-            "            and LeechHeap.generation(last) == int64(196560)\n"
-            "            and LeechHeap.word(last, 0) == word64(196560)\n"
-            "            and LeechHeap.word(first, 0) == word64(-1)\n"
-            "            and LeechHeap.next_generation(0, int64(196559)) == int64(196561)\n"
+            "  return if LeechHeap.segments(0) == int64(2) && LeechHeap.segment(last) == int64(1)\n"
+            "            && LeechHeap.slot(last) == int64(0)\n"
+            "            && LeechHeap.generation(last) == int64(196560)\n"
+            "            && LeechHeap.word(last, 0) == word64(196560)\n"
+            "            && LeechHeap.word(first, 0) == word64(-1)\n"
+            "            && LeechHeap.next_generation(0, int64(196559)) == int64(196561)\n"
             "            then 42 else 1\n")
     assert _value(tmp_path, body, _NO_POINT) == 42
 
@@ -142,11 +142,11 @@ def test_nothing_is_written_outside_the_geometry(tmp_path):
             "  while i < 1000 do {\n    bad <- bad + point_at(i * 196, i)\n    i <- i + 1\n  }\n"
             "  _ := LeechHeap.stage(word64(1))\n"
             "  n := LeechHeap.commit(2, int64(5000), 1)\n"
-            "  return if bad == 0 and LeechHeap.segments(4) == int64(1)\n"
-            "            and LeechHeap.segments(3) == int64(0) and LeechHeap.segments(0) == int64(0)\n"
-            "            and LeechHeap.segments(2) == int64(1) and LeechHeap.place_of(n) == int64(4)\n"
-            "            and LeechHeap.next_generation(4, int64(196)) == int64(1)\n"
-            "            and LeechHeap.next_generation(4, int64(197)) == int64(0)\n"
+            "  return if bad == 0 && LeechHeap.segments(4) == int64(1)\n"
+            "            && LeechHeap.segments(3) == int64(0) && LeechHeap.segments(0) == int64(0)\n"
+            "            && LeechHeap.segments(2) == int64(1) && LeechHeap.place_of(n) == int64(4)\n"
+            "            && LeechHeap.next_generation(4, int64(196)) == int64(1)\n"
+            "            && LeechHeap.next_generation(4, int64(197)) == int64(0)\n"
             "            then 42 else 1\n")
     assert _value(tmp_path, body, extra) == 42
 
@@ -158,8 +158,8 @@ def test_a_node_born_while_its_child_is_born_keeps_its_words(tmp_path):
             "  _ := LeechHeap.stage(word64(99))\n"
             "  child := LeechHeap.commit(3, int64(0), 1)\n"
             "  parent := LeechHeap.commit(2, int64(0), 2)\n"
-            "  return if LeechHeap.word(child, 0) == word64(99) and LeechHeap.word(parent, 0) == word64(11)\n"
-            "            and LeechHeap.word(parent, 1) == word64(12) then 42 else 1\n")
+            "  return if LeechHeap.word(child, 0) == word64(99) && LeechHeap.word(parent, 0) == word64(11)\n"
+            "            && LeechHeap.word(parent, 1) == word64(12) then 42 else 1\n")
     assert _value(tmp_path, body, _NO_POINT) == 42
 
 

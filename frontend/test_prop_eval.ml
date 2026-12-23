@@ -7,7 +7,6 @@
  * that algebra to surface expressions under a place's visibility:
  *
  *   eval_expr_at      : eval_ctx -> expr -> Heyting.heyt_value
- *   eval_condition_at : eval_ctx -> condition -> Heyting.heyt_value
  *   resolve_to_heyt   : eval_ctx -> expr -> Heyting.heyt_value
  *
  * Grounded on source (frontend/, read in full before writing):
@@ -145,18 +144,15 @@ let () =
     (Prop_eval.eval_expr_at ctx_global
        (EField (lit_num 1.0, "f", dummy_loc)) = HUnknown);
 
-  (* ── 8. eval_condition_at: CondExpr delegates; CondAnd composes ──── *)
-  check "condition CondExpr(true) -> HPresent"
-    (Prop_eval.eval_condition_at ctx_global (CondExpr (lit_bool true)) = HPresent);
-  check "condition CondAnd(true, false) -> HAbsent"
-    (Prop_eval.eval_condition_at ctx_global
-       (CondAnd (CondExpr (lit_bool true), CondExpr (lit_bool false))) = HAbsent);
-  (* CondIsNot wraps eval_is_pattern in h_not; for an invisible expr the
-   * pattern test is HUnknown and h_not HUnknown = HAbsent under Heyting G3
-   * (prop_eval.ml:298-299, :312). *)
-  check "condition `x is not present` with invisible x -> HAbsent (G3)"
-    (Prop_eval.eval_condition_at (ctx_blind_with_state state_x)
-       (CondIsNot (var "x", PatPresent)) = HAbsent);
+  (* ── 8. a condition is an expression: the meet and the test `e is p` ─ *)
+  check "condition true && false -> HAbsent"
+    (Prop_eval.eval_expr_at ctx_global (band (lit_bool true) (lit_bool false)) = HAbsent);
+  check "`7 is 7` -> HPresent"
+    (Prop_eval.eval_expr_at ctx_global
+       (ECall ("__is", [lit_num 7.0; lit_num 7.0], dummy_loc)) = HPresent);
+  check "`7 is not 7` -> HAbsent"
+    (Prop_eval.eval_expr_at ctx_global
+       (ENot (ECall ("__is", [lit_num 7.0; lit_num 7.0], dummy_loc), dummy_loc)) = HAbsent);
 
   (* ── 9. resolve_to_heyt: invisible -> HUnknown; literal -> HPresent *)
   check "resolve_to_heyt on invisible name -> HUnknown"

@@ -184,6 +184,9 @@ let rec infer_expr (env : env) (cs : constraint_set) (e : expr) : ty =
       let te = infer_expr env cs else_e in
       add_constraint cs tt te loc "if branches must have same type";
       tt
+  | ECall ("__is", args, _) ->
+      (* `e is p`: a Boolean, whatever the type of e *)
+      List.iter (fun a -> ignore (infer_expr env cs a)) args; bool_ty
   | ECall (fname, args, loc) ->
       (* Three cases:
        *   (a) fname is a local variable of type TyArrow -> direct application
@@ -291,22 +294,10 @@ and infer_stmt (env : env) (cs : constraint_set) (return_ty : ty)
        * the env is unchanged. They are caught by the main type checker. *)
       env
 
-(* Infer a condition (CondExpr | CondIs | CondAnd | CondOr) and constrain the
- * sub-expression to boolean where appropriate. Returns unit because all
- * conditions are semantically boolean. *)
+(* A condition is an expression of type Boolean. *)
 and infer_condition (env : env) (cs : constraint_set)
                     (c : condition) (loc : location) : unit =
-  match c with
-  | CondExpr e ->
-      let t = infer_expr env cs e in
-      add_constraint cs t bool_ty loc "condition must be boolean"
-  | CondIs (e, _) | CondIsNot (e, _) ->
-      (* "e is pattern" — the sub-expression may have any type (proposition,
-       * sum, etc.). We add no constraint. *)
-      let _ = infer_expr env cs e in ()
-  | CondAnd (c1, c2) | CondOr (c1, c2) ->
-      infer_condition env cs c1 loc;
-      infer_condition env cs c2 loc
+  add_constraint cs (infer_expr env cs c) bool_ty loc "condition must be boolean"
 
 (* ─── Infer fun_decl ──────────────────────────────────────────────────── *)
 

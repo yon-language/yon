@@ -379,8 +379,8 @@ let decide_machine (m : machine) (st : S.law_statement) (body : S.expr) : Law_ch
 (* ─── Omega: the three truth values of Heyting G3 ───────────────────── *)
 
 (* The carrier proposition has three points, absent < unknown < present: the
-   meet is the least, the join the greatest, a =>? b is present where a is at
-   most b and b elsewhere, and !? a is a =>? absent. A connective between two
+   meet is the least, the join the greatest, a → b is present where a is at
+   most b and b elsewhere, and ¬a is a → absent. A connective between two
    points is the operation of Omega; between two statements it is the
    connective of the statement, its meet on the two decided points. Every
    assignment of the three points is read. *)

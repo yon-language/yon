@@ -77,6 +77,8 @@ KEYWORD_ALLOWLIST = {
     "Type_",   # lexing prefix, not a standalone token; the numbered form Type_0 is exercised
     "carry",   # the old transport, refused: canonical_forms/hott/dev_old_carry
     "along",   # the second half of the old transport, refused: hott/dev_old_carry
+    "and",     # refused, written `&&`: expression/dev_word_and
+    "or",      # refused, written `||`: expression/dev_word_or
     "error",   # an error is a place under Error, the word is refused: error/dev_error_kw
 }
 
@@ -527,7 +529,7 @@ EXTERNAL_BLOCKS = ["05-functions-and-effects", "16-projects-and-packages", "18-t
 @pytest.mark.parametrize(
     "blk", [pytest.param(b, id=f"{b[0]}:{_stable_id(b[2])}",
                          marks=[SUCC_PRED_ON_INT64]
-                         if f"{b[0]}:{_stable_id(b[2])}" == "09-hott-types:43ac" else [])
+                         if f"{b[0]}:{_stable_id(b[2])}" == "09-hott-types:a07d" else [])
             for b in fenced_yon_blocks() if b[1] and b[1].startswith("exit")])
 def test_leg4_exit_marked_block_runs(blk, tmp_path):
     chapter, marker, content = blk

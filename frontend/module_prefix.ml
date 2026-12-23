@@ -151,13 +151,8 @@ let rec refs_in_expr (e : S.expr) : string list =
   | S.EProduce (body, _) -> List.concat_map refs_in_stmt body
   | S.ESpawn (count, body, _) ->
       (match count with Some c -> r c | None -> []) @ List.concat_map refs_in_stmt body
-  | S.EAll (_, c, _) -> refs_in_cond c
+  | S.EAll (_, c, _) -> refs_in_expr c
   | S.ELit _ | S.EWireTo _ -> []
-
-and refs_in_cond (c : S.condition) : string list =
-  match c with
-  | S.CondExpr e | S.CondIs (e, _) | S.CondIsNot (e, _) -> refs_in_expr e
-  | S.CondAnd (a, b) | S.CondOr (a, b) -> refs_in_cond a @ refs_in_cond b
 
 and refs_in_stmt (s : S.stmt) : string list =
   let re = refs_in_expr and rs = List.concat_map refs_in_stmt in
@@ -169,13 +164,13 @@ and refs_in_stmt (s : S.stmt) : string list =
   | S.SNew (_, fas, _) | S.SNewIn (_, _, fas, _) ->
       List.concat_map (fun (fa : S.field_assignment) -> re fa.S.fa_value) fas
   | S.SWhen (c, b, brs, ow, _) ->
-      refs_in_cond c @ rs b
-      @ List.concat_map (fun (cc, x) -> refs_in_cond cc @ rs x) brs
+      refs_in_expr c @ rs b
+      @ List.concat_map (fun (cc, x) -> refs_in_expr cc @ rs x) brs
       @ (match ow with Some o -> rs o | None -> [])
   | S.SForEvery (_, _, e, b, _) | S.SInSequence (_, e, b, _)
   | S.SIter (e, b, _) | S.SWhile (e, b, _) -> re e @ rs b
   | S.SScope (_, b, e, _) -> rs b @ re e
-  | S.SForces (_, c, b, _) -> refs_in_cond c @ rs b
+  | S.SForces (_, c, b, _) -> refs_in_expr c @ rs b
   | S.SForever (b, _) | S.SProduce (b, _) -> rs b
   | S.SRepeat (_, b, ow, _) -> rs b @ (match ow with Some o -> rs o | None -> [])
   | S.SDrop _ -> []
@@ -291,15 +286,8 @@ let lower_cross_space (decls : S.top_decl list) : S.top_decl list =
           S.ESpawn ((match count with Some e -> Some (rwe e) | None -> None),
                     List.map rws b, ll)
       | S.EWireTo _ -> e
-      | S.EAll (n, c, ll) -> S.EAll (n, rwc c, ll)
+      | S.EAll (n, c, ll) -> S.EAll (n, rwe c, ll)
       | other -> other
-    and rwc (c : S.condition) : S.condition =
-      match c with
-      | S.CondExpr e -> S.CondExpr (rwe e)
-      | S.CondIs (e, p) -> S.CondIs (rwe e, p)
-      | S.CondIsNot (e, p) -> S.CondIsNot (rwe e, p)
-      | S.CondAnd (a, b) -> S.CondAnd (rwc a, rwc b)
-      | S.CondOr (a, b) -> S.CondOr (rwc a, rwc b)
     and rws (s : S.stmt) : S.stmt =
       let rb = List.map rws in
       match s with
@@ -319,8 +307,8 @@ let lower_cross_space (decls : S.top_decl list) : S.top_decl list =
       | S.SNewIn (n, sp, fas, ll) ->
           S.SNewIn (n, sp, List.map (fun fa -> { fa with S.fa_value = rwe fa.S.fa_value }) fas, ll)
       | S.SWhen (c, b, elifs, oth, ll) ->
-          S.SWhen (rwc c, rb b,
-                   List.map (fun (c2, b2) -> (rwc c2, rb b2)) elifs,
+          S.SWhen (rwe c, rb b,
+                   List.map (fun (c2, b2) -> (rwe c2, rb b2)) elifs,
                    (match oth with None -> None | Some o -> Some (rb o)), ll)
       | S.SIter (n, b, ll) -> S.SIter (rwe n, rb b, ll)
       | S.SWhile (c, b, ll) -> S.SWhile (rwe c, rb b, ll)
@@ -331,7 +319,7 @@ let lower_cross_space (decls : S.top_decl list) : S.top_decl list =
           S.SRepeat (n, rb b, (match oth with None -> None | Some o -> Some (rb o)), ll)
       | S.SScope (n, b, r, ll) -> S.SScope (n, rb b, rwe r, ll)
       | S.SProduce (b, ll) -> S.SProduce (rb b, ll)
-      | S.SForces (stg, c, b, ll) -> S.SForces (stg, rwc c, rb b, ll)
+      | S.SForces (stg, c, b, ll) -> S.SForces (stg, rwe c, rb b, ll)
       | S.SDrop (x, ll) -> S.SDrop (x, ll)
     in
     let siblings h = List.filter_map (function

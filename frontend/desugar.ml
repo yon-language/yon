@@ -634,14 +634,6 @@ let rec lift_tail (e : S.expr) : hoisted * S.expr =
   | S.EParen (x, l) -> let (p, x') = lift_tail x in (p, S.EParen (x', l))
   | _ -> lift_expr e
 
-let rec lift_cond (c : S.condition) : hoisted * S.condition =
-  match c with
-  | S.CondExpr e -> let (p, e') = lift_expr e in (p, S.CondExpr e')
-  | S.CondIs (e, pat) -> let (p, e') = lift_expr e in (p, S.CondIs (e', pat))
-  | S.CondIsNot (e, pat) -> let (p, e') = lift_expr e in (p, S.CondIsNot (e', pat))
-  | S.CondAnd (a, b) -> let (p, a') = lift_cond a in (p, S.CondAnd (a', b))
-  | S.CondOr (a, b) -> let (p, a') = lift_cond a in (p, S.CondOr (a', b))
-
 (* The binds a statement evaluates before anything else. *)
 let lift_stmt ~(tail : bool) (s : S.stmt) : hoisted * S.stmt =
   match s with
@@ -656,9 +648,9 @@ let lift_stmt ~(tail : bool) (s : S.stmt) : hoisted * S.stmt =
       (p, S.SNew (n, List.map2 (fun fa v -> { fa with S.fa_value = v }) fas vs, l))
   | S.SEmit (e, l) -> let (p, e') = lift_expr e in (p, S.SEmit (e', l))
   | S.SPromote (e, l) -> let (p, e') = lift_expr e in (p, S.SPromote (e', l))
-  | S.SWhen (c, b, elifs, oth, l) -> let (p, c') = lift_cond c in (p, S.SWhen (c', b, elifs, oth, l))
+  | S.SWhen (c, b, elifs, oth, l) -> let (p, c') = lift_expr c in (p, S.SWhen (c', b, elifs, oth, l))
   | S.SIter (n, b, l) -> let (p, n') = lift_expr n in (p, S.SIter (n', b, l))
-  | S.SForces (stg, c, b, l) -> let (p, c') = lift_cond c in (p, S.SForces (stg, c', b, l))
+  | S.SForces (stg, c, b, l) -> let (p, c') = lift_expr c in (p, S.SForces (stg, c', b, l))
   | _ -> ([], s)
 
 (* `when c1 {..} when c2 {..} otherwise {..}`, with a bind in c2: c2 is read
@@ -666,8 +658,8 @@ let lift_stmt ~(tail : bool) (s : S.stmt) : hoisted * S.stmt =
 let rec nest_elifs (s : S.stmt) : S.stmt =
   match s with
   | S.SWhen (c, b, (c2, b2) :: rest, oth, l)
-    when List.exists expr_has_bind (S.cond_exprs c2)
-         || List.exists (fun (ac, _) -> List.exists expr_has_bind (S.cond_exprs ac)) rest ->
+    when expr_has_bind c2
+         || List.exists (fun (ac, _) -> expr_has_bind ac) rest ->
       S.SWhen (c, b, [], Some [ nest_elifs (S.SWhen (c2, b2, rest, oth, l)) ], l)
   | _ -> s
 
@@ -955,6 +947,10 @@ and desugar_expr (e0 : S.expr) : C.term =
   | None ->
   let e = strip_parens e0 in
   match e with
+  | S.ECall ("__is", [e; p], loc) ->
+      (* `e is p` compares the value of e with p: one equality, so a test reduced at
+         compile time and one computed at run time give the same Boolean *)
+      desugar_expr (S.EBinop (S.OpEq, e, p, loc))
   | S.EVar (k, _) when Hashtbl.mem core_holes k -> Hashtbl.find core_holes k
   | S.ECall (n, args, loc) when Surface_ast.elaborated_call n args loc <> None ->
       (* a call the checker read at a model: the model's fun, or the fun with
@@ -2037,26 +2033,15 @@ and subst_var_in_stmt (old_n : string) (new_n : string) (s : S.stmt) : S.stmt =
                   | None -> None
                   | Some o -> Some (List.map (subst_var_in_stmt old_n new_n) o)), loc)
   | S.SWhen (c, b, elifs, oth, loc) ->
-      S.SWhen (subst_var_in_cond old_n new_n c,
+      S.SWhen (subst_var_in_expr old_n new_n c,
                List.map (subst_var_in_stmt old_n new_n) b,
                List.map (fun (c2, b2) ->
-                 (subst_var_in_cond old_n new_n c2,
+                 (subst_var_in_expr old_n new_n c2,
                   List.map (subst_var_in_stmt old_n new_n) b2)) elifs,
                (match oth with
                 | None -> None
                 | Some o -> Some (List.map (subst_var_in_stmt old_n new_n) o)), loc)
   | _ -> s
-
-and subst_var_in_cond (old_n : string) (new_n : string) (c : S.condition) : S.condition =
-  let goe = subst_var_in_expr old_n new_n in
-  match c with
-  | S.CondExpr e -> S.CondExpr (goe e)
-  | S.CondIs (e, p) -> S.CondIs (goe e, p)
-  | S.CondIsNot (e, p) -> S.CondIsNot (goe e, p)
-  | S.CondAnd (a, b) -> S.CondAnd (subst_var_in_cond old_n new_n a,
-                                   subst_var_in_cond old_n new_n b)
-  | S.CondOr (a, b) -> S.CondOr (subst_var_in_cond old_n new_n a,
-                                 subst_var_in_cond old_n new_n b)
 
 (* Rewrite the uses of `old_n` (a let-bound lambda with capture) into calls to
  * the synthetic fun `new_n` with the captured args prepended.
@@ -2587,9 +2572,8 @@ and desugar_stmt (s : S.stmt) : C.term =
        * and witness are named from the condition's syntactic shape. *)
       let cond_code =
         match cond with
-        | S.CondExpr (S.EVar (n, _)) -> Catt_r_yon.TmVar ("c_" ^ n)
-        | S.CondIs (_, S.PatVar n) -> Catt_r_yon.TmVar ("c_" ^ n)
-        | S.CondIs (_, S.PatType _) -> Catt_r_yon.TmVar "c_typed"
+        | S.EVar (n, _) -> Catt_r_yon.TmVar ("c_" ^ n)
+        | S.ECall ("__is", [_; S.EVar (n, _)], _) -> Catt_r_yon.TmVar ("c_" ^ n)
         | _ -> Catt_r_yon.TmVar "c_cond"
       in
       let _forcing_cell =
@@ -2629,7 +2613,7 @@ and desugar_when c body elifs otherwise =
     | (c2, b2) :: rest ->
         desugar_when c2 b2 rest otherwise
   in
-  let cond_term = desugar_condition c in
+  let cond_term = desugar_expr c in
   curry_apply (C.Var "__if") [cond_term; body_term; else_term]
 
 and desugar_for_every kind x e body =
@@ -2639,35 +2623,6 @@ and desugar_for_every kind x e body =
     | S.ForWhenHere -> "__for_every_stream"
   in
   curry_apply (C.Var combinator) [body_lam; desugar_expr e]
-
-and desugar_condition (c : S.condition) : C.term =
-  match c with
-  | S.CondExpr e -> desugar_expr e
-  | S.CondIs (e, p) ->
-      curry_apply (C.Var "__is") [desugar_expr e; desugar_pattern p]
-  | S.CondIsNot (e, p) ->
-      (* x is not p == Heyting negation of (x is p). Reuses the __is
-       * runtime path and the topos.heyt_not lowering; __is_not had no
-       * runtime emission (it only existed as constant folding). *)
-      C.App (C.Var "__heyt_not",
-             curry_apply (C.Var "__is") [desugar_expr e; desugar_pattern p])
-  | S.CondAnd (c1, c2) ->
-      curry_apply (C.Var "__and") [desugar_condition c1; desugar_condition c2]
-  | S.CondOr (c1, c2) ->
-      curry_apply (C.Var "__or") [desugar_condition c1; desugar_condition c2]
-
-and desugar_pattern (p : S.pattern) : C.term =
-  match p with
-  | S.PatVar x -> C.Var x
-  | S.PatLit l -> desugar_literal l
-  | S.PatType _ -> C.Var "__pat_type"
-  (* Heyting pattern markers: these are kernel sentinels recognized
-   * by the __is operator at runtime. They are distinct from the
-   * Heyting value encodings (heyt-prefixed) which represent computed
-   * values, not pattern queries. *)
-  | S.PatPresent -> C.Var "__pat_present"
-  | S.PatAbsent -> C.Var "__pat_absent"
-  | S.PatUnknown -> C.Var "__pat_unknown"
 
 (* ─── Top-level declaration translation ────────────────────────────── *)
 
@@ -3198,7 +3153,7 @@ let rec v1_cell_expr cells (e : S.expr) : S.expr =
       S.ENewIn (n, sp, List.map (fun fa -> { fa with S.fa_value = r fa.S.fa_value }) fas, loc)
   | S.EBinop (op, a, b, loc) -> S.EBinop (op, r a, r b, loc)
   | S.EParen (x, loc) -> S.EParen (r x, loc)
-  | S.EAll (n, c, loc) -> S.EAll (n, v1_cell_cond cells c, loc)
+  | S.EAll (n, c, loc) -> S.EAll (n, v1_cell_expr cells c, loc)
   | S.EIn (x, ctx, loc) -> S.EIn (r x, ctx, loc)
   | S.ERefl (x, loc) -> S.ERefl (r x, loc)
   | S.EPair (a, b, loc) -> S.EPair (r a, r b, loc)
@@ -3234,14 +3189,6 @@ let rec v1_cell_expr cells (e : S.expr) : S.expr =
   | S.EComposeWith (a, b, loc) -> S.EComposeWith (r a, r b, loc)
   | S.EQuote (c, a, loc) -> S.EQuote (c, r a, loc)
   | S.EElMatch (tgt, ret, bod, loc) -> S.EElMatch (r tgt, r ret, r bod, loc)
-
-and v1_cell_cond cells (c : S.condition) : S.condition =
-  match c with
-  | S.CondExpr e -> S.CondExpr (v1_cell_expr cells e)
-  | S.CondIs (e, p) -> S.CondIs (v1_cell_expr cells e, p)
-  | S.CondIsNot (e, p) -> S.CondIsNot (v1_cell_expr cells e, p)
-  | S.CondAnd (a, b) -> S.CondAnd (v1_cell_cond cells a, v1_cell_cond cells b)
-  | S.CondOr (a, b) -> S.CondOr (v1_cell_cond cells a, v1_cell_cond cells b)
 
 (* The body of a producer is a body of its own: its loops are lowered here, and the
    cells it writes are its own (the type checker refuses a store into any other).
@@ -3284,8 +3231,8 @@ and v1_cell_stmt born cells st =
   | S.SNewIn (n, sp, fas, loc) ->
       S.SNewIn (n, sp, List.map (fun fa -> { fa with S.fa_value = re fa.S.fa_value }) fas, loc)
   | S.SWhen (c, b, elifs, oth, loc) ->
-      S.SWhen (v1_cell_cond cells c, rb b,
-               List.map (fun (c2, b2) -> (v1_cell_cond cells c2, rb b2)) elifs,
+      S.SWhen (v1_cell_expr cells c, rb b,
+               List.map (fun (c2, b2) -> (v1_cell_expr cells c2, rb b2)) elifs,
                (match oth with None -> None | Some o -> Some (rb o)), loc)
   | S.SIter (n, b, loc) -> S.SIter (re n, rb b, loc)
   | S.SWhile (c, b, loc) -> S.SWhile (re c, rb b, loc)
@@ -3293,7 +3240,7 @@ and v1_cell_stmt born cells st =
   | S.SProduce (b, loc) -> S.SProduce (v1_cell_block cells b, loc)
   | S.SEmit (e, loc) -> S.SEmit (re e, loc)
   | S.SPromote (e, loc) -> S.SPromote (re e, loc)
-  | S.SForces (stg, c, b, loc) -> S.SForces (stg, v1_cell_cond cells c, rb b, loc)
+  | S.SForces (stg, c, b, loc) -> S.SForces (stg, v1_cell_expr cells c, rb b, loc)
   | S.SForever (b, loc) -> S.SForever (rb b, loc)
   | S.SForEvery (k, x, e, b, loc) -> S.SForEvery (k, x, re e, rb b, loc)
   | S.SInSequence (x, e, b, loc) -> S.SInSequence (x, re e, rb b, loc)
@@ -3808,16 +3755,6 @@ let rec rewrite_expr (m : (string * string) list) (e : S.expr) : S.expr =
   | S.EIn (e, ctx, loc) -> S.EIn (rewrite_expr m e, ctx, loc)
   | _ -> e  (* literals, EVar, EAll, ecc.: pass-through *)
 
-(* Rewrite a condition for the tp_at_space propagation. Conditions contain
- * expressions that may in turn contain `P ⟨ ... ⟩`. *)
-let rec rewrite_condition (m : (string * string) list) (c : S.condition) : S.condition =
-  match c with
-  | S.CondExpr e -> S.CondExpr (rewrite_expr m e)
-  | S.CondIs (e, p) -> S.CondIs (rewrite_expr m e, p)
-  | S.CondIsNot (e, p) -> S.CondIsNot (rewrite_expr m e, p)
-  | S.CondAnd (a, b) -> S.CondAnd (rewrite_condition m a, rewrite_condition m b)
-  | S.CondOr (a, b) -> S.CondOr (rewrite_condition m a, rewrite_condition m b)
-
 (* Complete rewriting of statements. Every form containing an expr or
  * sub-statement is traversed recursively to propagate
  * `P ⟨ ... ⟩` -> the same section pinned to S. *)
@@ -3842,9 +3779,9 @@ let rec rewrite_stmt (m : (string * string) list) (s : S.stmt) : S.stmt =
       S.SNewIn (n, sp, fas', loc)
   | S.SWhen (c, body, branches, otherwise_opt, loc) ->
       let branches' = List.map (fun (bc, bs) ->
-        (rewrite_condition m bc, stmts bs)) branches in
+        (rewrite_expr m bc, stmts bs)) branches in
       let otherwise' = Option.map stmts otherwise_opt in
-      S.SWhen (rewrite_condition m c, stmts body, branches', otherwise', loc)
+      S.SWhen (rewrite_expr m c, stmts body, branches', otherwise', loc)
   | S.SForEvery (k, n, e, body, loc) ->
       S.SForEvery (k, n, rewrite_expr m e, stmts body, loc)
   | S.SInSequence (n, e, body, loc) ->
@@ -3858,7 +3795,7 @@ let rec rewrite_stmt (m : (string * string) list) (s : S.stmt) : S.stmt =
   | S.SEmit (e, loc) -> S.SEmit (rewrite_expr m e, loc)
   | S.SPromote (e, loc) -> S.SPromote (rewrite_expr m e, loc)
   | S.SForces (stage, c, body, loc) ->
-      S.SForces (stage, rewrite_condition m c, stmts body, loc)
+      S.SForces (stage, rewrite_expr m c, stmts body, loc)
   | S.SIter (n_e, body, loc) ->
       S.SIter (rewrite_expr m n_e, stmts body, loc)
   | S.SWhile (c_e, body, loc) ->
@@ -4432,7 +4369,7 @@ let desugar_program ?(env : Tyenv.env option = None)
                        S.ECall (g_n_name,
                          [S.EVar ("eta_applied", loc)], loc), loc);
                      S.SWhen (
-                       S.CondExpr (
+                       (
                          S.EBinop (S.OpEq,
                            S.EVar ("lhs", loc),
                            S.EVar ("rhs", loc),
@@ -4583,11 +4520,7 @@ let desugar_program ?(env : Tyenv.env option = None)
          (match eo with Some e -> go e | None -> false) || stmts_any pred ss
      | S.ENew (_, fas, _) | S.ENewIn (_,_,fas,_) ->
          List.exists (fun fa -> go fa.S.fa_value) fas
-     | S.EAll (_, c, _) -> cond_any pred c)
-  and cond_any (pred : S.expr -> bool) (c : S.condition) : bool =
-    match c with
-    | S.CondExpr e | S.CondIs (e,_) | S.CondIsNot (e,_) -> expr_any pred e
-    | S.CondAnd (a,b) | S.CondOr (a,b) -> cond_any pred a || cond_any pred b
+     | S.EAll (_, c, _) -> expr_any pred c)
   and stmt_any (pred : S.expr -> bool) (s : S.stmt) : bool =
     let go = expr_any pred in
     let gos = stmts_any pred in
@@ -4598,8 +4531,8 @@ let desugar_program ?(env : Tyenv.env option = None)
     | S.SNew (_, fas, _) | S.SNewIn (_,_,fas,_) ->
         List.exists (fun fa -> go fa.S.fa_value) fas
     | S.SWhen (c, ss, branches, oth, _) ->
-        cond_any pred c || gos ss
-        || List.exists (fun (c2, ss2) -> cond_any pred c2 || gos ss2) branches
+        expr_any pred c || gos ss
+        || List.exists (fun (c2, ss2) -> expr_any pred c2 || gos ss2) branches
         || (match oth with Some ss3 -> gos ss3 | None -> false)
     | S.SForEvery (_,_, e, ss, _) | S.SInSequence (_, e, ss, _)
     | S.SIter (e, ss, _) | S.SWhile (e, ss, _) -> go e || gos ss
@@ -4607,7 +4540,7 @@ let desugar_program ?(env : Tyenv.env option = None)
         gos ss || (match oth with Some s2 -> gos s2 | None -> false)
     | S.SForever (ss,_) | S.SProduce (ss,_) -> gos ss
     | S.SScope (_, ss, e, _) -> gos ss || go e
-    | S.SForces (_, c, ss, _) -> cond_any pred c || gos ss
+    | S.SForces (_, c, ss, _) -> expr_any pred c || gos ss
     | S.SDrop _ -> false
   and stmts_any (pred : S.expr -> bool) (ss : S.stmt list) : bool =
     List.exists (stmt_any pred) ss
@@ -4648,7 +4581,7 @@ let desugar_program ?(env : Tyenv.env option = None)
     let minus a b = S.EBinop (S.OpSub, a, b, loc) in
     let mul a b = S.EBinop (S.OpMul, a, b, loc) in
     let div a b = S.EBinop (S.OpDiv, a, b, loc) in
-    let leq a b = S.CondExpr (S.EBinop (S.OpLeq, a, b, loc)) in
+    let leq a b = (S.EBinop (S.OpLeq, a, b, loc)) in
     let mk_param n = {S.param_name = n; param_ty = S.TyPrim "number"} in
     let res = if not needs_pow2 then res
       else

@@ -3,12 +3,12 @@ place Entry {
 // intuizionista (Heyting) vera, non un tri-valued ad-hoc ne' un null travestito.
 fun main: Number {
   p := unknown
-  lem := p ||? (!? p)      // "p or not p": classicamente SEMPRE vero
+  lem := p ∨ (¬p)      // "p or not p": classicamente SEMPRE vero
   // su unknown, in Heyting, resta unknown: non e' present, e non e' absent
   dec := match decide(lem) { Present => 100, Absent => 0, Unknown => 0 }
 
   q := present
-  lem_q := q ||? (!? q)    // su un valore NOTO il terzo escluso vale
+  lem_q := q ∨ (¬q)    // su un valore NOTO il terzo escluso vale
   dec_q := match decide(lem_q) { Present => 1, Absent => 0, Unknown => 0 }
 
   // logica classica darebbe 101; Heyting da' 1 (LEM cade su unknown, tiene su present)

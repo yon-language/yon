@@ -3,14 +3,14 @@ fun main: Number {
   mut b := true
   mut n := 0
   while n < 3 do {
-    b <- not b
+    b <- !b
     n <- n + 1
   }
   return if b then 1 else other + flag(false)
 }
 fun flag(x: Boolean): Number {
   mut c := x
-  c <- c or true
+  c <- c || true
   return if c then 2 else 0
 }
 fun other: Number {

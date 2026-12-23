@@ -52,7 +52,7 @@ place Generated<V> {
     for every e in gs {
       mut neutral := true
       for every a in gs {
-        neutral <- neutral and Generated.same(f(e, a), a) and Generated.same(f(a, e), a)
+        neutral <- neutral && Generated.same(f(e, a), a) && Generated.same(f(a, e), a)
       }
       when neutral { found <- e ↪ Found }
     }
@@ -77,13 +77,13 @@ place Generated<V> {
     mut all := HashSet.to_stream(m.gens)
     mut fresh := all
     mut next := List.empty
-    while not List.is_empty(fresh) and HashSet.size(seen) <= Generated.closure_limit do {
+    while !List.is_empty(fresh) && HashSet.size(seen) <= Generated.closure_limit do {
       known := all
       next <- List.empty
       for every a in known {
         for every b in fresh {
           for every c in List.cons(f(a, b), List.cons(f(b, a), List.empty)) {
-            when not HashSet.contains(seen, c) {
+            when !HashSet.contains(seen, c) {
               seen <- HashSet.add(seen, c)
               all <- (c, all) ↪ Cons
               next <- (c, next) ↪ Cons
@@ -104,7 +104,7 @@ place Generated<V> {
     mut holds := true
     for every a in xs {
       for every b in xs {
-        holds <- holds and Generated.same(f(a, b), f(b, a))
+        holds <- holds && Generated.same(f(a, b), f(b, a))
       }
     }
     return holds
@@ -115,7 +115,7 @@ place Generated<V> {
     for every a in xs {
       for every b in xs {
         for every c in xs {
-          holds <- holds and Generated.same(f(f(a, b), c), f(a, f(b, c)))
+          holds <- holds && Generated.same(f(f(a, b), c), f(a, f(b, c)))
         }
       }
     }

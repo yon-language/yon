@@ -69,7 +69,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.operator.word.yon",
-          "match": "\\b(aggregates|algebra|and|as|by|carried|comp|compose|converts|drop|each|exact|fold|from|given|hcomp|in|is|law|maps|multishot|not|of|or|over|parallel|promote|pull|push|requires|resolves|share|show|spawn|through|to|unifies|uses|via|visits|where|with)\\b"
+          "match": "\\b(aggregates|algebra|as|by|carried|comp|compose|converts|drop|each|exact|fold|from|hcomp|in|is|law|maps|multishot|not|of|over|parallel|promote|pull|push|requires|resolves|share|show|spawn|through|to|unifies|uses|via|visits|where|with)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
@@ -112,12 +112,12 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.operator.intuitionistic.yon",
-          "match": "&&\\?|=>\\?|\\|\\|\\?|!\\?|&\\?|\\^\\?|\\|\\?|~\\?|¬|→|↔|∧|∨"
+          "match": "&\\?|\\^\\?|\\|\\?|~\\?|¬|→|↔|∧|∨"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.operator.yon",
-          "match": "<=>|>->|\\|->|!=|&&|\\+\\+|->|:=|:U|<-|<=|==|=>|>=|\\|>|\\|\\||!|%|&|\\*|\\+|-|/|<|=|>|@|\\^|\\||~|↦|↪|≠|⟨|⟩"
+          "match": "<=>|!=|&&|->|:=|:U|<-|<=|==|=>|>=|\\|\\||!|%|&|\\*|\\+|-|/|<|=|>|@|\\^|\\||~|↦|↪|≠|⟨|⟩"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",

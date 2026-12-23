@@ -44,8 +44,8 @@ def test_a_token_granted_again_after_a_hole_keeps_its_entry(tmp_path):
 def test_a_hole_is_taken_by_the_next_new_token(tmp_path):
     assert _exit(tmp_path, "  a := Cap.grant(11)\n  _b := Cap.grant(22)\n  _r := Cap.revoke(11)\n"
                            "  c := Cap.grant(33)\n"
-                           "  return if a == c and Cap.check(11) == 0 and Cap.check(22) == 1\n"
-                           "            and Cap.check(33) == 1 then 42 else 1\n") == 42
+                           "  return if a == c && Cap.check(11) == 0 && Cap.check(22) == 1\n"
+                           "            && Cap.check(33) == 1 then 42 else 1\n") == 42
 
 
 def test_a_revoke_of_a_token_not_held_grants_nothing(tmp_path):

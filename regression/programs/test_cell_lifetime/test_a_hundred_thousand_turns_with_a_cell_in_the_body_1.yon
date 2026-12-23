@@ -8,6 +8,6 @@ fun main: Number {
     bad <- bad + (if t == i * 2 + 1 then 0 else 1)
     i <- i + 1
   }
-  return if i == 100000 and bad == 0 then 42 else 1
+  return if i == 100000 && bad == 0 then 42 else 1
 }
 }

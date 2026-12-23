@@ -1,7 +1,6 @@
 status: reject_clean
 exit: 1
-code: E2001
-match: the pipe |> is gone: write x ↦ twice
+code: E1003
+match: `|>` is not an operator of Yon
 note: |
-  The pipe is two arrows now: application ↦ and injection ↪. The diagnostic shows the
-  arrow its target takes.
+  A fun is applied to its arguments, f(x); a value enters an arm of a coproduct with x ↪ Arm.

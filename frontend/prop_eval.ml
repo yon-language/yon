@@ -3,7 +3,7 @@
 (* prop_eval.ml — place-aware evaluation of propositions.
  *
  * This module is the operational core of the topos integration: it
- * evaluates expressions and conditions of type "proposition" by
+ * evaluates expressions of type "proposition" by
  * inspecting the current place's visibility set. A name not in the
  * visibility set causes the proposition to evaluate to HUnknown,
  * propagating through Heyting operators.
@@ -13,16 +13,13 @@
  * eval_runner) does not call it. It is NOT used during type checking —
  * type checking proceeds as usual on the surface AST.
  *
- * Three evaluation modes:
+ * Two evaluation modes:
  *
  *   1. eval_expr_at: evaluate an expr in a given visibility,
  *      returning a Heyting value. Comparisons, equality, and `is`
  *      patterns all flow through here.
  *
- *   2. eval_condition_at: evaluate a surface `condition` in a given
- *      visibility, applying Heyting AND/OR to compose atoms.
- *
- *   3. with_place: a combinator that wraps an evaluation context with
+ *   2. with_place: a combinator that wraps an evaluation context with
  *      a specific current place.
  *)
 
@@ -279,7 +276,8 @@ let rec eval_expr_at (ctx : eval_ctx) (e : expr) : Heyting.heyt_value =
   | EBinop ((OpEq | OpNeq | OpLt | OpGt | OpLeq | OpGeq) as op, a, b, _) ->
       eval_comparison ctx op a b
   | EParen (inner, _) -> eval_expr_at ctx inner
-  | ECall ("__heyt_not", [inner], _) ->
+  | ECall ("__is", [a; p], _) -> eval_comparison ctx OpEq a p
+  | ECall ("__heyt_not", [inner], _) | ENot (inner, _) ->
       Heyting.h_not (eval_expr_at ctx inner)
   | _ ->
       (* Other expressions (calls, field access, arithmetic) are not
@@ -287,68 +285,10 @@ let rec eval_expr_at (ctx : eval_ctx) (e : expr) : Heyting.heyt_value =
        * return HUnknown — they shouldn't appear in a condition. *)
       Heyting.HUnknown
 
-(* ─── Evaluating a full condition ──────────────────────────────────── *)
-
-(* A condition combines an expr with optional pattern-matching atoms.
- * Heyting semantics applies throughout. *)
-
-let rec eval_condition_at (ctx : eval_ctx) (c : condition) : Heyting.heyt_value =
-  match c with
-  | CondExpr e -> eval_expr_at ctx e
-  | CondIs (e, p) -> eval_is_pattern ctx e p false
-  | CondIsNot (e, p) ->
-      Heyting.h_not (eval_is_pattern ctx e p false)
-  | CondAnd (c1, c2) ->
-      Heyting.h_and (eval_condition_at ctx c1) (eval_condition_at ctx c2)
-  | CondOr (c1, c2) ->
-      Heyting.h_or (eval_condition_at ctx c1) (eval_condition_at ctx c2)
-
-(* The `is` pattern test. The Heyting tri-values (present, absent,
- * unknown) appear as patterns; matching against one of them queries
- * the place's view of the value. *)
-and eval_is_pattern (ctx : eval_ctx) (e : expr) (p : pattern)
-                    (_negated : bool) : Heyting.heyt_value =
-  (* First check visibility: if the expression's names are not visible,
-   * the answer to "is e present" is unknown. *)
-  if not (all_visible ctx e) then Heyting.HUnknown
-  else
-    match p with
-    | PatPresent ->
-        (* Is the value present? It is present iff we can resolve it
-         * to a concrete encoded value (or to HPresent). *)
-        (match resolve_to_heyt ctx e with
-         | Heyting.HPresent | Heyting.HAbsent -> Heyting.HPresent
-         | Heyting.HUnknown -> Heyting.HAbsent)
-        (* "is present" is itself present when we know the answer
-         * (whether positive or negative); it's absent when we don't.
-         * This pivot is the operational realization of the Heyting
-         * semantics for the predicate "x has a definite value". *)
-    | PatAbsent ->
-        (* Is the value absent? Symmetric. *)
-        (match resolve_to_heyt ctx e with
-         | Heyting.HAbsent -> Heyting.HPresent
-         | Heyting.HPresent -> Heyting.HAbsent
-         | Heyting.HUnknown -> Heyting.HUnknown)
-    | PatUnknown ->
-        (* Is the value unknown? *)
-        (match resolve_to_heyt ctx e with
-         | Heyting.HUnknown -> Heyting.HPresent
-         | _ -> Heyting.HAbsent)
-    | PatVar _ ->
-        (* Variable patterns always match: produce HPresent. *)
-        Heyting.HPresent
-    | PatLit l ->
-        (* Literal patterns: compare the expression's value to the
-         * literal. This is an equality check, place-aware. *)
-        eval_comparison ctx OpEq e (ELit (l, dummy_loc))
-    | PatType _ ->
-        (* Type-pattern matching: values carry no type tags
-         * here, so we conservatively say
-         * HPresent (pattern matches structurally). *)
-        Heyting.HPresent
+(* ─── Resolving an expression ──────────────────────────────────────── *)
 
 (* Resolve an expression to a Heyting value, respecting visibility. *)
-and resolve_to_heyt (ctx : eval_ctx) (e : expr) : Heyting.heyt_value =
+let resolve_to_heyt (ctx : eval_ctx) (e : expr) : Heyting.heyt_value =
   if not (all_visible ctx e) then Heyting.HUnknown
   else
     match e with

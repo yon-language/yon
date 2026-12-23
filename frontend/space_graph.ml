@@ -66,7 +66,7 @@ let rec wires_expr (e : S.expr) : (string * S.location) list =
       @ List.concat_map wires_stmt body
   | S.ENew (_, fas, _) | S.ENewIn (_, _, fas, _) ->
       List.concat_map (fun fa -> wires_expr fa.S.fa_value) fas
-  | S.EAll (_, c, _) -> wires_cond c
+  | S.EAll (_, c, _) -> wires_expr c
 
 and wires_stmt (s : S.stmt) : (string * S.location) list =
   match s with
@@ -76,9 +76,9 @@ and wires_stmt (s : S.stmt) : (string * S.location) list =
   | S.SNew (_, fas, _) | S.SNewIn (_, _, fas, _) ->
       List.concat_map (fun fa -> wires_expr fa.S.fa_value) fas
   | S.SWhen (c, body, elifs, oth, _) ->
-      wires_cond c
+      wires_expr c
       @ List.concat_map wires_stmt body
-      @ List.concat_map (fun (c2, b2) -> wires_cond c2 @ List.concat_map wires_stmt b2) elifs
+      @ List.concat_map (fun (c2, b2) -> wires_expr c2 @ List.concat_map wires_stmt b2) elifs
       @ (match oth with Some b -> List.concat_map wires_stmt b | None -> [])
   | S.SForEvery (_, _, e, body, _) | S.SInSequence (_, e, body, _)
   | S.SIter (e, body, _) | S.SWhile (e, body, _) ->
@@ -88,13 +88,8 @@ and wires_stmt (s : S.stmt) : (string * S.location) list =
       @ (match oth with Some b -> List.concat_map wires_stmt b | None -> [])
   | S.SForever (body, _) | S.SProduce (body, _) -> List.concat_map wires_stmt body
   | S.SScope (_, body, e, _) -> List.concat_map wires_stmt body @ wires_expr e
-  | S.SForces (_, c, body, _) -> wires_cond c @ List.concat_map wires_stmt body
+  | S.SForces (_, c, body, _) -> wires_expr c @ List.concat_map wires_stmt body
   | S.SDrop (_, _) -> []                          (* drop is not a wire/import arc *)
-
-and wires_cond (c : S.condition) : (string * S.location) list =
-  match c with
-  | S.CondExpr e | S.CondIs (e, _) | S.CondIsNot (e, _) -> wires_expr e
-  | S.CondAnd (a, b) | S.CondOr (a, b) -> wires_cond a @ wires_cond b
 
 let wires_fun (fd : S.fun_decl) : (string * S.location) list =
   List.concat_map wires_stmt fd.S.fn_body

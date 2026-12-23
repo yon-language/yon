@@ -117,11 +117,6 @@
       "promote", PROMOTE;
       "parallel", PARALLEL;
       "is", IS;
-      (* `is given`: the body is axiomatic, realized by the compiler —
-         like Java's `native`. tycheck checks that the wired implementation
-         exists: a declaration with no realization is rejected rather than
-         left as a silent promise. *)
-      "given", GIVEN;
       "not", NOT;
       (* `escape e`: the value of S + E goes on as S, its error leaves the fun *)
       "escape", ESCAPE;
@@ -270,6 +265,12 @@
   type statement = Outside | Variable | Bound | Inside of int | Line of int
   let statement = ref Outside
   let reset_statement () = statement := Outside
+
+  (* The ASCII spelling of a symbol is a shortcut of the editor: in the text the symbol is
+     written one way, as its glyph. *)
+  let glyph_only ascii glyph =
+    raise (Error_codes.Refused (Error_codes.Form_gone,
+      Printf.sprintf "`%s` is not a token of Yon: it is written `%s`" ascii glyph))
 }
 
 let digit = ['0'-'9']
@@ -312,15 +313,11 @@ rule raw_token = parse
   | "!="             { NEQ }
   | "=="             { EQEQ }
   
-  (* Intuitionistic logical connectives, tagged with `?`. In Yon's default
-     logic a proposition is not assumed to be either true or false (no excluded
-     middle), so these are distinct tokens from the classical connectives.
-   * The 3-char tokens MUST come before the 2-char ones for max-munch (ocamllex). *)
-  | "&&?"            { AMPAMPQ }
-  | "||?"            { PIPEPIPEQ }
-  | "=>?"            { FATARROWQ }
+  | "&&?"            { glyph_only "&&?" "\xe2\x88\xa7" }
+  | "||?"            { glyph_only "||?" "\xe2\x88\xa8" }
+  | "=>?"            { glyph_only "=>?" "\xe2\x86\x92" }
   | "<=>"            { LRARROW }   (* metonymic: f <=> g = equivalence *)
-  | "!?"             { BANGQ }
+  | "!?"             { glyph_only "!?" "\xc2\xac" }
   (* Bitwise operators in the intuitionistic setting, tagged with `?`.
      These lower to topos.heyt_int_* ops on !topos.heyt_int<64> (value,mask). *)
   | "&?"             { AMPQ }
@@ -328,14 +325,19 @@ rule raw_token = parse
   | "^?"             { CARETQ }
   | "~?"             { TILDEQ }
 
-  (* `&&` / `||` accepted as aliases for the word forms `and` / `or`.
-   * The multi-char tokens MUST come before the single-char ones for max-munch. *)
+  (* The operations of Boolean. *)
   | "&&"             { AMPAMP }
   | "||"             { PIPEPIPE }
-  | "|->" | "\xe2\x86\xa6"  { MAPSTO }   (* ↦ : application *)
-  | ">->" | "\xe2\x86\xaa"  { INJ }      (* ↪ : injection into an arm *)
+  | "|->"            { glyph_only "|->" "\xe2\x86\xa6" }
+  | "\xe2\x86\xa6"   { MAPSTO }   (* ↦ : application *)
+  | ">->"            { glyph_only ">->" "\xe2\x86\xaa" }
+  | "\xe2\x86\xaa"   { INJ }      (* ↪ : injection into an arm *)
   | "|>"             { PIPEGT }   (* pipe-forward: x |> f means f(x) *)
   | "=>"             { FATARROW }
+  | "is" [' ' '\t']+ "given"
+      { IS_GIVEN }   (* the body of a fun the compiler realizes: the checker asks that the
+                        implementation exists. One token, as it ends a declaration, while
+                        `e is p` is a test of the expression before it *)
   | "on" [' ' '\t']+ "error"
       { ON_ERROR }   (* one token: kills the contextual-`on` ambiguity in every
                         host (place member, fun, operation); an identifier
@@ -356,7 +358,7 @@ rule raw_token = parse
   | '&'              { AMP }
   | '^'              { CARET }
   | '~'              { TILDE }
-  | "++"             { PLUSPLUS }  (* metonymic: p ++ q = concat *)
+  | "++"             { PLUSPLUS }  (* refused by the parser: concat(p, q) *)
   | '+'              { PLUS }
   | '-'              { MINUS }
   | '*'              { STAR }
@@ -422,15 +424,19 @@ rule raw_token = parse
   | (alpha alnum_id*) as s   { (if !statement = Variable then statement := Bound);
                                ident_or_keyword s }
 
-  (* The symbols of mathematical logic (Velleman, How to Prove It). Each of
-     ≠ ∧ ∨ → ¬ is the Yon operator of the same meaning; a statement is a
-     proposition, in Omega, so ∧ ∨ → ¬ are the Heyting connectives. ↔ is the
-     conjunction of the two implications; ∀ ∃ open a statement. *)
+  (* The symbols of mathematical logic (Velleman, How to Prove It). ∧ ∨ → ¬ are the
+     connectives of Omega, in an expression and in a statement: Omega assumes no excluded
+     middle, so they are not the operations of Boolean, && || !. ≠ belongs to a statement,
+     where it is the negation of a path. ↔ is the conjunction of the two implications;
+     ∀ ∃ open a statement. *)
   | "\xce\xa0"  { PI }      (* Π *)
   | "\xce\xa3"  { SIGMA }   (* Σ *)
   | "\xe2\x88\x80"  { statement := Variable; FORALL }   (* ∀ *)
   | "\xe2\x88\x83"  { statement := Variable; EXISTS }   (* ∃ *)
-  | "\xe2\x89\xa0"  { NEQ }                             (* ≠ *)
+  | "\xe2\x89\xa0"  { match !statement with               (* ≠ *)
+                       | Line _ | Inside _ -> NEQ
+                       | _ -> raise (Error_codes.Refused (Error_codes.Form_gone,
+                           "`\xe2\x89\xa0` is not a comparison: in an expression the comparison is `!=`")) }
   | "\xe2\x88\xa7"  { AMPAMPQ }                         (* ∧ *)
   | "\xe2\x88\xa8"  { PIPEPIPEQ }                       (* ∨ *)
   | "\xe2\x86\x92"  { FATARROWQ }                       (* → *)

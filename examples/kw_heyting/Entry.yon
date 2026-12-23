@@ -8,8 +8,8 @@ place Entry {
 fun main: Number {
   u := unknown
   p := present
-  both := p &&? u            // unknown: conjunction with the undecided
-  imp := u =>? p             // present: anything implies the present
+  both := p ∧ u            // unknown: conjunction with the undecided
+  imp := u → p             // present: anything implies the present
   h1 := heyting(5)           // trits 101, all certain
   h2 := heyting(5, 2)        // middle trit unknown
   hand := h1 &? h2           // trit-wise, the unknown propagates

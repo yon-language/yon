@@ -76,7 +76,7 @@ place Number carried by number {
 
   fun ceil(n: Number): Number {
     t := truncate(n)
-    return if n > 0 and t != n then t + 1 else t
+    return if n > 0 && t != n then t + 1 else t
   }
 
   fun round(n: Number): Number {

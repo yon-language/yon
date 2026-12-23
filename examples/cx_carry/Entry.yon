@@ -15,6 +15,6 @@ fun main(): Number {
   y := 10 ↦ bridge               // -> 11 (un Int64)
   undone := undo(bridge)         // il ponte letto all'indietro
   z := y ↦ undone                // -> 10
-  return if y == 11 and z == 10 then 11 else 0
+  return if y == 11 && z == 10 then 11 else 0
 }
 }

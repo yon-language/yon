@@ -1,29 +1,27 @@
 place Entry {
-// Micro-example: `not` and `absent` (tri-value pattern conditions).
-// Covers: `e is not pattern` (runtime Heyting negation via heyt_not),
-// the `absent` pattern, and the unknown literal. Notes embedded:
-// consecutive `when` blocks form one chain (first true branch wins),
-// so each probe lives in its own function; a false proposition is
-// still PRESENT (a known falsehood); `is not present` at unknown
-// stays unknown and an unknown condition decides to false; values
-// flow through parameters to defeat constant folding.
+// `e is p` and `e is not p` test a value against a literal, and give a Boolean.
+// A value of Omega has three readings, so it is not tested with `is`: decide(p)
+// gives the arm it stands in, and the match reads it. A false proposition is a
+// known one, Absent; what no evidence settles is Unknown. Each test stands in a
+// fun of its own, and the values come through parameters.
 fun chain_one(a: Number, b: Number): Number visits Output {
   p := (a < b)
-  when p is not absent {
-    _ := Text.print("p is not absent")
+  when p is not false {
+    _ := Text.print("p is not false")
   }
   return 1
 }
 fun chain_two(d: Number): Number visits Output {
   u := unknown
-  when u is unknown {
+  open := match decide(u) { Present => false, Absent => false, Unknown => true }
+  when open {
     _ := Text.print("u is unknown")
   }
   return d
 }
 fun chain_three(a: Number, b: Number): Number visits Output {
   p := (a < b)
-  when p is absent {
+  when p is false {
     _ := Text.print("NEVER printed: p is a known truth")
   }
   return 3

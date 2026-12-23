@@ -163,7 +163,7 @@ def test_without_parentheses_a_conjunction_of_paths_is_refused(tmp_path):
 
 
 @pytest.mark.parametrize("ty", ["a = a ∧ b", "a ∧ b = a", "a = a ∧ b ∨ a", "a = a ∨ a ∧ b",
-                                "a = a ∧ b → a", "a = a ∧ b => a", "a = a ∧ b ↔ a", "a = b ↔ a ∧ b",
+                                "a = a ∧ b → a", "a = a ∧ b ↔ a", "a = b ↔ a ∧ b",
                                 "a = a && b ∧ a", "(a = a ∧ b) ∧ (a = a)"])
 def test_in_a_type_a_bare_meet_among_the_endpoints_is_refused(tmp_path, ty):
     _refused(tmp_path, _entry(f"  fun f(a: Boolean, b: Boolean, q: {ty}): Number {{ return 0 }}\n"),

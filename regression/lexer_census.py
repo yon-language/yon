@@ -223,6 +223,7 @@ LIBRARY = {
     "lexbuf.Lexing.lex_buffer": ("reads", "the character before the lexeme"),
     "lexbuf.Lexing.lex_curr_pos": ("reads", "the input ahead (it reads past the lexeme and gives the rest back)"),
     "lexbuf.Lexing.lex_curr_p.Lexing.pos_cnum": None,
+    "Error_codes.Refused": None, "Error_codes.Form_gone": None,
     "Lexer_error": None,
 }
 
@@ -283,6 +284,10 @@ def read_action(rule: str, pat: str, action: str, hdr: Header, tokens: set, rule
             gives.append("IDENT"); gives.append("a keyword of the table")
         elif n in hdr.functions:
             body = hdr.functions[n]
+            if re.search(r"\braise \(Error_codes\.Refused\b", body):
+                # the lexeme is the first argument, the form to write the last
+                args = [ocaml_literal(x) for x in re.findall(r'"((?:[^"\\]|\\.)*)"', action)]
+                refuses.append(" -> ".join(args) or "(no message)")
             for r in hdr.refs:
                 if re.search(r"\b" + r + r"\s*:=", body):
                     writes.append(r)
@@ -293,7 +298,7 @@ def read_action(rule: str, pat: str, action: str, hdr: Header, tokens: set, rule
         elif n in rule_names:
             calls.append(n); does.append("reads on in the rule " + n)
         elif n in LIBRARY:
-            if n == "Lexer_error":
+            if n in ("Lexer_error", "Error_codes.Refused"):
                 msgs = [ocaml_literal(s) for s in re.findall(r'"((?:[^"\\]|\\.)*)"', action)]
                 refuses.extend(msgs or ["(no message)"])
             elif LIBRARY[n]:

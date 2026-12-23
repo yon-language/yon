@@ -43,11 +43,11 @@ and stmt (acc : S.location list ref) ~(tail : bool) (s : S.stmt) : unit =
   | S.SCall (_, args, _) -> List.iter (expr acc) args
   | S.SNew (_, fas, _) | S.SNewIn (_, _, fas, _) -> fields acc fas
   | S.SWhen (c, b, elifs, other, _) ->
-      cond acc c;
+      expr acc c;
       (* only a complete case analysis passes the tail to its branches *)
       let complete = tail && other <> None in
       branches acc ~tail:complete b;
-      List.iter (fun (c', b') -> cond acc c'; branches acc ~tail:complete b') elifs;
+      List.iter (fun (c', b') -> expr acc c'; branches acc ~tail:complete b') elifs;
       (match other with Some o -> branches acc ~tail:complete o | None -> ())
   | S.SForEvery (_, _, e, b, _) | S.SInSequence (_, e, b, _) ->
       expr acc e; inner acc b
@@ -55,17 +55,12 @@ and stmt (acc : S.location list ref) ~(tail : bool) (s : S.stmt) : unit =
       inner acc b; (match other with Some o -> inner acc o | None -> ())
   | S.SForever (b, _) | S.SProduce (b, _) -> inner acc b
   | S.SScope (_, b, e, _) -> inner acc b; expr acc e
-  | S.SForces (_, c, b, _) -> cond acc c; inner acc b
+  | S.SForces (_, c, b, _) -> expr acc c; inner acc b
   | S.SIter (e, b, _) | S.SWhile (e, b, _) -> expr acc e; inner acc b
   | S.SDrop _ -> ()
 
 and fields acc (fas : S.field_assignment list) : unit =
   List.iter (fun (fa : S.field_assignment) -> expr acc fa.S.fa_value) fas
-
-and cond acc (c : S.condition) : unit =
-  match c with
-  | S.CondExpr e | S.CondIs (e, _) | S.CondIsNot (e, _) -> expr acc e
-  | S.CondAnd (a, b) | S.CondOr (a, b) -> cond acc a; cond acc b
 
 and expr (acc : S.location list ref) (e : S.expr) : unit =
   let ex = expr acc in
@@ -82,7 +77,7 @@ and expr (acc : S.location list ref) (e : S.expr) : unit =
   | S.ESpawn (n, b, _) -> (match n with Some x -> ex x | None -> ()); body acc b
   | S.ENew (_, fas, _) | S.ENewIn (_, _, fas, _) -> fields acc fas
   | S.EBinop (_, a, b, _) | S.EPair (a, b, _) | S.EComposeWith (a, b, _) -> ex a; ex b
-  | S.EAll (_, c, _) -> cond acc c
+  | S.EAll (_, c, _) -> expr acc c
   | S.EJ (a, b, c, _) | S.EElMatch (a, b, c, _) | S.EIfThenElse (a, b, c, _) ->
       ex a; ex b; ex c
   | S.ELam (_, b, _) | S.EMoveLam (_, b, _, _, _) | S.EReductionLam (_, b, _, _)

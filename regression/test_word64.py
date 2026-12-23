@@ -59,9 +59,9 @@ def test_the_difference_wraps_below_zero(tmp_path):
 def test_and_or_xor_not(tmp_path):
     body = ("  a := Word64.from_int64(12)\n  b := Word64.from_int64(10)\n"
             "  ok := Word64.bit_and(a, b) == Word64.from_int64(8)\n"
-            "    and Word64.bit_or(a, b) == Word64.from_int64(14)\n"
-            "    and Word64.bit_xor(a, b) == Word64.from_int64(6)\n"
-            "    and Word64.bit_not(Word64.zero) == Word64.from_int64(0 - 1)\n"
+            "    && Word64.bit_or(a, b) == Word64.from_int64(14)\n"
+            "    && Word64.bit_xor(a, b) == Word64.from_int64(6)\n"
+            "    && Word64.bit_not(Word64.zero) == Word64.from_int64(0 - 1)\n"
             "  return if ok then 42 else 1\n")
     assert _value(tmp_path, body) == 42
 

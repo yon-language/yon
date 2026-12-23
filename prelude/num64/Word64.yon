@@ -53,14 +53,14 @@ internal place Word64 carried by i64 uses algebra Additive, Multiplicative {
 
   /* the bits moved k places up; the k top bits leave, k zeros enter */
   fun shift_left(w: Word64, k: Int64) on error DomainError: Word64 {
-    return if k < 0 or k > 63
+    return if k < 0 || k > 63
            then DomainError ⟨ message "a shift moves the bits by 0 to 63 places" ⟩
            else w * power_of_two(k)
   }
 
   /* the bits moved k places down, zeros entering at the top (logical) */
   fun shift_right(w: Word64, k: Int64) on error DomainError: Word64 {
-    return if k < 0 or k > 63
+    return if k < 0 || k > 63
            then DomainError ⟨ message "a shift moves the bits by 0 to 63 places" ⟩
            else down(w, k)
   }

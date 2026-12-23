@@ -66,7 +66,7 @@ let rec names_expr (e : S.expr) : (string * S.location) list =
          arc toward that Space (resolved via the place->space map, merged into
          imap). The Space rewrite makes this explicit later; here P names it. *)
       (p, l) :: List.concat_map (fun fa -> names_expr fa.S.fa_value) fas
-  | S.EAll (_, c, _) -> names_cond c
+  | S.EAll (_, c, _) -> names_expr c
 
 and names_stmt (s : S.stmt) : (string * S.location) list =
   match s with
@@ -76,9 +76,9 @@ and names_stmt (s : S.stmt) : (string * S.location) list =
   | S.SNew (p, fas, l) | S.SNewIn (p, _, fas, l) ->
       (p, l) :: List.concat_map (fun fa -> names_expr fa.S.fa_value) fas
   | S.SWhen (c, body, elifs, oth, _) ->
-      names_cond c
+      names_expr c
       @ List.concat_map names_stmt body
-      @ List.concat_map (fun (c2, b2) -> names_cond c2 @ List.concat_map names_stmt b2) elifs
+      @ List.concat_map (fun (c2, b2) -> names_expr c2 @ List.concat_map names_stmt b2) elifs
       @ (match oth with Some b -> List.concat_map names_stmt b | None -> [])
   | S.SForEvery (_, _, e, body, _) | S.SInSequence (_, e, body, _)
   | S.SIter (e, body, _) | S.SWhile (e, body, _) ->
@@ -88,13 +88,8 @@ and names_stmt (s : S.stmt) : (string * S.location) list =
       @ (match oth with Some b -> List.concat_map names_stmt b | None -> [])
   | S.SForever (body, _) | S.SProduce (body, _) -> List.concat_map names_stmt body
   | S.SScope (_, body, e, _) -> List.concat_map names_stmt body @ names_expr e
-  | S.SForces (_, c, body, _) -> names_cond c @ List.concat_map names_stmt body
+  | S.SForces (_, c, body, _) -> names_expr c @ List.concat_map names_stmt body
   | S.SDrop (_, _) -> []                          (* drop names a Space, not a value use *)
-
-and names_cond (c : S.condition) : (string * S.location) list =
-  match c with
-  | S.CondExpr e | S.CondIs (e, _) | S.CondIsNot (e, _) -> names_expr e
-  | S.CondAnd (a, b) | S.CondOr (a, b) -> names_cond a @ names_cond b
 
 let names_used_in_fun (fd : S.fun_decl) : (string * S.location) list =
   List.concat_map names_stmt fd.S.fn_body

@@ -17,7 +17,7 @@ fun check(i: Number): Number {
 }
 fun within(i: Number, o: Number): Number {
   f := first(o)
-  return if i >= f and i < f + count(o) then in_shape(i, shape_of(o)) else 1
+  return if i >= f && i < f + count(o) then in_shape(i, shape_of(o)) else 1
 }
 fun first(o: Number): Number {
   return match LatticePoint.orbit_first(o) { Number as f => f, DomainError as d => 0 - 1 }
@@ -32,7 +32,7 @@ fun shape_of(o: Number): Number {
 }
 fun in_shape(i: Number, s: Number): Number {
   f := sfirst(s)
-  return if i >= f and i < f + scount(s) then 0 else 1
+  return if i >= f && i < f + scount(s) then 0 else 1
 }
 fun sfirst(s: Number): Number {
   return match LatticePoint.shape_first(s) { Number as f => f, DomainError as d => 0 - 1 }

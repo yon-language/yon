@@ -33,7 +33,7 @@ _HELLO = program("test_text_concat/module_1.yon")
 
 
 def test_the_sum_of_two_strings_known_only_at_run_time_is_their_concatenation(tmp_path):
-    body = '  return if Text.equal(hello + hello, "hellohello") and Text.length(hello) == 5 then 42 else 1'
+    body = '  return if Text.equal(hello + hello, "hellohello") && Text.length(hello) == 5 then 42 else 1'
     assert _exit(tmp_path, _HELLO, body) == 42
 
 
@@ -42,8 +42,8 @@ def test_the_empty_string_is_the_unit_of_the_concatenation(tmp_path):
     body = ('  a := none + hello\n'
             '  b := hello + none\n'
             '  c := none + none\n'
-            '  return if Text.equal(a, "hello") and Text.equal(b, "hello")'
-            ' and Text.length(c) == 0 then 42 else 1')
+            '  return if Text.equal(a, "hello") && Text.equal(b, "hello")'
+            ' && Text.length(c) == 0 then 42 else 1')
     assert _exit(tmp_path, top, body) == 42
 
 
@@ -52,8 +52,8 @@ def test_a_long_string_concatenates_whole(tmp_path):
     top = (program("test_text_concat/test_a_long_string_concatenates_whole_1.yon"))
     body = ('  long := doubled("abcdefghij", 7)\n'
             '  both := long + long\n'
-            '  return if Text.length(long) == 1280 and Text.length(both) == 2560'
-            ' and Text.char_at(both, 1281) == 98 then 42 else 1')
+            '  return if Text.length(long) == 1280 && Text.length(both) == 2560'
+            ' && Text.char_at(both, 1281) == 98 then 42 else 1')
     assert _exit(tmp_path, top, body) == 42
 
 
@@ -70,7 +70,7 @@ def test_a_lambda_whose_parameter_is_text_by_its_use_concatenates(tmp_path):
     body = ('  twice := fun(a) => a + a\n'
             '  join := fun(a, b) => a + b\n'
             '  return if Text.equal(twice(hello), "hellohello")'
-            ' and Text.length(join(hello, twice(hello))) == 15 then 42 else 1')
+            ' && Text.length(join(hello, twice(hello))) == 15 then 42 else 1')
     assert _exit(tmp_path, _HELLO, body) == 42
 
 

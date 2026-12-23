@@ -238,25 +238,20 @@ let test_pipeline () =
            Printf.printf "No main found.\n";
            false)
 
-(* Test 17: parse program with patterns and Heyting tri-value. *)
+(* Test 17: the tests `is` and `is not` in a chain of when. *)
 let test_parse_patterns () =
   let src = {|
     fun classify(x: Number): Text {
-      when x is present and x > 0 {
-        return positive
-      }
-      when x is absent {
-        return missing
-      }
-      when x is unknown {
-        return undetermined
-      }
-      otherwise {
-        return non_positive
+      when x is 7 && x > 0 {
+        return seven
+      } otherwise when x is not 0 {
+        return other
+      } otherwise {
+        return zero
       }
     }
   |} in
-  Printf.printf "\n=== Test 17: parse patterns (present/absent/unknown) ===\n";
+  Printf.printf "\n=== Test 17: parse is, is not and otherwise when ===\n";
   match parse_string src with
   | Error msg ->
       Printf.printf "FAIL — %s\n" msg;
@@ -1840,59 +1835,6 @@ let test_swhen_heyt_unknown () =
   if ok then (Printf.printf "Status: PASS\n"; true)
   else (Printf.printf "Status: FAIL\n"; false)
 
-(* Test 84: __is operator with Heyting value and present pattern. *)
-let test_is_pattern_present () =
-  Printf.printf "\n=== Test 84: __is operator with HPresent value and `present` pattern ===\n";
-  let open Ast in
-  let value = Heyting.encode_heyt Heyting.HPresent in
-  let pat = Var "__pat_present" in
-  let is_t = App (App (Var "__is", value), pat) in
-  let result = Builtins.reduce_with_builtins Reduce.empty_ctx is_t in
-  let ok = Heyting.decode_heyt result = Some Heyting.HPresent in
-  Printf.printf "  HPresent is present -> %s (expected present): %b\n"
-    (match Heyting.decode_heyt result with
-     | Some v -> Heyting.heyt_to_string v
-     | None -> Pretty.pp_compact result) ok;
-  if ok then (Printf.printf "Status: PASS\n"; true)
-  else (Printf.printf "Status: FAIL\n"; false)
-
-(* Test 85: __is operator with HUnknown value and present pattern.
- *
- * Critical case: asking "is x present" when x is unknown should
- * yield HAbsent (not provably present), not HUnknown. The query
- * "is x present" has a definite answer even when x's truth is
- * indeterminate. *)
-let test_is_pattern_unknown_at_present () =
-  Printf.printf "\n=== Test 85: HUnknown is-present -> HAbsent ===\n";
-  let open Ast in
-  let value = Heyting.encode_heyt Heyting.HUnknown in
-  let pat = Var "__pat_present" in
-  let is_t = App (App (Var "__is", value), pat) in
-  let result = Builtins.reduce_with_builtins Reduce.empty_ctx is_t in
-  let ok = Heyting.decode_heyt result = Some Heyting.HAbsent in
-  Printf.printf "  HUnknown is present -> %s (expected absent): %b\n"
-    (match Heyting.decode_heyt result with
-     | Some v -> Heyting.heyt_to_string v
-     | None -> Pretty.pp_compact result) ok;
-  if ok then (Printf.printf "Status: PASS\n"; true)
-  else (Printf.printf "Status: FAIL\n"; false)
-
-(* Test 86: __is operator with HUnknown value and unknown pattern. *)
-let test_is_pattern_unknown_at_unknown () =
-  Printf.printf "\n=== Test 86: HUnknown is-unknown -> HPresent ===\n";
-  let open Ast in
-  let value = Heyting.encode_heyt Heyting.HUnknown in
-  let pat = Var "__pat_unknown" in
-  let is_t = App (App (Var "__is", value), pat) in
-  let result = Builtins.reduce_with_builtins Reduce.empty_ctx is_t in
-  let ok = Heyting.decode_heyt result = Some Heyting.HPresent in
-  Printf.printf "  HUnknown is unknown -> %s (expected present): %b\n"
-    (match Heyting.decode_heyt result with
-     | Some v -> Heyting.heyt_to_string v
-     | None -> Pretty.pp_compact result) ok;
-  if ok then (Printf.printf "Status: PASS\n"; true)
-  else (Printf.printf "Status: FAIL\n"; false)
-
 (* Test 87: __and bridges to Heyting AND when args are Heyting values. *)
 let test_and_bridges_heyt () =
   Printf.printf "\n=== Test 87: __and over Heyting values uses Heyting AND ===\n";
@@ -2093,60 +2035,6 @@ let test_space_world_indexed () =
      true)
   else
     (Printf.printf "Status: FAIL\n"; false)
-
-(* Test 96: Heyt surface literals dispatch via SWhen pattern.
- * A real Yon program goes through parse, desugar and evaluation:
- * a function takes a proposition argument, dispatches on
- * present/absent/unknown via `is` patterns, returns the right branch. *)
-let test_heyt_surface_branch_present () =
-  let src = {|
-    fun classify(x: Omega): Text {
-      when x is present { return "yes" }
-      when x is absent { return "no" }
-      when x is unknown { return "indeterminate" }
-      otherwise { return "impossible" }
-    }
-    fun main: Text { return classify(present) }
-  |} in
-  Printf.printf "\n=== Test 96: SWhen dispatch on Heyt value (present) ===\n";
-  match parse_string src with
-  | Error msg -> Printf.printf "FAIL parse — %s\n" msg; false
-  | Ok prog ->
-      let r = Desugar.desugar_program prog in
-      (match r.Desugar.main with
-       | Some term ->
-           let ctx = Builtins.with_builtins r.Desugar.ctx in
-           let final = Builtins.reduce_with_builtins ctx term in
-           (match Builtins.decode_string final with
-            | Some "yes" -> Printf.printf "Status: PASS — present -> yes\n"; true
-            | _ -> Printf.printf "FAIL — got %s\n" (Pretty.pp_compact final); false)
-       | None -> false)
-
-let test_heyt_surface_branch_unknown () =
-  let src = {|
-    fun classify(x: Omega): Text {
-      when x is present { return "yes" }
-      when x is absent { return "no" }
-      when x is unknown { return "indeterminate" }
-      otherwise { return "impossible" }
-    }
-    fun main: Text { return classify(unknown) }
-  |} in
-  Printf.printf "\n=== Test 97: SWhen dispatch on Heyt value (unknown) — intuitionistic ===\n";
-  match parse_string src with
-  | Error msg -> Printf.printf "FAIL parse — %s\n" msg; false
-  | Ok prog ->
-      let r = Desugar.desugar_program prog in
-      (match r.Desugar.main with
-       | Some term ->
-           let ctx = Builtins.with_builtins r.Desugar.ctx in
-           let final = Builtins.reduce_with_builtins ctx term in
-           (match Builtins.decode_string final with
-            | Some "indeterminate" ->
-                Printf.printf "Status: PASS — unknown matches `is unknown`, not coerced\n";
-                true
-            | _ -> Printf.printf "FAIL — got %s\n" (Pretty.pp_compact final); false)
-       | None -> false)
 
 (* Test 99: HIT lookup in reduce_comp. comp at a HIT type now
  * dispatches on the constructor of the base term, consulting the HIT
@@ -3280,7 +3168,7 @@ let test_forces_stmt () =
   Printf.printf "\n=== Test 171: integrated forcing semantics ===\n";
   let loc = Surface_ast.dummy_loc in
   let cond : Surface_ast.condition =
-    CondExpr (EBinop (OpEq, EVar ("x", loc), ELit (LitNumber 0., loc), loc))
+    EBinop (OpEq, EVar ("x", loc), ELit (LitNumber 0., loc), loc)
   in
   let stmt : Surface_ast.stmt =
     SForces ("stage_p", cond,
@@ -3633,9 +3521,6 @@ let () =
     test_swhen_heyt_present;
     test_swhen_heyt_absent;
     test_swhen_heyt_unknown;
-    test_is_pattern_present;
-    test_is_pattern_unknown_at_present;
-    test_is_pattern_unknown_at_unknown;
     test_and_bridges_heyt;
     test_reduce_ctx_with_place;
     test_reduce_visibility_table;
@@ -3643,8 +3528,6 @@ let () =
     test_boolean_proposition_alias;
     test_proposition_heyting_values;
     test_space_world_indexed;
-    test_heyt_surface_branch_present;
-    test_heyt_surface_branch_unknown;
     test_hit_reduce_comp;
     test_coherence_refl_canonical;
     test_generics_pair;

@@ -61,7 +61,7 @@ _FORTH_AND_BACK = ("  bridge := succ <=> pred\n"
                    "  y := 41 ↦ bridge\n"
                    "  undone := undo(bridge)\n"
                    "  z := y ↦ undone\n"
-                   "  return if y == 42 and z == 41 then 42 else 1")
+                   "  return if y == 42 && z == 41 then 42 else 1")
 
 
 @SUCC_PRED_ON_INT64
@@ -135,7 +135,7 @@ def test_a_fun_of_the_program_named_undo_is_called_once_as_a_fun(tmp_path):
     # undo is the reverse of an equivalence only where no fun has the name: a
     # fun undo is checked as a fun, and its call is not copied where it is used
     top = program("test_equiv_surface/test_a_fun_of_the_program_named_undo_is_called_once_as_a_fun_1.yon")
-    rc, out, exe = _build(tmp_path, top, "  u := undo(41)\n  return if u == 42 and u + 0 == 42 then 42 else 1", main="main()")
+    rc, out, exe = _build(tmp_path, top, "  u := undo(41)\n  return if u == 42 && u + 0 == 42 then 42 else 1", main="main()")
     assert rc == 0, out
     r = subprocess.run([str(exe)], capture_output=True, text=True, timeout=30)
     assert r.returncode == 42 and r.stdout.count("undone") == 1, r.stdout

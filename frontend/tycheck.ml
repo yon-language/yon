@@ -424,7 +424,8 @@ let admit_int_literal (env : Tyenv.env) (ctx : Reduce.ctx)
 
 (* The symbol of a connective of Omega, as an algebra declares it. *)
 let heyting_symbol = function
-  | "__heyt_and" -> "&&?" | "__heyt_or" -> "||?" | "__heyt_imp" -> "=>?" | "__heyt_not" -> "!?"
+  | "__heyt_and" -> "\xe2\x88\xa7" | "__heyt_or" -> "\xe2\x88\xa8" | "__heyt_imp" -> "\xe2\x86\x92"
+  | "__heyt_not" -> "\xc2\xac"
   | _ -> ""
 
 (* The operation an algebra gives an operator on a place: the place is the
@@ -576,11 +577,11 @@ let ty_of_binop (op : binop) (lhs : ty) (rhs : ty)
            (Tyenv.ty_to_string lhs) (Tyenv.ty_to_string rhs))
   (* Boolean operators *)
   | OpAnd | OpOr ->
-      (* `and` and `or` are the operations of the algebra of Boolean: their
+      (* && and || are the operations of the algebra of Boolean: their
        * operands are Booleans and so is their result. On Omega the meet and
-       * the join of Heyting are `&&?` and `||?`; a Number is no truth value. *)
-      let word = if op = OpAnd then "and" else "or" in
-      let heyting = if op = OpAnd then "&&?" else "||?" in
+       * the join of Heyting are ∧ and ∨; a Number is no truth value. *)
+      let word = if op = OpAnd then "&&" else "||" in
+      let heyting = if op = OpAnd then "\xe2\x88\xa7" else "\xe2\x88\xa8" in
       let wrong t =
         if is_prop_ty t then
           Some (Printf.sprintf "`%s` is an operation of Boolean, and this operand is an Omega: \
@@ -1461,8 +1462,8 @@ and mob_stmt_kids (s : stmt) : expr list =
   | SCall (n, a, l) -> [ECall (n, a, l)]
   | SNew (_, fas, _) | SNewIn (_, _, fas, _) -> List.map (fun fa -> fa.fa_value) fas
   | SWhen (c, b, elifs, oth, _) ->
-      mob_cond_kids c @ mob_stmts_kids b
-      @ List.concat_map (fun (c, b) -> mob_cond_kids c @ mob_stmts_kids b) elifs
+      c :: mob_stmts_kids b
+      @ List.concat_map (fun (c, b) -> c :: mob_stmts_kids b) elifs
       @ (match oth with Some o -> mob_stmts_kids o | None -> [])
   | SForEvery (_, _, e, b, _) | SInSequence (_, e, b, _) | SIter (e, b, _)
   | SWhile (e, b, _) -> e :: mob_stmts_kids b
@@ -1470,12 +1471,8 @@ and mob_stmt_kids (s : stmt) : expr list =
       mob_stmts_kids b @ (match oth with Some o -> mob_stmts_kids o | None -> [])
   | SForever (b, _) | SProduce (b, _) -> mob_stmts_kids b
   | SScope (_, b, e, _) -> mob_stmts_kids b @ [e]
-  | SForces (_, c, b, _) -> mob_cond_kids c @ mob_stmts_kids b
+  | SForces (_, c, b, _) -> c :: mob_stmts_kids b
   | SDrop _ -> []
-and mob_cond_kids (c : condition) : expr list =
-  match c with
-  | CondExpr e | CondIs (e, _) | CondIsNot (e, _) -> [e]
-  | CondAnd (a, b) | CondOr (a, b) -> mob_cond_kids a @ mob_cond_kids b
 
 (* τ mobile: no arrow, no cell, no handle and no unknown anywhere in the
    value's shape (fields, arm payloads, the base a `this <` inherits from). A
@@ -2438,9 +2435,6 @@ let arrow_refusal (env : Tyenv.env) (name : string) (loc : location) : string op
     && (Tyenv.lookup_sum_constructor env name <> [] || qualified_arm_of env name <> None) in
   let is_fun = Tyenv.lookup_fun env name <> None || Tyenv.lookup_var env name <> None in
   match arrow_kind name loc with
-  | Some Surface_ast.Old_pipe ->
-      Some (Printf.sprintf "the pipe |> is gone: write x %s %s"
-              (if is_arm then "\xe2\x86\xaa" else "\xe2\x86\xa6") shown)
   | Some Surface_ast.Apply when is_arm ->
       Some (Printf.sprintf "%s is an arm: an injection is written x \xe2\x86\xaa %s" shown shown)
   | Some Surface_ast.Inject when is_fun ->
@@ -3532,6 +3526,15 @@ got %s" (Tyenv.ty_to_string other)))
           ("__i64_" ^ String.sub name 2 (String.length name - 2));
         ok t0
       end
+  | ECall ("__is", [e; p], loc) ->
+      (* `e is p`: is the value of e the value p. A decidable test, so a Boolean; a value of
+         Omega has no such test, it is decided first. *)
+      let* t = infer env ctx e in
+      if is_prop_ty t then
+        err loc "`is` tests a value, and this one is an Omega: a value of Omega becomes a Boolean \
+                 only through decide, match decide(p) { Present => .., Absent => .., Unknown => .. }"
+      else
+        infer env ctx (EBinop (OpEq, e, p, loc))
   | ECall (("__heyt_and" | "__heyt_or" | "__heyt_imp" | "__heyt_not") as name, args, loc)
     when (match args with
           | a :: _ ->
@@ -4114,17 +4117,17 @@ got %s" (Tyenv.ty_to_string other)))
                       (Tyenv.ty_to_string other)))
   | EEscape (x, loc) -> escape_value env ctx x loc
   | ENot (e, _loc) ->
-      (* `not` is the negation of the algebra of Boolean. On Omega the
-       * pseudo-complement of Heyting is `!?`; a Number is no truth value. *)
+      (* `!` is the negation of the algebra of Boolean. On Omega the
+       * pseudo-complement of Heyting is ¬; a Number is no truth value. *)
       let* t = infer env ctx e in
       (match t with
        | TyPrim "boolean" -> ok (TyPrim "boolean")
        | t when is_prop_ty t ->
-           err (location_of_expr e) "`not` is the negation of Boolean, and this is an Omega: \
-                                     on Omega it is written `!?` (and `a => b` is `a =>? b`)"
+           err (location_of_expr e) "`!` is the negation of Boolean, and this is an Omega: \
+                                     on Omega it is written `\xc2\xac`"
        | t ->
            err (location_of_expr e) (Printf.sprintf
-             "`not` takes a Boolean, and this is %s: compare it to make a Boolean (`x == 0`)"
+             "`!` takes a Boolean, and this is %s: compare it to make a Boolean (`x == 0`)"
              (Tyenv.ty_to_string t)))
 
   | EIfThenElse (c, a, b, _loc) ->
@@ -5962,40 +5965,7 @@ and check_field_assignments (env : Tyenv.env) (ctx : Reduce.ctx)
 (* ─── Conditions ───────────────────────────────────────────────────── *)
 
 and check_condition (env : Tyenv.env) (ctx : Reduce.ctx) (c : condition) : unit tc_result =
-  match c with
-  | CondExpr e ->
-      check env ctx e (TyPrim "boolean")
-  | CondIs (e, p) ->
-      let* t = infer env ctx e in
-      check_pattern env ctx p t
-  | CondIsNot (e, p) ->
-      let* t = infer env ctx e in
-      check_pattern env ctx p t
-  | CondAnd (c1, c2) ->
-      let* () = check_condition env ctx c1 in
-      check_condition env ctx c2
-  | CondOr (c1, c2) ->
-      let* () = check_condition env ctx c1 in
-      check_condition env ctx c2
-
-and check_pattern (env : Tyenv.env) (ctx : Reduce.ctx)
-                  (p : pattern) (scrutinee_ty : ty) : unit tc_result =
-  match p with
-  | PatVar _ -> ok ()  (* binds — accepts anything *)
-  | PatLit l ->
-      let lit_ty = ty_of_literal l in
-      if Dispatcher.type_equal env ctx lit_ty scrutinee_ty then ok ()
-      else err dummy_loc
-        (Printf.sprintf "pattern literal of type %s doesn't match scrutinee type %s"
-           (Tyenv.ty_to_string lit_ty) (Tyenv.ty_to_string scrutinee_ty))
-  | PatType t ->
-      if Dispatcher.type_equal env ctx t scrutinee_ty then ok ()
-      else err dummy_loc
-        (Printf.sprintf "pattern type %s doesn't match scrutinee type %s"
-           (Tyenv.ty_to_string t) (Tyenv.ty_to_string scrutinee_ty))
-  | PatPresent | PatAbsent | PatUnknown -> ok ()
-    (* Heyting tri-valued patterns accept anything: the type system
-     * just records that the test was made. *)
+  check env ctx c (TyPrim "boolean")
 
 (* ─── Statement checking ───────────────────────────────────────────── *)
 
@@ -8430,7 +8400,7 @@ and check_given_fun (env : Tyenv.env) (ctx : Reduce.ctx)
 (* The binds of a body that the desugar cannot reach, each refused with the
    reason: the error has a way out of a statement, a block, a branch, a loop;
    it has none out of a producer or a spawn (a process of its own), out of the
-   right side of `and`/`or` in a condition (read only when the left side does
+   right side of && and || in a condition (read only when the left side does
    not decide), or out of a form that is no computation (a path, a proof). *)
 and unreachable_binds (body : stmt list) : type_error list =
   let found = ref [] in
@@ -8456,7 +8426,7 @@ and unreachable_binds (body : stmt list) : type_error list =
         (match e with
          | EBinop ((OpAnd | OpOr), _, b, _)
            when binds_in b <> [] && not (conditional ()) ->
-             refuse "the right side of and/or holds it, and the checker gave the \
+             refuse "the right side of && or || holds it, and the checker gave the \
                      whole no type" (binds_in b)
          | _ -> ());
         List.iter walk (fst (Surface_ast.sub_exprs e))
@@ -8481,21 +8451,13 @@ and unreachable_binds (body : stmt list) : type_error list =
     | _ ->
         refuse "this form is no computation (a path, a proof, a quote): an error \
                 has no place in it" (binds_in e)
-  and walk_cond c =
-    match c with
-    | CondExpr e | CondIs (e, _) | CondIsNot (e, _) -> walk e
-    | CondAnd (a, b) | CondOr (a, b) ->
-        walk_cond a;
-        refuse "the right side of and/or in a condition is read only when the left \
-                side does not decide: write it as a when inside the when"
-          (List.concat_map binds_in (Surface_ast.cond_exprs b))
   and walk_stmt st =
     match st with
     | SWhen (c, b, alts, oth, _) ->
-        walk_cond c; List.iter walk_stmt b;
-        List.iter (fun (ac, ab) -> walk_cond ac; List.iter walk_stmt ab) alts;
+        walk c; List.iter walk_stmt b;
+        List.iter (fun (ac, ab) -> walk ac; List.iter walk_stmt ab) alts;
         Option.iter (List.iter walk_stmt) oth
-    | SForces (_, c, b, _) -> walk_cond c; List.iter walk_stmt b
+    | SForces (_, c, b, _) -> walk c; List.iter walk_stmt b
     | SProduce (b, _) ->
         refuse "a producer is a process of its own: an error inside it has no way \
                 out to the fun" (List.concat_map binds_in_stmt b)
@@ -9340,11 +9302,7 @@ let infer_place_worlds (p : program) : (program, type_error) result =
  * the with's reduction targets a place in the inferred set. *)
 let collect_calls_in_stmts (stmts : stmt list) : string list =
   let calls = ref [] in
-  let rec walk_cond c =
-    match c with
-    | CondExpr e | CondIs (e, _) | CondIsNot (e, _) -> walk_expr e
-    | CondAnd (a, b) | CondOr (a, b) -> walk_cond a; walk_cond b
-  and walk_expr e =
+  let rec walk_expr e =
     match e with
     | ECall (name, args, _) ->
         if not (List.mem name !calls) then calls := name :: !calls;
@@ -9395,9 +9353,9 @@ let collect_calls_in_stmts (stmts : stmt list) : string list =
     | SNew (_, fas, _) -> List.iter (fun fa -> walk_expr fa.fa_value) fas
     | SNewIn (_, _, fas, _) -> List.iter (fun fa -> walk_expr fa.fa_value) fas
     | SWhen (c, body, alts, otherwise, _) ->
-        walk_cond c;
+        walk_expr c;
         List.iter walk_stmt body;
-        List.iter (fun (ac, b) -> walk_cond ac; List.iter walk_stmt b) alts;
+        List.iter (fun (ac, b) -> walk_expr ac; List.iter walk_stmt b) alts;
         (match otherwise with Some os -> List.iter walk_stmt os | None -> ())
     | SForEvery (_, _, e, body, _) -> walk_expr e; List.iter walk_stmt body
     | SInSequence (_, e, body, _) -> walk_expr e; List.iter walk_stmt body
@@ -9409,7 +9367,7 @@ let collect_calls_in_stmts (stmts : stmt list) : string list =
     | SProduce (body, _) -> List.iter walk_stmt body
     | SEmit (e, _) -> walk_expr e
     | SPromote (e, _) -> walk_expr e
-    | SForces (_, c, body, _) -> walk_cond c; List.iter walk_stmt body
+    | SForces (_, c, body, _) -> walk_expr c; List.iter walk_stmt body
     | SIter (n, body, _) -> walk_expr n; List.iter walk_stmt body
     | SWhile (c, body, _) -> walk_expr c; List.iter walk_stmt body
     | SDrop _ -> ()

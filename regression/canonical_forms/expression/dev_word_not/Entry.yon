@@ -1,0 +1,7 @@
+place Entry {
+  fun main: Number {
+    a := true
+    c := not a
+    return 0
+  }
+}

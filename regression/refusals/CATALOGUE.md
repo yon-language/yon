@@ -15,7 +15,7 @@ not refuse the form yet. The state: a code that no step produces yet is in `NO_P
 ### NO-001 `and` · E1003 · grammar
 
 - book: book 22-keywords, «Word-form operators» (the page still teaches `and`/`or`: to rewrite)
-- draft: `regression/refusals/drafts/expression/dev_word_and`
+- proof: `regression/canonical_forms/expression/dev_word_and`
 
 ```
 error[E1003]: `and` is not an operator of Yon
@@ -30,7 +30,7 @@ error[E1003]: `and` is not an operator of Yon
 ### NO-002 `or` · E1003 · grammar
 
 - book: book 22-keywords, «Word-form operators» (the page still teaches `and`/`or`: to rewrite)
-- draft: `regression/refusals/drafts/expression/dev_word_or`
+- proof: `regression/canonical_forms/expression/dev_word_or`
 
 ```
 error[E1003]: `or` is not an operator of Yon
@@ -45,7 +45,7 @@ error[E1003]: `or` is not an operator of Yon
 ### NO-003 `not` · E1003 · grammar
 
 - book: book 22-keywords, «Word-form operators» (the page still teaches `and`/`or`: to rewrite)
-- draft: `regression/refusals/drafts/expression/dev_word_not`
+- proof: `regression/canonical_forms/expression/dev_word_not`
 
 ```
 error[E1003]: `not` is not an operator of Yon
@@ -60,7 +60,7 @@ error[E1003]: `not` is not an operator of Yon
 ### NO-004 `pipe` · E1003 · grammar
 
 - book: book 05-functions-and-effects, «Lambdas and pipes.» (it still teaches `|>`: to rewrite)
-- proof: `regression/canonical_forms/expression/dev_old_pipe` (gives E2001 until its step aligns it)
+- proof: `regression/canonical_forms/expression/dev_old_pipe`
 
 ```
 error[E1003]: `|>` is not an operator of Yon
@@ -90,7 +90,7 @@ error[E1003]: `|->` is not a token of Yon
 ### NO-006 `inj-ascii` · E1003 · grammar
 
 - book: book 21-tooling, «yon-lsp, the language server»
-- draft: `regression/refusals/drafts/coproduct/dev_ascii_injection`
+- proof: `regression/canonical_forms/coproduct/dev_ascii_injection`
 
 ```
 error[E1003]: `>->` is not a token of Yon
@@ -105,7 +105,7 @@ error[E1003]: `>->` is not a token of Yon
 ### NO-007 `neq-glyph` · E1003 · grammar
 
 - book: book 22-keywords, «Word-form operators» (the page still teaches `and`/`or`: to rewrite)
-- draft: `regression/refusals/drafts/expression/dev_neq_glyph`
+- proof: `regression/canonical_forms/expression/dev_neq_glyph`
 
 ```
 error[E1003]: `≠` is not a comparison: in an expression the comparison is `!=`
@@ -120,7 +120,7 @@ error[E1003]: `≠` is not a comparison: in an expression the comparison is `!=`
 ### NO-008 `heyt-and` · E1003 · grammar
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
-- draft: `regression/refusals/drafts/expression/dev_heyt_and`
+- proof: `regression/canonical_forms/expression/dev_heyt_and`
 
 ```
 error[E1003]: `&&?` is not a token of Yon
@@ -135,7 +135,7 @@ error[E1003]: `&&?` is not a token of Yon
 ### NO-009 `heyt-or` · E1003 · grammar
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
-- draft: `regression/refusals/drafts/expression/dev_heyt_or`
+- proof: `regression/canonical_forms/expression/dev_heyt_or`
 
 ```
 error[E1003]: `||?` is not a token of Yon
@@ -150,7 +150,7 @@ error[E1003]: `||?` is not a token of Yon
 ### NO-010 `heyt-imp` · E1003 · grammar
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
-- draft: `regression/refusals/drafts/expression/dev_heyt_imp`
+- proof: `regression/canonical_forms/expression/dev_heyt_imp`
 
 ```
 error[E1003]: `=>?` is not a token of Yon
@@ -165,7 +165,7 @@ error[E1003]: `=>?` is not a token of Yon
 ### NO-011 `heyt-not` · E1003 · grammar
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
-- draft: `regression/refusals/drafts/expression/dev_heyt_not`
+- proof: `regression/canonical_forms/expression/dev_heyt_not`
 
 ```
 error[E1003]: `!?` is not a token of Yon
@@ -313,7 +313,7 @@ error[E1003]: `on error` belongs on a fun, not on a place
 ### NO-021 `is-omega` · E1003 · grammar
 
 - book: book 08-heyting-core, «Ω as a place to do topology»
-- draft: `regression/refusals/drafts/pattern/dev_is_omega`
+- proof: `regression/canonical_forms/pattern/dev_is_omega`
 
 ```
 error[E1003]: `unknown` is not a pattern of `is`
@@ -646,7 +646,7 @@ error[E1003]: `heyting(v)` takes its mask
 ### NO-046 `imp-classic` · E1003 · grammar
 
 - book: book 22-keywords, «Word-form operators» (the page still teaches `and`/`or`: to rewrite)
-- draft: `regression/refusals/drafts/expression/dev_classic_implies`
+- proof: `regression/canonical_forms/expression/dev_classic_implies`
 
 ```
 error[E1003]: `=>` is not an implication of Booleans
@@ -1162,7 +1162,7 @@ error[E1003]: in a type ∧ does not stand bare among the endpoints of a path
 ### NO-161 `path-chain` · E1003 · grammar
 
 - book: book 09-hott-types, «Paths as journeys»
-- draft: `regression/refusals/drafts/hott/dev_path_chain`
+- proof: `regression/canonical_forms/hott/dev_path_chain`
 
 ```
 error[E1003]: a path has two ends: a = b = c has no reading in a type
@@ -2243,7 +2243,7 @@ error[E2022]: the computation does not finish in 1000 steps
 ### NO-126 `reserved-prefix` · E2025 · checker
 
 - book: PROPOSAL: no page of the book says it (the reserved prefix)
-- draft: `regression/refusals/drafts/function/dev_reserved_prefix`
+- proof: `regression/canonical_forms/function/dev_reserved_prefix`
 
 ```
 error[E2025]: the name `__band` is reserved: it begins with `__`, as the names the compiler makes

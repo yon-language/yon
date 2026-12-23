@@ -30,7 +30,7 @@ two sides are the same *by computation* is bare `clear` — reflexivity of the
 endpoint inferred from the goal, gated exactly as the kernel `refl` written by
 hand. Pairs are the Σ introduction with `fst`/`snd`
 projections. The runnable path fragment is wider than that one witness, though:
-the *journey vocabulary* in the next section (`back`, `++`, `through`, `<=>`,
+the *journey vocabulary* in the next section (`back`, `concat`, `through`, `<=>`,
 `↦`, and the `match` eliminator) compiles and computes. Path
 induction is `induct(d, p)`; the bare J eliminator `ind_path(C, d, p)` stays a
 proof-layer construct in the lower stratum, and `match` is the eliminator you
@@ -61,7 +61,7 @@ journeys.
   `a` is clearly itself (kernel: `refl(a)`).
 - `back p` is `p` walked in reverse, `inv(p)`. Reverse a reverse and you are
   home: `back (back p)` is `p`.
-- `p ++ q` is `p` *then* `q`, `concat`, one journey followed by another.
+- `concat(p, q)` is `p` *then* `q`, one journey followed by another.
 - `p through f` carries the path `p` *through* the function `f`, `ap(f, p)`. If
   `p` runs from `a` to `b`, then `p through f` runs from `f a` to `f b`.
 
@@ -73,7 +73,7 @@ These compute. Read a closed path at an endpoint with `@ I0` (its start) or
 fun dbl(n: Number): Number { return n + n }
 fun main: Number {
   reversed := back clear 5        // inv(clear 5)              = clear 5
-  joined   := clear 7 ++ clear 7  // concat(clear 7, clear 7)  = clear 7
+  joined   := concat(clear 7, clear 7)  //                     = clear 7
   shadow   := clear 5 through dbl // ap(dbl, clear 5)          = clear 10
   return (reversed @ I0) + (joined @ I0) + (shadow @ I0)   // 5 + 7 + 10 = 22
 }
@@ -97,7 +97,7 @@ fun main: Number {
   y := 10 ↦ bridge           // transport 10 across it: succ 10 = 11
   undone := undo(bridge)     // the bridge read the other way
   z := y ↦ undone            // and back: pred 11 = 10
-  return if y == 11 and z == 10 then 11 else 0
+  return if y == 11 && z == 10 then 11 else 0
 }
 ```
 

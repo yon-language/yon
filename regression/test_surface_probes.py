@@ -348,18 +348,18 @@ def test_binders_are_a_tuple_and_underscore_discards(tmp_path):
     assert _exit(tmp_path, src) == 42
 
 
-def test_the_ascii_arrows_are_the_same_tokens(tmp_path):
-    src = (program("test_surface_probes/test_the_ascii_arrows_are_the_same_tokens_1.yon"))
+def test_the_two_arrows_apply_and_inject(tmp_path):
+    src = (program("test_surface_probes/test_the_two_arrows_apply_and_inject_1.yon"))
     assert _exit(tmp_path, src) == 42
 
 
 def test_the_old_pipe_into_an_arm_proposes_the_injection(tmp_path):
-    _refused(tmp_path, program("test_surface_probes/test_the_old_pipe_into_an_arm_proposes_the_injection_1.yon"), "E2001", "the pipe |> is gone: write x ↪ Full")
+    _refused(tmp_path, program("test_surface_probes/test_the_old_pipe_into_an_arm_proposes_the_injection_1.yon"), "E1003", "`|>` is not an operator of Yon", "x ↪ Arm")
 
 
 def test_the_old_pipe_into_a_fun_proposes_the_application(tmp_path):
     src = (program("test_surface_probes/test_the_old_pipe_into_a_fun_proposes_the_application_1.yon"))
-    _refused(tmp_path, src, "E2001", "the pipe |> is gone: write x ↦ inc")
+    _refused(tmp_path, src, "E1003", "`|>` is not an operator of Yon", "f(x)")
 
 
 def test_an_application_to_an_arm_proposes_the_injection(tmp_path):

@@ -56,7 +56,7 @@ def test_zero_celsius_is_273_kelvin_through_the_equivalence_of_the_house(tmp_pat
     body = ("  scale := up <=> down\n"
             "  k := Celsius.degrees(0) ↦ scale\n"
             "  c := Kelvin.degrees(300) ↦ scale\n"
-            "  return if Kelvin.reading(k) == 273 and Celsius.reading(c) == 27 then 42 else 1")
+            "  return if Kelvin.reading(k) == 273 && Celsius.reading(c) == 27 then 42 else 1")
     assert _exit(tmp_path, body, top) == 42
 
 
@@ -101,7 +101,7 @@ def test_a_public_place_has_the_literals_and_the_arithmetic_of_its_own_values(tm
     top = program("test_face_equality/test_a_public_place_has_the_literals_and_the_arithmetic_of_its_own_values_1.yon")
     body = ("  a := Celsius.degrees(10)\n"
             "  b := a + a + five - 3\n"
-            "  return if Celsius.reading(b) == 22 and b > five then 42 else 1")
+            "  return if Celsius.reading(b) == 22 && b > five then 42 else 1")
     assert _exit(tmp_path, body, top) == 42
 
 
@@ -134,7 +134,7 @@ _NAME = {"Name": program("test_face_equality/module_3.yon")}
 def test_a_place_on_number_has_its_literals_its_arithmetic_and_its_order(tmp_path):
     top = (program("test_face_equality/test_a_place_on_number_has_its_literals_its_arithmetic_and_its_order_1.yon"))
     body = ("  m := step + step / 2 - 0.375\n"
-            "  return if Meter.reading(m) == 3.0 and m > step and Meter.reading(sum) == 3.0 then 42 else 1")
+            "  return if Meter.reading(m) == 3.0 && m > step && Meter.reading(sum) == 3.0 then 42 else 1")
     rc, out, exe = _faces(tmp_path, _METER, body, top)
     assert rc == 0, out
     assert subprocess.run([str(exe)], capture_output=True, timeout=30).returncode == 42
@@ -145,7 +145,7 @@ def test_a_place_on_text_has_its_literals_and_its_concatenation(tmp_path):
     top = (program("test_face_equality/test_a_place_on_text_has_its_literals_and_its_concatenation_1.yon"))
     body = ('  both := hello + hello\n'
             '  return if Text.equal(Name.spelled(both), "hellohello")'
-            ' and Text.equal(Name.spelled(twice(hello)), "hellohello") then 42 else 1')
+            ' && Text.equal(Name.spelled(twice(hello)), "hellohello") then 42 else 1')
     rc, out, exe = _faces(tmp_path, _NAME, body, top)
     assert rc == 0, out
     assert subprocess.run([str(exe)], capture_output=True, timeout=30).returncode == 42

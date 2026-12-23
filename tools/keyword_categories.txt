@@ -22,7 +22,6 @@
 word	absent	constant
 word	aggregates	word
 word	algebra	word
-word	and	word
 word	as	word
 word	at	control
 word	back	hott
@@ -53,7 +52,6 @@ word	fst	hott
 word	fun	declaration
 word	functor	declaration
 word	geomorph	declaration
-word	given	word
 word	hcomp	word
 word	here	control
 word	heyting	type
@@ -80,7 +78,6 @@ word	nat	storage
 word	not	word
 word	of	word
 word	operation	declaration
-word	or	word
 word	otherwise	control
 word	over	word
 word	pair	hott
@@ -138,22 +135,15 @@ spelling	<-	operator
 spelling	>=	operator
 spelling	!=	operator
 spelling	==	operator
-spelling	&&?	operator-heyting
-spelling	||?	operator-heyting
-spelling	=>?	operator-heyting
 spelling	<=>	operator
-spelling	!?	operator-heyting
 spelling	&?	operator-heyting
 spelling	|?	operator-heyting
 spelling	^?	operator-heyting
 spelling	~?	operator-heyting
 spelling	&&	operator
 spelling	||	operator
-spelling	|->	operator
 spelling	↦	operator
-spelling	>->	operator
 spelling	↪	operator
-spelling	|>	operator
 spelling	=>	operator
 spelling	⟨	operator
 spelling	⟩	operator
@@ -165,7 +155,6 @@ spelling	!	operator
 spelling	&	operator
 spelling	^	operator
 spelling	~	operator
-spelling	++	operator
 spelling	+	operator
 spelling	-	operator
 spelling	*	operator

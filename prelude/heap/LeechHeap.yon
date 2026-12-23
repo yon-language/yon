@@ -70,10 +70,10 @@ internal place LeechHeap<V> carried by i64 {
      handle answered, its words taken off the top */
   fun commit(level: Int64, i: Int64, n: Int64): LeechHeap<Word64> {
     t := as_int(read_word(scratch(0), 0))
-    _ := if level < 0 or level > 4 or i < 0 or i >= points
+    _ := if level < 0 || level > 4 || i < 0 || i >= points
          then SystemOs.refuse(LeechNodeUnknown, as_word(level), as_word(i), as_word(0))
          else int64(0)
-    _ := if n < 0 or n > t
+    _ := if n < 0 || n > t
          then SystemOs.refuse(ValueNotStaged, as_word(8 * n), as_word(t), as_word(0))
          else int64(0)
     _ := if n > slot_words(level)
@@ -96,7 +96,7 @@ internal place LeechHeap<V> carried by i64 {
   /* word i of a node, i below the words of its slot */
   fun word<V>(h: LeechHeap<V>, i: Int64): Word64 {
     l := level_of(h)
-    return if i < 0 or i >= slot_words(l)
+    return if i < 0 || i >= slot_words(l)
            then SystemOs.refuse(WordOutsideValue, as_word(i), as_word(8 * slot_words(l)), as_word(0))
            else read_word(segment_of(h), slot_of(h) * slot_words(l) + i)
   }
@@ -112,7 +112,7 @@ internal place LeechHeap<V> carried by i64 {
 
   /* the next generation free at the place of level `level` holding index i */
   fun next_generation(level: Int64, i: Int64): Int64 {
-    _ := if level < 0 or level > 4 or i < 0 or i >= points
+    _ := if level < 0 || level > 4 || i < 0 || i >= points
          then SystemOs.refuse(LeechNodeUnknown, as_word(level), as_word(i), as_word(0))
          else int64(0)
     return root_get(mark(level, i / span(level)))
@@ -121,7 +121,7 @@ internal place LeechHeap<V> carried by i64 {
   /* the handle as a word, and how many segments a level holds */
   fun handle_word<V>(h: LeechHeap<V>): Word64 { return as_word(h) }
   fun segments(level: Int64): Int64 {
-    _ := if level < 0 or level > 4
+    _ := if level < 0 || level > 4
          then SystemOs.refuse(LeechNodeUnknown, as_word(level), as_word(0), as_word(0))
          else int64(0)
     return root_get(2 + level)

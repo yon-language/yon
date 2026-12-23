@@ -22,6 +22,9 @@
      message writes the form to use instead. *)
   let form_gone msg = raise (Error_codes.Refused (Error_codes.Form_gone, msg))
 
+  let omega_pattern p = form_gone (Printf.sprintf
+    "`%s` is not a pattern of `is`: a value of Omega becomes a Boolean only through decide, match decide(p) { Present => .., Absent => .., Unknown => .. }" p)
+
   (* an operation with parameters, from what follows them: on error, the return type, the
      symbol, the algebra *)
   let operation_with_params name params (oerr, ret, sym, alg) loc =
@@ -251,7 +254,7 @@
 %token OF IN TO STREAM IS NOT BY FROM WITH UNIFIES REQUIRES
 %token ESCAPE             /* `escape e`: the bind of the monad (-) + E at the site */
 /* `is given`: the axiomatic body — Java's `native` */
-%token GIVEN
+%token IS_GIVEN
 %token WIRE
 %token SPAWN PROMOTE PARALLEL
 %token COMPOSE
@@ -320,7 +323,7 @@
 %token ATSIGN I0 I1 WALK PLAM PATHP HIT_KW
 /* Metonymic surface sugar (journey metaphor): desugar to the cubical primitives. */
 %token BACK CARRY ALONG THROUGH
-%token PLUSPLUS          /* p ++ q = concat */
+%token PLUSPLUS          /* refused: a concatenation is concat(p, q) */
 %token LRARROW           /* f <=> g = equivalence */
 %token MATCH_KW          /* match x { ctor => .. } = hit_elim with synthesized motive */
 %token SAME CLEAR        /* `Same(X, Y)` = Id(A,X,Y) (A inferred); `clear` = the surface refl */
@@ -618,7 +621,7 @@ nat_transform_decl:
   (* `is given`: the naturality is declared an axiom, accepted without a
      proof — as `is given` on a fun declares its body. *)
   | NAT kind = IDENT name = IDENT FROM src = IDENT TO tgt = IDENT
-    given = boption(preceded(IS, GIVEN))
+    given = boption(IS_GIVEN)
     LBRACE bindings = list(nat_transform_binding) RBRACE
     { if kind <> "transform" then
         failwith ("expected 'nat transform' declaration, got 'nat " ^ kind ^ "'");
@@ -732,7 +735,7 @@ carried_clause:
 
 (* What follows the name of a place, up to its uses: the carrier, the `is` of the
    carrier model, the `is` of an algebra. ONE nonterminal, so the `is` after
-   `carried by C` is read by its next word (GIVEN or ALGEBRA) and the grammar
+   `carried by C` is read by its next word (IS_GIVEN or IS ALGEBRA) and the grammar
    stays LR(1). `place A carried by C is algebra` is an instance of an algebra
    on the carrier C, whose laws are certified on the machine of C;
    `carried by C is given` makes axioms of the laws the certification does not
@@ -741,10 +744,10 @@ carrier_and_is:
   | (* empty *)                       { (None, false, None, None) }
   | ic = is_clause                    { (None, false, None, Some ic) }
   | c = carried_clause                { (Some c, false, Some (mk_loc $startpos $endpos), None) }
-  | c = carried_clause IS GIVEN       { (Some c, true, Some (mk_loc $startpos $endpos), None) }
+  | c = carried_clause IS_GIVEN       { (Some c, true, Some (mk_loc $startpos $endpos), None) }
   | c = carried_clause ic = is_clause
     { (Some c, false, Some (mk_loc $startpos(c) $endpos(c)), Some ic) }
-  | c = carried_clause IS GIVEN ic = is_clause
+  | c = carried_clause IS_GIVEN ic = is_clause
     { (Some c, true, Some (mk_loc $startpos(c) $endpos(c)), Some ic) }
 
 (* `is algebra`: the place is an algebra, a theory its users are models of.
@@ -918,17 +921,17 @@ place_member_no_on_error:
   | od = operation_decl                   { PbiMember (FoOp od) }
   | LAW l = IDENT                         { PbiMember (FoLaw (l, None)) }
   /* no quantifier: the statement follows the name, to the end of the line */
-  | LAW l = IDENT LAW_STATEMENT body = expr g = boption(preceded(IS, GIVEN))
+  | LAW l = IDENT LAW_STATEMENT body = expr g = boption(IS_GIVEN)
     { match body with
       | EParen _ -> failwith (Printf.sprintf
           "law %s: the statement follows the name without parentheses: they only group" l)
       | _ -> PbiMember (FoLaw (l, Some { ls_quants = []; ls_body = body; ls_given = g })) }
-  | LAW l = IDENT q = law_quantifiers COMMA body = expr g = boption(preceded(IS, GIVEN))
+  | LAW l = IDENT q = law_quantifiers COMMA body = expr g = boption(IS_GIVEN)
     { PbiMember (FoLaw (l, Some { ls_quants = q; ls_body = body; ls_given = g })) }
   /* the quantifier without its type is the old form: refused, the new one shown */
-  | LAW l = IDENT q = quantifiers LPAREN expr RPAREN boption(preceded(IS, GIVEN))
+  | LAW l = IDENT q = quantifiers LPAREN expr RPAREN boption(IS_GIVEN)
     { untyped_quantifier l q }
-  | LAW l = IDENT q = quantifiers COMMA expr boption(preceded(IS, GIVEN))
+  | LAW l = IDENT q = quantifiers COMMA expr boption(IS_GIVEN)
     { untyped_quantifier l q }
   /* the canonical clauses as body lines. `on` stays a bare IDENT
      (the header's contextual-keyword tactic), validated in the action. */
@@ -940,7 +943,7 @@ place_member_no_on_error:
   | THIS LT base = IDENT                  { PbiClause (PcSubcontains base) }
   /* in an algebra: the carrier C is a model, with the machine's operation
      for each symbol; its laws are certified like those of any model */
-  | CARRIED BY c = IDENT g = boption(preceded(IS, GIVEN))
+  | CARRIED BY c = IDENT g = boption(IS_GIVEN)
     { PbiClause (PcCarriedBy (c, g, mk_loc $startpos $endpos)) }
   | fd = fun_decl                         { Parser_state.push_decl (TopFun fd); PbiArrow }
   | md = move_decl                        { Parser_state.push_decl (TopMove md); PbiArrow }
@@ -1383,7 +1386,7 @@ fun_decl:
     oerr = option(on_error_clause)
     ret = option(return_type_decl)
     visits = visits_clause
-    IS GIVEN
+    IS_GIVEN
     { (if oerr <> None && ret = None then
          failwith (Printf.sprintf
            "fun %s: `on error` requires an explicit return type \
@@ -1395,7 +1398,7 @@ fun_decl:
         fn_body = []; fn_loc = mk_loc $startpos $endpos } }
   (* no parentheses: a point 1 -> X, whose purity the checker holds it to *)
   | internal = boption(INTERNAL) proof = boption(PROOF) FUN name = IDENT tparams = type_params_opt
-    ret = option(return_type_decl) visits = visits_clause IS GIVEN
+    ret = option(return_type_decl) visits = visits_clause IS_GIVEN
     { let loc = mk_loc $startpos $endpos in
       Hashtbl.replace Surface_ast.bare_nullary_decls (loc.file, loc.start_line, loc.start_col) ();
       mark_proof proof { fn_name = name; fn_type_params = bound_params tparams loc; fn_params = [];
@@ -1411,7 +1414,7 @@ fun_decl:
         fn_visits = visits; fn_internal = internal; fn_given = false;
         fn_home = None; fn_body = body; fn_loc = loc } }
   | boption(INTERNAL) boption(PROOF) FUN name = IDENT type_params_opt option(return_type_decl)
-    visits_clause IS GIVEN LBRACE stmt_list RBRACE
+    visits_clause IS_GIVEN LBRACE stmt_list RBRACE
     { failwith (Printf.sprintf
         "fun %s is given and has a body: `is given` declares that the body is \
          the compiler's primitive, a body declares it is this one; write one \
@@ -1420,7 +1423,7 @@ fun_decl:
      the compiler's (a primitive), a body says it is this one. *)
   | boption(INTERNAL) boption(PROOF) FUN name = IDENT type_params_opt
     LPAREN param_list RPAREN option(on_error_clause) option(return_type_decl)
-    visits_clause IS GIVEN LBRACE stmt_list RBRACE
+    visits_clause IS_GIVEN LBRACE stmt_list RBRACE
     { failwith (Printf.sprintf
         "fun %s is given and has a body: `is given` declares that the body is \
          the compiler's primitive, a body declares it is this one; write one \
@@ -1604,12 +1607,6 @@ on_clause:
 stmt_list:
   | (* empty *)                                   { [] }
   | s = stmt rest = stmt_list                     { s :: rest }
-  | w = closed_when rest = stmt_list              { w :: rest }
-  | w = open_when rest = stmts_after_open_when    { w :: rest }
-
-stmts_after_open_when:
-  | (* empty *)                                   { [] }
-  | s = stmt rest = stmt_list                     { s :: rest }
 
 stmt:
   | s = let_stmt                          { s }
@@ -1631,6 +1628,7 @@ stmt:
   | s = iter_stmt                         { s }
   | s = while_stmt                        { s }
   | s = forces_stmt                       { s }
+  | s = when_stmt                         { s }
 
 iter_stmt:
   | ITER_KW n = expr DO_KW LBRACE body = stmt_list RBRACE
@@ -1695,29 +1693,20 @@ call_or_new_stmt:
     { SNew (name, fas, mk_loc $startpos $endpos) }
 
 forces_stmt:
-  | FORCES stage = IDENT c = condition LBRACE body = stmt_list RBRACE
+  | FORCES stage = IDENT c = expr LBRACE body = stmt_list RBRACE
     { SForces (stage, c, body, mk_loc $startpos $endpos) }
 
-(* when … { } (when … { })* (otherwise { })?: open when it ends without `otherwise` *)
-open_when:
-  | WHEN c = condition LBRACE body = stmt_list RBRACE rest = open_chain
+(* when … { } (otherwise when … { })* (otherwise { })? : one analysis by cases. A bare `when`
+   opens a decision of its own. *)
+when_stmt:
+  | WHEN c = expr LBRACE body = stmt_list RBRACE rest = when_chain
     { let (elifs, other) = rest in
       SWhen (c, body, elifs, other, mk_loc $startpos $endpos) }
 
-closed_when:
-  | WHEN c = condition LBRACE body = stmt_list RBRACE rest = closed_chain
-    { let (elifs, other) = rest in
-      SWhen (c, body, elifs, other, mk_loc $startpos $endpos) }
-
-open_chain:
+when_chain:
   | /* empty */
     { ([], None) }
-  | WHEN c = condition LBRACE body = stmt_list RBRACE rest = open_chain
-    { let (elifs, other) = rest in
-      ((c, body) :: elifs, other) }
-
-closed_chain:
-  | WHEN c = condition LBRACE body = stmt_list RBRACE rest = closed_chain
+  | OTHERWISE WHEN c = expr LBRACE body = stmt_list RBRACE rest = when_chain
     { let (elifs, other) = rest in
       ((c, body) :: elifs, other) }
   | OTHERWISE LBRACE body = stmt_list RBRACE
@@ -1821,17 +1810,15 @@ iff_expr:
 
 (* to the right *)
 imp_expr:
-  | e1 = or_expr FATARROW e2 = operand(imp_expr)
-    { (* implies `a => b`. Syntactic transformation: (not a) or b. *)
-      let loc = mk_loc $startpos $endpos in
-      EBinop (OpOr, ENot (e1, loc), e2, loc) }
+  | or_expr FATARROW
+    { form_gone "`=>` is not an implication of Booleans: it is the arrow of an arm and of a lambda; the implication is written !a || b" }
   | e1 = or_expr FATARROWQ e2 = operand(imp_expr)
     { ECall ("__heyt_imp", [e1; e2], mk_loc $startpos $endpos) }
   | e = or_expr { e }
 
 or_expr:
-  | e1 = or_expr OR e2 = operand(and_expr)
-    { EBinop (OpOr, e1, e2, mk_loc $startpos $endpos) }
+  | or_expr OR
+    { form_gone "`or` is not an operator of Yon: it is written a || b" }
   | e1 = or_expr PIPEPIPE e2 = operand(and_expr)
     { EBinop (OpOr, e1, e2, mk_loc $startpos $endpos) }
   | e1 = or_expr PIPEPIPEQ e2 = operand(and_expr)
@@ -1839,8 +1826,8 @@ or_expr:
   | e = and_expr { e }
 
 and_expr:
-  | e1 = and_expr AND e2 = operand(cmp_expr)
-    { EBinop (OpAnd, e1, e2, mk_loc $startpos $endpos) }
+  | and_expr AND
+    { form_gone "`and` is not an operator of Yon: it is written a && b" }
   | e1 = and_expr AMPAMP e2 = operand(cmp_expr)
     { EBinop (OpAnd, e1, e2, mk_loc $startpos $endpos) }
   | e1 = and_expr AMPAMPQ e2 = operand(cmp_expr)
@@ -1862,6 +1849,11 @@ cmp_expr:
     { EBinop (OpEq, e1, e2, mk_loc $startpos $endpos) }
   | e1 = cmp_expr NEQ e2 = operand(at_expr)
     { EBinop (OpNeq, e1, e2, mk_loc $startpos $endpos) }
+  (* the test `e is p` is decidable, a Boolean; `e is not p` is its negation *)
+  | e = cmp_expr IS p = pattern
+    { ECall ("__is", [e; p], mk_loc $startpos $endpos) }
+  | e = cmp_expr IS NOT p = pattern
+    { let l = mk_loc $startpos $endpos in ENot (ECall ("__is", [e; p], l), l) }
   | e = at_expr { e }
 
 (* path application p @ i, a postfix below the arrows and the arithmetic: `a + p @ i` is
@@ -1882,13 +1874,14 @@ path_point:
 
 %inline tighter_than_at:
   | PIPEGT | MAPSTO | INJ | LRARROW | PIPE | PIPEQ | CARET | CARETQ | AMP | AMPQ
-  | PLUS | MINUS | PLUSPLUS | STAR | SLASH | PERCENT | THROUGH { () }
+  | PLUS | MINUS | STAR | SLASH | PERCENT | THROUGH { () }
 
-(* application ↦ and injection ↪ (and the old pipe, refused) *)
+(* application ↦ and injection ↪ *)
 map_expr:
   | a = map_expr MAPSTO b = operand(equiv_expr) { arrow Surface_ast.Apply a b (mk_loc $startpos $endpos) }
   | a = map_expr INJ b = operand(equiv_expr)    { arrow Surface_ast.Inject a b (mk_loc $startpos $endpos) }
-  | a = map_expr PIPEGT b = operand(equiv_expr) { arrow Surface_ast.Old_pipe a b (mk_loc $startpos $endpos) }
+  | map_expr PIPEGT
+    { form_gone "`|>` is not an operator of Yon: a fun is applied to its arguments, f(x), and a value enters an arm with x \xe2\x86\xaa Arm" }
   | e = equiv_expr { e }
 
 (* Metonymic infix sugar: f <=> g = equivalence with refl coherences (valid when f,g are
@@ -1941,10 +1934,9 @@ add_expr:
     { EBinop (OpSub, e1, e2, mk_loc $startpos $endpos) }
   | e = concat_expr { e }
 
-(* p ++ q = concat(p, q) *)
 concat_expr:
-  | e1 = concat_expr PLUSPLUS e2 = operand(mul_expr)
-    { ECall ("concat", [e1; e2], mk_loc $startpos $endpos) }
+  | concat_expr PLUSPLUS
+    { form_gone "`++` is not an operator of Yon: two paths are joined with concat(p, q)" }
   | e = mul_expr { e }
 
 mul_expr:
@@ -1962,11 +1954,11 @@ unary_expr:
 
 (* The prefixes: their operand extends over `through`, the one operator that binds tighter. *)
 prefixed:
-  | NOT e = operand(unary_expr)
-    { ENot (e, mk_loc $startpos $endpos) }
+  | NOT
+    { form_gone "`not` is not an operator of Yon: the negation of a Boolean is written !a, and the word stays in `e is not p`" }
   | BANG e = operand(unary_expr)
     { ENot (e, mk_loc $startpos $endpos) }
-  (* `escape e`, a prefix as `not`: e is S + E inside a fun on error E', the
+  (* `escape e`, a prefix as `!`: e is S + E inside a fun on error E', the
      success goes on as S and the error leaves the fun. *)
   | ESCAPE e = operand(unary_expr)
     { EEscape (e, mk_loc $startpos $endpos) }
@@ -2267,60 +2259,10 @@ field_assign:
   | name = IDENT e = expr
     { { fa_name = name; fa_value = e; fa_loc = mk_loc $startpos $endpos } }
 
-/* ─── Conditions ───────────────────────────────────────────────────── */
-
-/* ─── Conditions ─────────────────────────────────────────────────────
- *
- * A condition is built on top of expr (which already handles AND/OR
- * via boolean operators) plus pattern-matching atoms `IS` / `IS NOT`.
- * We avoid adding AND/OR at the condition level to prevent ambiguity
- * with the expression-level boolean operators.
- *
- * Surface programs that want `cond1 AND cond2` use the boolean
- * expression form directly (since `IS` patterns produce booleans
- * conceptually).
- */
-
-/* ─── Conditions ─────────────────────────────────────────────────────
- *
- * A condition is built on top of expr with optional pattern-matching
- * atoms `IS` / `IS NOT`, plus AND/OR for chaining. The AND/OR in
- * conditions reuse the boolean operator precedence levels declared
- * above; this is the same precedence used by expr-level booleans, so
- * `x is present and x > 0` parses as `(x is present) AND (x > 0)`.
- */
-
-(* `and` and `or` join conditions, `and` binding tighter, both to the left. An expression takes
-   the `and` and the `or` that follow it (they are its operators too); an atom `e is p` ends there,
-   and the `and` or `or` after it joins two conditions. So the conditions whose last atom is an
-   expression close the chain: cond_and_closed and cond_or_closed end with an `is`. *)
-condition:
-  | c = cond_or { c }
-
-is_atom:
-  | e = expr IS p = pattern                   { CondIs (e, p) }
-  | e = expr IS NOT p = pattern               { CondIsNot (e, p) }
-
-cond_and_closed:
-  | c = is_atom                                       { c }
-  | c1 = cond_and_closed AND c2 = is_atom             { CondAnd (c1, c2) }
-
-cond_and:
-  | c = cond_and_closed                               { c }
-  | c1 = cond_and_closed AND e = expr                 { CondAnd (c1, CondExpr e) }
-  | e = expr                                          { CondExpr e }
-
-cond_or_closed:
-  | c = cond_and_closed                               { c }
-  | c1 = cond_or_closed OR c2 = cond_and_closed       { CondOr (c1, c2) }
-
-cond_or:
-  | c = cond_and                                      { c }
-  | c1 = cond_or_closed OR c2 = cond_and              { CondOr (c1, c2) }
-
+(* What a value is tested against in `e is p`: a literal, or a name for its value. *)
 pattern:
-  | x = IDENT                                 { PatVar x }
-  | l = literal                               { PatLit l }
-  | PRESENT                                   { PatPresent }
-  | ABSENT                                    { PatAbsent }
-  | UNKNOWN                                   { PatUnknown }
+  | x = IDENT                                 { EVar (x, mk_loc $startpos $endpos) }
+  | l = literal                               { ELit (l, mk_loc $startpos $endpos) }
+  | PRESENT                                   { omega_pattern "present" }
+  | ABSENT                                    { omega_pattern "absent" }
+  | UNKNOWN                                   { omega_pattern "unknown" }

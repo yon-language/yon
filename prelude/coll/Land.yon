@@ -35,9 +35,9 @@ place Land {
       fresh <- (s, fresh) ↪ Cons
     }
     mut next := List.empty
-    while searching and not List.is_empty(fresh) do {
+    while searching && !List.is_empty(fresh) do {
       for every s in fresh {
-        when searching and HashSet.contains(goal, Land.value(s)) {
+        when searching && HashSet.contains(goal, Land.value(s)) {
           found <- HashSet.to_stream(Land.used(s)) ↪ Found
           searching <- false
         }
@@ -52,7 +52,7 @@ place Land {
             y := Land.value(b)
             for every v in List.cons(f(x, y), List.cons(f(y, x), List.empty)) {
               c := Composed ⟨ value v used used ⟩
-              when not HashSet.contains(seen, c) {
+              when !HashSet.contains(seen, c) {
                 seen <- HashSet.add(seen, c)
                 all <- (c, all) ↪ Cons
                 next <- (c, next) ↪ Cons

@@ -143,14 +143,6 @@ let rec map_expr (f : S.expr -> S.expr option) (e : S.expr) : S.expr =
       | S.EViewLam (p, b, a, l) -> S.EViewLam (p, r b, a, l)
       | S.EComposeWith (a, b, l) -> S.EComposeWith (r a, r b, l)
 
-and map_cond f (c : S.condition) : S.condition =
-  match c with
-  | S.CondExpr e -> S.CondExpr (map_expr f e)
-  | S.CondIs (e, t) -> S.CondIs (map_expr f e, t)
-  | S.CondIsNot (e, t) -> S.CondIsNot (map_expr f e, t)
-  | S.CondAnd (a, b) -> S.CondAnd (map_cond f a, map_cond f b)
-  | S.CondOr (a, b) -> S.CondOr (map_cond f a, map_cond f b)
-
 and map_stmt f (s : S.stmt) : S.stmt =
   let r = map_expr f in
   let rs = List.map (map_stmt f) in
@@ -164,8 +156,8 @@ and map_stmt f (s : S.stmt) : S.stmt =
   | S.SNew (n, a, l) -> S.SNew (n, fas a, l)
   | S.SNewIn (n, sp, a, l) -> S.SNewIn (n, sp, fas a, l)
   | S.SWhen (c, b, alts, oth, l) ->
-      S.SWhen (map_cond f c, rs b,
-               List.map (fun (ac, ab) -> (map_cond f ac, rs ab)) alts, Option.map rs oth, l)
+      S.SWhen (r c, rs b,
+               List.map (fun (ac, ab) -> (r ac, rs ab)) alts, Option.map rs oth, l)
   | S.SForEvery (k, x, e, b, l) -> S.SForEvery (k, x, r e, rs b, l)
   | S.SInSequence (x, e, b, l) -> S.SInSequence (x, r e, rs b, l)
   | S.SRepeat (n, b, o, l) -> S.SRepeat (n, rs b, Option.map rs o, l)
@@ -174,7 +166,7 @@ and map_stmt f (s : S.stmt) : S.stmt =
   | S.SProduce (b, l) -> S.SProduce (rs b, l)
   | S.SEmit (e, l) -> S.SEmit (r e, l)
   | S.SPromote (e, l) -> S.SPromote (r e, l)
-  | S.SForces (n, c, b, l) -> S.SForces (n, map_cond f c, rs b, l)
+  | S.SForces (n, c, b, l) -> S.SForces (n, r c, rs b, l)
   | S.SIter (e, b, l) -> S.SIter (r e, rs b, l)
   | S.SWhile (e, b, l) -> S.SWhile (r e, rs b, l)
   | S.SDrop _ -> s

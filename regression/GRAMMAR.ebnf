@@ -55,7 +55,7 @@ morph_item ::= IDENT IDENT LPAREN param_list RPAREN return_type_decl? LBRACE
              | IDENT MORPHISM_KW IDENT VIA_KW IDENT
              | LAW IDENT
 
-nat_transform_decl ::= NAT IDENT IDENT FROM IDENT TO IDENT (IS GIVEN)? LBRACE
+nat_transform_decl ::= NAT IDENT IDENT FROM IDENT TO IDENT IS_GIVEN? LBRACE
                        nat_transform_binding* RBRACE
 
 nat_transform_binding ::= FOR EACH IDENT BY IDENT
@@ -92,9 +92,9 @@ carried_clause ::= CARRIED BY IDENT
 carrier_and_is ::= 
                  | is_clause
                  | carried_clause
-                 | carried_clause IS GIVEN
+                 | carried_clause IS_GIVEN
                  | carried_clause is_clause
-                 | carried_clause IS GIVEN is_clause
+                 | carried_clause IS_GIVEN is_clause
 
 is_clause ::= IS ALGEBRA
             | IS IDENT
@@ -132,14 +132,14 @@ place_member_no_on_error ::= field_or_cell
                            | variant_clause
                            | operation_decl
                            | LAW IDENT
-                           | LAW IDENT LAW_STATEMENT expr (IS GIVEN)?
-                           | LAW IDENT law_quantifiers COMMA expr (IS GIVEN)?
-                           | LAW IDENT quantifiers LPAREN expr RPAREN (IS
-                             GIVEN)?
-                           | LAW IDENT quantifiers COMMA expr (IS GIVEN)?
+                           | LAW IDENT LAW_STATEMENT expr IS_GIVEN?
+                           | LAW IDENT law_quantifiers COMMA expr IS_GIVEN?
+                           | LAW IDENT quantifiers LPAREN expr RPAREN
+                             IS_GIVEN?
+                           | LAW IDENT quantifiers COMMA expr IS_GIVEN?
                            | OVER IDENT
                            | THIS LT IDENT
-                           | CARRIED BY IDENT (IS GIVEN)?
+                           | CARRIED BY IDENT IS_GIVEN?
                            | fun_decl
                            | move_decl
                            | functor_decl
@@ -293,15 +293,15 @@ field_path ::= IDENT (DOT IDENT)*
 ident_list ::= IDENT (COMMA IDENT)*
 
 fun_decl ::= INTERNAL? PROOF? FUN IDENT type_params_opt LPAREN param_list
-             RPAREN on_error_clause? return_type_decl? visits_clause IS GIVEN
+             RPAREN on_error_clause? return_type_decl? visits_clause IS_GIVEN
            | INTERNAL? PROOF? FUN IDENT type_params_opt return_type_decl?
-             visits_clause IS GIVEN
+             visits_clause IS_GIVEN
            | INTERNAL? PROOF? FUN IDENT type_params_opt return_type_decl?
              visits_clause LBRACE stmt_list RBRACE
            | INTERNAL? PROOF? FUN IDENT type_params_opt return_type_decl?
-             visits_clause IS GIVEN LBRACE stmt_list RBRACE
+             visits_clause IS_GIVEN LBRACE stmt_list RBRACE
            | INTERNAL? PROOF? FUN IDENT type_params_opt LPAREN param_list
-             RPAREN on_error_clause? return_type_decl? visits_clause IS GIVEN
+             RPAREN on_error_clause? return_type_decl? visits_clause IS_GIVEN
              LBRACE stmt_list RBRACE
            | INTERNAL? PROOF? FUN IDENT type_params_opt LPAREN param_list
              RPAREN on_error_clause? return_type_decl? visits_clause LBRACE
@@ -360,12 +360,7 @@ reduction_clause ::= on_clause
 
 on_clause ::= IDENT IDENT LPAREN param_list RPAREN LBRACE stmt_list RBRACE
 
-stmt_list ::= 
-            | stmt stmt_list
-            | closed_when stmt_list
-            | open_when stmts_after_open_when
-
-stmts_after_open_when ::= (stmt stmt_list)?
+stmt_list ::= stmt*
 
 stmt ::= let_stmt
        | assign_stmt
@@ -384,6 +379,7 @@ stmt ::= let_stmt
        | iter_stmt
        | while_stmt
        | forces_stmt
+       | when_stmt
 
 iter_stmt ::= ITER_KW expr DO_KW LBRACE stmt_list RBRACE
 
@@ -408,16 +404,13 @@ call_or_new_stmt ::= IDENT DOT IDENT LPAREN expr_list RPAREN
                    | DOTARROW IDENT LBRACE field_assign_list RBRACE
                    | IDENT LMED field_assign_list RMED
 
-forces_stmt ::= FORCES IDENT condition LBRACE stmt_list RBRACE
+forces_stmt ::= FORCES IDENT expr LBRACE stmt_list RBRACE
 
-open_when ::= WHEN condition LBRACE stmt_list RBRACE open_chain
+when_stmt ::= WHEN expr LBRACE stmt_list RBRACE when_chain
 
-closed_when ::= WHEN condition LBRACE stmt_list RBRACE closed_chain
-
-open_chain ::= (WHEN condition LBRACE stmt_list RBRACE)*
-
-closed_chain ::= WHEN condition LBRACE stmt_list RBRACE closed_chain
-               | OTHERWISE LBRACE stmt_list RBRACE
+when_chain ::= 
+             | OTHERWISE WHEN expr LBRACE stmt_list RBRACE when_chain
+             | OTHERWISE LBRACE stmt_list RBRACE
 
 for_stmt ::= FOR EVERY IDENT IN expr WHEN HERE LBRACE stmt_list RBRACE
            | FOR EVERY IDENT IN expr LBRACE stmt_list RBRACE
@@ -457,16 +450,16 @@ open_in_operator ::= IF_KW
 iff_expr ::= imp_expr IFFQ operand_1
            | imp_expr
 
-imp_expr ::= or_expr FATARROW operand_2
+imp_expr ::= or_expr FATARROW
            | or_expr FATARROWQ operand_2
            | or_expr
 
-or_expr ::= or_expr OR operand_3
+or_expr ::= or_expr OR
           | or_expr PIPEPIPE operand_3
           | or_expr PIPEPIPEQ operand_3
           | and_expr
 
-and_expr ::= and_expr AND operand_4
+and_expr ::= and_expr AND
            | and_expr AMPAMP operand_4
            | and_expr AMPAMPQ operand_4
            | cmp_expr
@@ -477,6 +470,8 @@ cmp_expr ::= cmp_expr LT operand_5
            | cmp_expr GEQ operand_5
            | cmp_expr EQEQ operand_5
            | cmp_expr NEQ operand_5
+           | cmp_expr IS pattern
+           | cmp_expr IS NOT pattern
            | at_expr
 
 at_expr ::= path_point
@@ -499,7 +494,6 @@ tighter_than_at ::= PIPEGT
                   | AMPQ
                   | PLUS
                   | MINUS
-                  | PLUSPLUS
                   | STAR
                   | SLASH
                   | PERCENT
@@ -507,7 +501,7 @@ tighter_than_at ::= PIPEGT
 
 map_expr ::= map_expr MAPSTO operand_6
            | map_expr INJ operand_6
-           | map_expr PIPEGT operand_6
+           | map_expr PIPEGT
            | equiv_expr
 
 equiv_expr ::= bor_expr LRARROW operand_0
@@ -532,24 +526,24 @@ add_expr ::= add_expr PLUS operand_11
            | add_expr MINUS operand_11
            | concat_expr
 
-concat_expr ::= concat_expr PLUSPLUS operand_12
+concat_expr ::= concat_expr PLUSPLUS
               | mul_expr
 
-mul_expr ::= mul_expr STAR operand_13
-           | mul_expr SLASH operand_13
-           | mul_expr PERCENT operand_13
+mul_expr ::= mul_expr STAR operand_12
+           | mul_expr SLASH operand_12
+           | mul_expr PERCENT operand_12
            | unary_expr
 
 unary_expr ::= prefixed
              | through_expr
 
-prefixed ::= NOT operand_13
-           | BANG operand_13
-           | ESCAPE operand_13
-           | TILDE operand_13
-           | BANGQ operand_13
-           | TILDEQ operand_13
-           | MINUS operand_13
+prefixed ::= NOT
+           | BANG operand_12
+           | ESCAPE operand_12
+           | TILDE operand_12
+           | BANGQ operand_12
+           | TILDEQ operand_12
+           | MINUS operand_12
 
 through_expr ::= closed_through
                | closed_through THROUGH prefixed
@@ -651,22 +645,6 @@ field_assign_list ::= field_assign*
 
 field_assign ::= IDENT expr
 
-condition ::= cond_or
-
-is_atom ::= expr IS pattern
-          | expr IS NOT pattern
-
-cond_and_closed ::= is_atom (AND is_atom)*
-
-cond_and ::= cond_and_closed
-           | cond_and_closed AND expr
-           | expr
-
-cond_or_closed ::= cond_and_closed (OR cond_and_closed)*
-
-cond_or ::= cond_and
-          | cond_or_closed OR cond_and
-
 pattern ::= IDENT
           | literal
           | PRESENT
@@ -684,9 +662,6 @@ operand_10 ::= add_expr
 
 operand_7 ::= bhor_expr
             | open_in_operator
-
-operand_12 ::= mul_expr
-             | open_in_operator
 
 operand_11 ::= concat_expr
              | open_in_operator
@@ -717,7 +692,7 @@ operand_2 ::= imp_expr
 operand_0 ::= bor_expr
             | open_in_operator
 
-operand_13 ::= unary_expr
+operand_12 ::= unary_expr
              | open_in_operator
 
 prefixed_atom_0 ::= COMPOSE expr_atom WITH name_ending

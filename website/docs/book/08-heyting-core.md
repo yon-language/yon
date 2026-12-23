@@ -22,8 +22,8 @@ values that do not mean unknown.
 fun main: Number {
   u := unknown
   p := present
-  both := p &&? u            // unknown: conjunction with the undecided
-  imp := u =>? p             // present: anything implies the present
+  both := p ∧ u            // unknown: conjunction with the undecided
+  imp := u → p             // present: anything implies the present
   h1 := heyting(5)          // trits 101, all certain
   h2 := heyting(5, 2)       // middle trit unknown
   hand := h1 &? h2           // trit-wise, unknown propagates
@@ -33,10 +33,10 @@ fun main: Number {
 
 The operator families keep the two logics visually distinct:
 
-- `and`/`or`/`not`/`=>` are classical, on booleans;
-- `&&? ||? =>? !?` are the Heyting connectives on Ω, `unknown` is not an
+- `&&`, `||`, `!` are classical, on booleans;
+- `∧ ∨ → ¬` are the Heyting connectives on Ω, `unknown` is not an
   error state, it is a *value*, and it propagates by the algebra's rules
-  (`present &&? unknown` is `unknown`; `unknown =>? present` is `present`);
+  (`present ∧ unknown` is `unknown`; `unknown → present` is `present`);
 - `&? |? ^? ~?` are **trit-wise** on `heyting<N>`: an integer whose bits
   each carry their own certainty, with an Unknown mask that propagates
   bit by bit. `heyting(v)` has no unknown bits; `heyting(v, mask)` marks
@@ -105,7 +105,6 @@ fun guard(): Number {
 fun main: Number { return 0 }
 ```
 
-The block runs only where the condition holds at that stage. Patterns
-are a variable, a literal, `present`, `absent`, `unknown`, chainable
-with `and`/`or`; `forces` adds the stage to the machinery that `when`
+The block runs only where the condition holds at that stage. The
+condition is the one of a `when`; `forces` adds the stage to the machinery that `when`
 already uses.

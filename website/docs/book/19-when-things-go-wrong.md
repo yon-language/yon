@@ -82,7 +82,7 @@ fun main: Number {
 }
 ```
 
-`escape` is a prefix, like `not`: `escape Number.sqrt(x) + 1` is
+`escape` is a prefix, like `!`: `escape Number.sqrt(x) + 1` is
 `(escape Number.sqrt(x)) + 1`. The values are read from left to right and the
 first error wins. In a loop with a partial step the first error leaves the
 loop and the fun. A fun that declares a larger error lets a smaller one

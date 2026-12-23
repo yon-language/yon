@@ -153,7 +153,14 @@ def test_an_abstract_t_admits_no_literal_test(tmp_path):
     """A test against a literal would reveal T: refused."""
     entry = program("test_soundness_probes/test_an_abstract_t_admits_no_literal_test_1.yon")
     rc, out = _compile(_project(tmp_path, entry), tmp_path / "out")
-    assert _clean_rejection(rc, out, 'E2001', 'pattern literal of type Number', 'scrutinee type T'), out
+    assert _clean_rejection(rc, out, 'E2001', 'a value of the abstract type T admits no operation'), out
+
+
+def test_the_test_is_agrees_with_the_equality(tmp_path):
+    """`e is p` is the equality of the two values, on Booleans and on Numbers, reduced by the
+    compiler or computed when the program runs; `is not` is its negation."""
+    entry = program("test_soundness_probes/test_the_test_is_agrees_with_the_equality_1.yon")
+    assert _compile_and_run(tmp_path, entry) == 42
 
 
 def test_a_generic_call_is_typed_at_its_instance(tmp_path):

@@ -1,0 +1,6 @@
+place Entry {
+  fun main: Number {
+    p := present =>? absent
+    return 0
+  }
+}

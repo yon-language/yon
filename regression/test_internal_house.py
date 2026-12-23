@@ -76,9 +76,9 @@ def test_outside_the_house_a_carrier_value_is_not_the_place(tmp_path):
 
 
 def test_the_bit_operators_apply_to_64_bit_integers(tmp_path):
-    expr = ("if Int64.max_value & 255 == 255 and ~(Int64.min_value) == Int64.max_value"
-            " and (Int64.ipow_ok(2, 60) | 1) - 1 == Int64.ipow_ok(2, 60)"
-            " and (Int64.ipow_ok(2, 40) ^ Int64.ipow_ok(2, 40)) == 0 then 42 else 1")
+    expr = ("if Int64.max_value & 255 == 255 && ~(Int64.min_value) == Int64.max_value"
+            " && (Int64.ipow_ok(2, 60) | 1) - 1 == Int64.ipow_ok(2, 60)"
+            " && (Int64.ipow_ok(2, 40) ^ Int64.ipow_ok(2, 40)) == 0 then 42 else 1")
     assert _value(tmp_path, _MAKE, expr) == 42
 
 

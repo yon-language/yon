@@ -620,19 +620,6 @@ let rec collect_used_builtins (acc : (string, unit) Hashtbl.t) (t : C.term) : un
   | C.App (a, b) ->
       collect_used_builtins acc a;
       collect_used_builtins acc b;
-      (* When we see an __is test, eagerly pull in the coercion paths. The
-         emitter inserts text_to_prop / to_prop automatically when __is
-         receives a non-proposition value. Since this walk runs before typing,
-         we do not yet know the operand types, so any __is brings them in. *)
-      (match a with
-       | C.App (C.Var "__is", _) ->
-           Hashtbl.replace acc "text_to_prop" ();
-           Hashtbl.replace acc "to_prop" ();
-           (* an __is under negation or inside a condition may need the
-              decision back to i1 *)
-           Hashtbl.replace acc "to_bool_dec" ()
-       | _ -> ())
-      ;
       (* __heyt_not / __heyt_and / __heyt_or / __heyt_imp coerce i1
          operands to proposition via @to_prop, and their result may be
          decided in a condition via @to_bool_dec. *)
@@ -1127,10 +1114,6 @@ let rec infer_mlir_ty (e : emitter)
                        failwith (Printf.sprintf
                                    "[emit_mlir infer] unknown variable '%s'."
                                    x)))
-  (* __is(x, __pat_X) tests a Heyting value against a pattern, yielding i1. *)
-  | C.App (C.App (C.Var "__is", _), C.Var pat) when
-      (pat = "__pat_present" || pat = "__pat_absent" || pat = "__pat_unknown") ->
-      "i1"
   | C.App (C.Var "__bool_not", _) -> "i1"
   (* bitwise ops return f64 after the sitofp back-conversion *)
   | C.App (C.App (C.Var "__band", _), _) -> "f64"
@@ -2448,85 +2431,8 @@ let rec emit_term (e : emitter)
                   failwith (Printf.sprintf
                               "[emit_mlir] variable '%s' not in scope."
                               x)))
-  (* Pattern matching `x is present|absent|unknown`.
-   * App(App(Var "__is", x), Var "__pat_X") with x : !topos.proposition.
-   * Compare the Heyting value (tri-valued) with the pattern, returning i1 (the
-   * branch decision is classical even though the value is tri-valued: it is the
-   * canonical projection Omega --> 2 for each of the 3 canonical Heyting
-   * patterns). *)
-  | C.App (C.App (C.Var "__is", x), C.Var pat) when
-      (pat = "__pat_present" || pat = "__pat_absent" || pat = "__pat_unknown") ->
-      let (vx_raw, tx) = emit_term e env funcs x in
-      (* implicit text -> proposition coercion.
-       * `obj.field is present` with field:text desugars to __is(field_value, __pat_present).
-       * Semantics: "non-empty/non-null check". Convert via stdlib text_to_prop. *)
-      let (vx, tx) =
-        if tx = "!llvm.ptr" then begin
-          let v_conv = fresh_ssa e in
-          emit_line e (Printf.sprintf
-                         "%s = func.call @text_to_prop(%s) : (f64) -> !topos.proposition"
-                         v_conv vx_raw);
-          (v_conv, "!topos.proposition")
-        end
-        else if tx = "i1" then begin
-          (* Coercion boolean -> proposition via to_prop *)
-          let v_conv = fresh_ssa e in
-          emit_line e (Printf.sprintf
-                         "%s = func.call @to_prop(%s) : (i1) -> !topos.proposition"
-                         v_conv vx_raw);
-          (v_conv, "!topos.proposition")
-        end
-        else (vx_raw, tx)
-      in
-      if tx <> "!topos.proposition" then
-        failwith (Printf.sprintf
-                    "[emit_mlir] pattern `is %s` on a value not coercible to proposition: %s."
-                    (match pat with
-                     | "__pat_present" -> "present"
-                     | "__pat_absent"  -> "absent"
-                     | _               -> "unknown")
-                    tx);
-      let canon_name = match pat with
-        | "__pat_present" -> "true"
-        | "__pat_absent"  -> "false"
-        | _               -> "unknown"
-      in
-      let v_canon = fresh_ssa e in
-      emit_line e (Printf.sprintf "%s = topos.heyt %s : !topos.proposition"
-                     v_canon canon_name);
-      let v_eq = fresh_ssa e in
-      emit_line e (Printf.sprintf "%s = topos.heyt_is %s, %s : i1"
-                     v_eq vx v_canon);
-      (v_eq, "i1")
   (* __bool_not unary.
    * Accepts i1 (direct boolean) or f64 (number, semantics 0=false). *)
-  (* Literal / variable patterns: `x is 7`, `x is "rome"`, `x is y`.
-     Numbers and interned text both travel as f64 (text equality is the
-     O(1) content-addressed handle comparison), so the test is a single
-     arith.cmpf oeq. i1 operands compare with arith.cmpi; propositions
-     with topos.heyt_is. Mixed representations fail loudly. *)
-  | C.App (C.App (C.Var "__is", x), pat_term) ->
-      let (vx, tx) = emit_term e env funcs x in
-      let (vp, tp) = emit_term e env funcs pat_term in
-      if tx = "f64" && tp = "f64" then begin
-        let v = fresh_ssa e in
-        emit_line e (Printf.sprintf "%s = arith.cmpf oeq, %s, %s : f64" v vx vp);
-        (v, "i1")
-      end
-      else if tx = "i1" && tp = "i1" then begin
-        let v = fresh_ssa e in
-        emit_line e (Printf.sprintf "%s = arith.cmpi eq, %s, %s : i1" v vx vp);
-        (v, "i1")
-      end
-      else if tx = "!topos.proposition" && tp = "!topos.proposition" then begin
-        let v = fresh_ssa e in
-        emit_line e (Printf.sprintf "%s = topos.heyt_is %s, %s : i1" v vx vp);
-        (v, "i1")
-      end
-      else
-        failwith (Printf.sprintf
-          "[emit_mlir] `is` pattern with mismatched representations: %s vs %s."
-          tx tp)
   | C.App (C.Var "__bool_not", arg) ->
       let (v_arg, ty) = emit_term e env funcs arg in
       if ty = "f64" then begin
@@ -2591,7 +2497,7 @@ let rec emit_term (e : emitter)
         String.length s > 16 && String.sub s 0 16 = "!topos.heyt_int<"
       in
       if heyt_op = "__heyt_imp" && (is_heyt_int ta || is_heyt_int tb) then begin
-        (* Intuitionistic implication a =>? b is (~?a) |? b, built from the
+        (* Intuitionistic implication a → b is (~?a) |? b, built from the
            bitwise ops already lowered. Coerce number operands to heyt_int<64>
            when needed. *)
         let coerce_to_heyt v ty =
@@ -2619,7 +2525,7 @@ let rec emit_term (e : emitter)
       end else begin
       let coerce_to_prop v ty =
         (* i1 -> proposition goes through the runtime @to_prop, the same
-           coercion used by the __is path. topos.heyt only accepts an
+           coercion. topos.heyt only accepts an
            enum literal (true/false/unknown), never an SSA operand. *)
         if ty = "!topos.proposition" then v
         else if ty = "i1" then begin
@@ -2658,7 +2564,7 @@ let rec emit_term (e : emitter)
       let (va, ta) = emit_term e env funcs arg in
       let coerce_to_prop v ty =
         (* i1 -> proposition goes through the runtime @to_prop, the same
-           coercion used by the __is path. topos.heyt only accepts an
+           coercion. topos.heyt only accepts an
            enum literal (true/false/unknown), never an SSA operand. *)
         if ty = "!topos.proposition" then v
         else if ty = "i1" then begin
@@ -3225,7 +3131,7 @@ let rec emit_term (e : emitter)
                      (Int64.of_float (float_of_string (String.sub x 6 (String.length x - 6)))))
         | t -> t in
       emit_term e env funcs (C.App (C.App (C.Var ("__i64_" ^ String.sub op 2 (String.length op - 2)), as_i64 a), as_i64 b))
-  (* `and` and `or` of two Booleans read their right side only when it
+  (* && and || of two Booleans read their right side only when it
      decides: a and b is `if a then b else false`, a or b is
      `if a then true else b` *)
   | C.App (C.App (C.Var ("__and" | "__or" as op), a), b) when
@@ -3260,6 +3166,12 @@ let rec emit_term (e : emitter)
           (coerce_to_i1 va ta, "i1", coerce_to_i1 vb tb, "i1")
         else (va, ta, vb, tb)
       in
+      (* the equality of two Booleans is the one of their bits; a Boolean out of
+         a uniform slot (a generic, a closure) comes as an f64 *)
+      let of_booleans = (op = "__eq" || op = "__neq") && (ta = "i1" || tb = "i1") in
+      let (va, ta, vb, tb) =
+        if of_booleans then (coerce_to_i1 va ta, "i1", coerce_to_i1 vb tb, "i1")
+        else (va, ta, vb, tb) in
       (* Dispatch the logical __and/__or to Heyting when both operands are
        * propositions. *)
       if (op = "__and" || op = "__or")
@@ -3288,6 +3200,8 @@ let rec emit_term (e : emitter)
           | "__gt"  -> ("arith.cmpf ogt,", "i1", "f64")
           | "__leq" -> ("arith.cmpf ole,", "i1", "f64")
           | "__geq" -> ("arith.cmpf oge,", "i1", "f64")
+          | "__eq"  when of_booleans -> ("arith.cmpi eq,", "i1", "i1")
+          | "__neq" when of_booleans -> ("arith.cmpi ne,", "i1", "i1")
           | "__eq"  -> ("arith.cmpf oeq,", "i1", "f64")
           | "__neq" -> ("arith.cmpf one,", "i1", "f64")
           | "__and" -> ("arith.andi", "i1", "i1")

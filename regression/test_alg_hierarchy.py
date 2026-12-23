@@ -69,7 +69,7 @@ def test_concat_all_on_text_needs_no_name(tmp_path):
 
 def test_the_empty_list_is_the_unit_of_the_named_algebra(tmp_path):
     top = program("test_alg_hierarchy/test_the_empty_list_is_the_unit_of_the_named_algebra_1.yon")
-    body = "  return if sum_of_none == 0 and product_of_none == 1 then 42 else 1"
+    body = "  return if sum_of_none == 0 && product_of_none == 1 then 42 else 1"
     assert _exit_of(tmp_path, body, top=top) == 42
 
 
@@ -86,7 +86,7 @@ def test_a_word_uses_the_operator_of_the_algebra_it_names(tmp_path):
     top = program("test_alg_hierarchy/test_a_word_uses_the_operator_of_the_algebra_it_names_1.yon")
     body = ("  w := Word64.from_int64(6)\n  v := Word64.from_int64(7)\n"
             "  return if concat_all<Multiplicative>(words(w, v)) == Word64.from_int64(42)\n"
-            "         and concat_all<Additive>(words(w, v)) == Word64.from_int64(13)\n"
+            "         && concat_all<Additive>(words(w, v)) == Word64.from_int64(13)\n"
             "         then 42 else 1")
     assert _exit_of(tmp_path, body, top=top) == 42
 
@@ -149,7 +149,7 @@ def test_the_body_is_checked_parametric_in_the_parameter(tmp_path):
 
 def test_a_comparison_is_not_read_as_type_arguments(tmp_path):
     body = ("  a := 1\n  b := 2\n  c := 3\n"
-            "  return if a < b and b > (a) then 42 else 1")
+            "  return if a < b && b > (a) then 42 else 1")
     assert _exit_of(tmp_path, body, top="") == 42
 
 
@@ -158,7 +158,7 @@ def test_a_comparison_is_not_read_as_type_arguments(tmp_path):
 
 def test_an_operation_is_named_by_its_algebra(tmp_path):
     top = (program("test_alg_hierarchy/test_an_operation_is_named_by_its_algebra_1.yon"))
-    body = "  return if sum(40, 2) == 42 and product(6, 7) == 42 then 42 else 1"
+    body = "  return if sum(40, 2) == 42 && product(6, 7) == 42 then 42 else 1"
     assert _exit_of(tmp_path, body, top=top) == 42
 
 
@@ -439,9 +439,9 @@ def test_the_free_magma_keeps_the_parentheses_and_the_order(tmp_path):
             "  right := MerkleTree.node2(0, a, MerkleTree.node2(0, b, c))\n"
             "  ab := MerkleTree.node2_commutative(0, a, b)\n"
             "  ba := MerkleTree.node2_commutative(0, b, a)\n"
-            "  return if not MerkleTree.equal(left, right)\n"
-            "         and not MerkleTree.equal(MerkleTree.node2(0, a, b), MerkleTree.node2(0, b, a))\n"
-            "         and MerkleTree.equal(ab, ba) then 42 else 1")
+            "  return if !MerkleTree.equal(left, right)\n"
+            "         && !MerkleTree.equal(MerkleTree.node2(0, a, b), MerkleTree.node2(0, b, a))\n"
+            "         && MerkleTree.equal(ab, ba) then 42 else 1")
     assert _exit_of(tmp_path, body, top="") == 42
 
 
@@ -492,7 +492,7 @@ def test_inside_its_house_an_internal_instance_is_its_carrier(tmp_path):
     # a Sum from an Int64, an Int64 from a Sum, a literal, the carrier's sum
     rc, out, exe = _in_space(tmp_path, {"Sum": _HIDDEN},
                              "  return if Sum.value(Sum.make(40) + Sum.make(2)) == 42"
-                             " and Sum.raised(Sum.forty) == 42 then 42 else 1")
+                             " && Sum.raised(Sum.forty) == 42 then 42 else 1")
     assert rc == 0, out
     assert subprocess.run([str(exe)], timeout=30).returncode == 42
 
@@ -519,7 +519,7 @@ _PASS = (program("test_alg_hierarchy/module_15.yon"))
 _ADDS = (program("test_alg_hierarchy/module_16.yon"))
 _HEAD = ("  doubled := Pass.twice_each(List.cons(Sum.make(21), List.empty))\n"
          "  head_value := match doubled { Nil => Sum.value(Sum.unit), Cons as (h, t) => Sum.value(h) }\n"
-         "  return if Adds.go(40) == 42 and Adds.by_op(42) == 42 and head_value == 42 then 42 else 1")
+         "  return if Adds.go(40) == 42 && Adds.by_op(42) == 42 && head_value == 42 then 42 else 1")
 
 
 def test_outside_its_house_the_values_of_an_internal_instance_come_from_its_funs_and_operations(tmp_path):

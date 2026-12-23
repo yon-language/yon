@@ -13,7 +13,7 @@ place Uso {
   fun calls_one_that_prints(): Number { return prints() }
   fun decides: Number {
     p := unknown
-    return match decide(p ||? (!? p)) { Present => 1, Absent => 0, Unknown => 2 }
+    return match decide(p ∨ (¬p)) { Present => 1, Absent => 0, Unknown => 2 }
   }
   fun args: Number { return SystemOs.arg_count }
   fun clock(): Int64 { return SystemOs.monotonic_ns() }

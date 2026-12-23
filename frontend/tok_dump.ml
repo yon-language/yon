@@ -44,7 +44,7 @@ let tok_name = function
   | Parser.TO -> "TO"
   | Parser.STREAM -> "STREAM"
   | Parser.IS -> "IS"
-  | Parser.GIVEN -> "GIVEN"
+  | Parser.IS_GIVEN -> "IS_GIVEN"
   | Parser.NOT -> "NOT"
   | Parser.ESCAPE -> "ESCAPE"
   | Parser.BY -> "BY"

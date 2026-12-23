@@ -64,7 +64,7 @@ internal place FnvHeap<V> carried by i64 {
   fun commit(bytes: Int64, tag: Word64): FnvHeap<Word64> {
     t := as_int(read_word(scratch(0), 0))
     n := (bytes + 7) / 8
-    _ := if bytes < 0 or n > t
+    _ := if bytes < 0 || n > t
          then SystemOs.refuse(ValueNotStaged, as_word(bytes), as_word(t), as_word(0))
          else made()
     base := t - n
@@ -83,7 +83,7 @@ internal place FnvHeap<V> carried by i64 {
     s := segment_of(h)
     a := as_int(read_word(s, 2 * slot_of(h)))
     len := a % two_40
-    return if i < 0 or i >= (len + 7) / 8
+    return if i < 0 || i >= (len + 7) / 8
            then SystemOs.refuse(WordOutsideValue, as_word(i), as_word(len), as_word(0))
            else read_word(s, a / two_40 + i)
   }
@@ -251,7 +251,7 @@ internal place FnvHeap<V> carried by i64 {
     while answer == -2 do {
       c := as_int(read_word(ix, 2 * e + 1))
       answer <- if c == 0 then -1
-                else if as_int(read_word(ix, 2 * e)) == h and same(c - 1, base, n, bytes, tag) then c - 1
+                else if as_int(read_word(ix, 2 * e)) == h && same(c - 1, base, n, bytes, tag) then c - 1
                 else -2
       e <- (e + 1) & mask
     }
@@ -266,7 +266,7 @@ internal place FnvHeap<V> carried by i64 {
     /* the words compared one by one: i is the next, n + 1 once one differs
        (both sides of `and` are read, so the word is read only below n) */
     mut i := if a % two_40 == bytes
-                and as_int(read_word(s, 2 * (c % slot_bits) + 1)) == as_int(tag)
+                && as_int(read_word(s, 2 * (c % slot_bits) + 1)) == as_int(tag)
              then int64(0) else n + 1
     while i < n do {
       i <- if as_int(read_word(s, off + i)) == as_int(staged(base + i)) then i + 1 else n + 1
@@ -339,7 +339,7 @@ internal place FnvHeap<V> carried by i64 {
 
   /* the next slot of the current segment, or of a new one when it is full */
   internal fun ordinary(n: Int64): Int64 {
-    _ := if root_get(4) == slots or root_get(5) + n > payload_words
+    _ := if root_get(4) == slots || root_get(5) + n > payload_words
          then fresh(chained(segment_words))
          else int64(0)
     slot := root_get(4)

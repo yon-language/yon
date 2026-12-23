@@ -889,7 +889,7 @@ def _floor_program_desugar(form):
     return ("place Entry {}\n"
             f"fun f(x: Number): Number {{ return {form} }}\n"
             "fun check(got: Number, want: Number): Number {\n"
-            "  _p := IO.print_num(if got == want and 1 / got == 1 / want then 1 else 0)\n"
+            "  _p := IO.print_num(if got == want && 1 / got == 1 / want then 1 else 0)\n"
             "  _q := IO.print_num(got)\n"
             "  return 0\n}\n"
             "fun main(): Number {\n" + calls + "\n  return 0\n}\n")
@@ -1338,7 +1338,7 @@ def test_naturality_is_not_proven_for_a_square_that_does_not_commute(tmp_path):
     assert _clean_rejection(fe.returncode, fe.stderr, "E2102", "is not certified"), fe.stderr
 
 
-# --- conditions: `is` binds tighter than `and` -------------------------------
+# --- conditions: `is` binds tighter than `&&` -------------------------------
 
 _IS_AND_kernel = ("place Entry {{\n"
            "  fun probe(y: Number, n: Number): Number {{\n"
@@ -1348,16 +1348,14 @@ _IS_AND_kernel = ("place Entry {{\n"
            "  fun main: Number {{ return probe(5, 3) * 10 + probe(5, 7) }}\n}}\n")
 
 
-@pytest.mark.xfail(strict=True, raises=ProbeOutcome,
-                   reason="in a condition `a and x is p` groups as `a and (x is p)`")
 def test_is_binds_tighter_than_and_on_the_right(tmp_path):
-    rc, out = _build_kernel(tmp_path, _IS_AND_kernel.format(cond="y > 0 and n is 7"))
-    _verdict(rc == 0, f"`y > 0 and n is 7` was not read as `y > 0 and (n is 7)`:\n{out[-300:]}")
+    rc, out = _build_kernel(tmp_path, _IS_AND_kernel.format(cond="y > 0 && n is 7"))
+    _verdict(rc == 0, f"`y > 0 && n is 7` was not read as `y > 0 && (n is 7)`:\n{out[-300:]}")
     assert _run(tmp_path / "out")[0] == 1
 
 
 def test_is_binds_tighter_than_and_on_the_left(tmp_path):
-    rc, out = _build_kernel(tmp_path, _IS_AND_kernel.format(cond="n is 7 and y > 0"))
+    rc, out = _build_kernel(tmp_path, _IS_AND_kernel.format(cond="n is 7 && y > 0"))
     assert rc == 0, out
     assert _run(tmp_path / "out")[0] == 1
 
@@ -2060,14 +2058,14 @@ def test_heyting_integer_negation_of_unknown_is_decided(tmp_path):
 
 
 @pytest.mark.xfail(strict=True, raises=ProbeOutcome,
-                   reason="a Heyting integer implies itself: h =>? h compiles and decides to true")
+                   reason="a Heyting integer implies itself: h → h compiles and decides to true")
 def test_heyting_integer_implies_itself(tmp_path):
     proj = _project(tmp_path, (
         program("test_audit_probes/test_heyting_integer_implies_itself_1.yon")))
     rc, out = _compile(proj, tmp_path / "a.out")
-    _verdict(rc == 0, "h =>? h on a Heyting integer does not compile: " + out[-300:])
+    _verdict(rc == 0, "h → h on a Heyting integer does not compile: " + out[-300:])
     rc, _ = _run(tmp_path / "a.out")
-    _verdict(rc == 7, f"h =>? h decided to {rc}, expected 7")
+    _verdict(rc == 7, f"h → h decided to {rc}, expected 7")
 
 
 # ---------------------------------------------------------------------------

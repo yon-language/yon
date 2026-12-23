@@ -57,7 +57,7 @@ TOKEN	WITH
 TOKEN	UNIFIES
 TOKEN	REQUIRES
 TOKEN	ESCAPE
-TOKEN	GIVEN
+TOKEN	IS_GIVEN
 TOKEN	WIRE
 TOKEN	SPAWN
 TOKEN	PROMOTE
@@ -95,8 +95,8 @@ TOKEN	ELSE_KW
 TOKEN	ITER_KW
 TOKEN	DO_KW
 TOKEN	WHILE_KW
-TOKEN	AND
-TOKEN	OR
+TOKEN	AND	refused=by every production of parser.mly
+TOKEN	OR	refused=by every production of parser.mly
 TOKEN	WHERE
 TOKEN	AMPAMP
 TOKEN	PIPEPIPE
@@ -159,7 +159,7 @@ TOKEN	BACK
 TOKEN	CARRY	refused=by every production of parser.mly
 TOKEN	ALONG	refused=by every production of parser.mly
 TOKEN	THROUGH
-TOKEN	PLUSPLUS
+TOKEN	PLUSPLUS	refused=by every production of parser.mly
 TOKEN	LRARROW
 TOKEN	MATCH_KW
 TOKEN	SAME	refused=by every production of parser.mly
@@ -184,7 +184,7 @@ TOKEN	PIPE
 TOKEN	DOT
 TOKEN	COMMA
 TOKEN	COLON
-TOKEN	PIPEGT
+TOKEN	PIPEGT	refused=by every production of parser.mly
 TOKEN	MAPSTO
 TOKEN	INJ
 TOKEN	LPAREN
@@ -237,7 +237,6 @@ KEYWORD	spawn	SPAWN
 KEYWORD	promote	PROMOTE
 KEYWORD	parallel	PARALLEL
 KEYWORD	is	IS
-KEYWORD	given	GIVEN
 KEYWORD	not	NOT
 KEYWORD	escape	ESCAPE
 KEYWORD	by	BY
@@ -275,8 +274,8 @@ KEYWORD	iter	ITER_KW
 KEYWORD	do	DO_KW
 KEYWORD	drop	DROP
 KEYWORD	while	WHILE_KW
-KEYWORD	and	AND
-KEYWORD	or	OR
+KEYWORD	and	AND	refused=by every production of parser.mly
+KEYWORD	or	OR	refused=by every production of parser.mly
 KEYWORD	where	WHERE
 KEYWORD	show	SHOW
 KEYWORD	as	AS
@@ -340,21 +339,24 @@ CASE	raw_token	"<-"	gives=LARROW
 CASE	raw_token	">="	gives=GEQ
 CASE	raw_token	"!="	gives=NEQ
 CASE	raw_token	"=="	gives=EQEQ
-CASE	raw_token	"&&?"	gives=AMPAMPQ
-CASE	raw_token	"||?"	gives=PIPEPIPEQ
-CASE	raw_token	"=>?"	gives=FATARROWQ
+CASE	raw_token	"&&?"	refuses=&&? -> ∧
+CASE	raw_token	"||?"	refuses=||? -> ∨
+CASE	raw_token	"=>?"	refuses==>? -> →
 CASE	raw_token	"<=>"	gives=LRARROW
-CASE	raw_token	"!?"	gives=BANGQ
+CASE	raw_token	"!?"	refuses=!? -> ¬
 CASE	raw_token	"&?"	gives=AMPQ
 CASE	raw_token	"|?"	gives=PIPEQ
 CASE	raw_token	"^?"	gives=CARETQ
 CASE	raw_token	"~?"	gives=TILDEQ
 CASE	raw_token	"&&"	gives=AMPAMP
 CASE	raw_token	"||"	gives=PIPEPIPE
-CASE	raw_token	"|->" | "↦"	gives=MAPSTO
-CASE	raw_token	">->" | "↪"	gives=INJ
+CASE	raw_token	"|->"	refuses=|-> -> ↦
+CASE	raw_token	"↦"	gives=MAPSTO
+CASE	raw_token	">->"	refuses=>-> -> ↪
+CASE	raw_token	"↪"	gives=INJ
 CASE	raw_token	"|>"	gives=PIPEGT
 CASE	raw_token	"=>"	gives=FATARROW
+CASE	raw_token	"is" [' ' '\t']+ "given"	gives=IS_GIVEN
 CASE	raw_token	"on" [' ' '\t']+ "error"	gives=ON_ERROR
 CASE	raw_token	"⟨"	gives=LMED
 CASE	raw_token	"⟩"	gives=RMED
@@ -394,7 +396,7 @@ CASE	raw_token	"Π"	gives=PI
 CASE	raw_token	"Σ"	gives=SIGMA
 CASE	raw_token	"∀"	gives=FORALL	writes=statement
 CASE	raw_token	"∃"	gives=EXISTS	writes=statement
-CASE	raw_token	"≠"	gives=NEQ
+CASE	raw_token	"≠"	gives=NEQ	reads=statement	refuses=`≠` is not a comparison: in an expression the comparison is `!=`
 CASE	raw_token	"∧"	gives=AMPAMPQ
 CASE	raw_token	"∨"	gives=PIPEPIPEQ
 CASE	raw_token	"→"	gives=FATARROWQ
@@ -442,6 +444,7 @@ CONTEXT	raw_token ')'	gives=RPAREN	reads=statement	writes=statement	code=(match 
 CONTEXT	raw_token (alpha alnum_id*) as s	gives=IDENT | a keyword of the table	reads=statement	writes=statement	code=(if !statement = Variable then statement := Bound); ident_or_keyword s
 CONTEXT	raw_token "∀"	gives=FORALL	writes=statement	code=statement := Variable; FORALL
 CONTEXT	raw_token "∃"	gives=EXISTS	writes=statement	code=statement := Variable; EXISTS
+CONTEXT	raw_token "≠"	gives=NEQ	reads=statement	refuses=`≠` is not a comparison: in an expression the comparison is `!=`	code=match !statement with | Line _ | Inside _ -> NEQ | _ -> raise (Error_codes.Refused (Error_codes.Form_gone, "`\xe2\x89\xa0` is not a comparison: in an expression the comparison is `!=`"))
 CONTEXT	raw_token eof	gives=EOF	writes=statement	code=reset_statement (); EOF
 CONTEXT	function ident_or_keyword	code=try Hashtbl.find keyword_table s with Not_found -> IDENT s
 CONTEXT	function reset_statement	writes=statement	code=statement := Outside
@@ -469,6 +472,13 @@ CONTEXT	function path_ahead	code=let at i = match List.nth_opt !held i with | So
 CONTEXT	function token	code=(match !owner with | Some l when l == lexbuf -> () | _ -> owner := Some lexbuf; in_clause := false; type_follows := false; binder := None; type_body := false; previous := EOF; previous_previous := EOF; held := []; lexed_to := Lexing.dummy_pos); let virtual_token v = previous_previous := !previous; previous := v; v in if !type_follows && (type_follows := false; path_ahead lexbuf !previous_line) then virtual_token PATH_TYPE else begin let p = match !held with | p :: rest -> held := rest; p | [] -> lex_one lexbuf in lexbuf.Lexing.lex_start_p <- p.start_p; lexbuf.Lexing.lex_curr_p <- p.curr_p; let tok = p.t in let line = p.start_p.Lexing.pos_lnum in let put_back () = held := p :: !held in let finish t = (match t with | COLON | WHERE -> type_follows := true | LBRACE when !previous = TYPE_KW && !previous_previous = COLON -> type_body := true | RETURN when !type_body -> type_body := false; type_follows := true | RBRACE -> type_body := false | PI | SIGMA -> binder := Some 0 | LPAREN | LT when !binder <> None -> binder := Option.map succ !binder | RPAREN | GT when !binder <> None -> binder := Option.map pred !binder | COMMA when !binder = Some 0 -> binder := None; type_follows := true | _ -> ()); previous_previous := !previous; previous := t; previous_line := line; t in if (match tok, !previous with IDENT _, LAW -> true | _ -> false) then begin statement := Line 0; finish tok end else if !previous_previous = LAW && line = !previous_line && (match tok with | IDENT _ | NUM_LIT _ | STR_LIT _ | BOOL_LIT _ | LPAREN | CLEAR -> true | _ -> false) then begin put_back (); previous_previous := EOF; previous := LAW_STATEMENT; LAW_STATEMENT end else if not !in_clause then begin if tok = GT && !previous = THIS then in_clause := true; finish tok end else match tok with | COLON_U -> finish tok | _ when !previous = COLON_U || (!previous = GT && !previous_previous = THIS && line > !previous_line) -> finish tok | _ when line > !previous_line -> in_clause := false; put_back (); previous := ARMS_END; ARMS_END | IDENT _ | BOOL_LIT _ | LT | GT | COMMA | LPAREN | RPAREN | ARROW | IN | COLON | EQ -> finish tok | _ -> in_clause := false; put_back (); previous := ARMS_END; ARMS_END end
 
 # Refused by the lexer (a case that raises Lexer_error)
+REFUSED	raw_token "&&?"	&&? -> ∧
+REFUSED	raw_token "||?"	||? -> ∨
+REFUSED	raw_token "=>?"	=>? -> →
+REFUSED	raw_token "!?"	!? -> ¬
+REFUSED	raw_token "|->"	|-> -> ↦
+REFUSED	raw_token ">->"	>-> -> ↪
+REFUSED	raw_token "≠"	`≠` is not a comparison: in an expression the comparison is `!=`
 REFUSED	raw_token "∈"	∈ is not a symbol of Yon: the type of a quantifier follows a colon, `∀x : T`
 REFUSED	raw_token (['\xc2'-'\xdf'] ['\x80'-'\xbf'] | ['\xe0'-'\xef'] ['\x80'-'\xbf'] ['\x80'-'\xbf'] | ['\xf0'-'\xf4'] ['\x80'-'\xbf'] ['\x80'-'\xbf'] ['\x80'-'\xbf']) as u	unexpected character `%s` (U+%04X)
 REFUSED	raw_token _ as c	unexpected character %c

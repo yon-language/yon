@@ -177,10 +177,9 @@ post-composed with a `fun`.
 |---|---|---|
 | `+ - * / %`, unary `-` | ✓ | Arithmetic |
 | `== != < > <= >=` | ✓ | Comparison |
-| [`and`](/book/keywords#and)/`&&`, [`or`](/book/keywords#or)/`\|\|`, [`not`](/book/keywords#not)/`!` | ✓ | Classical logic |
-| `a => b` | ✓ | Classical implication, sugar for `(not a) or b` |
+| `&& \|\| !` | ✓ | Classical logic, on Booleans (an implication is `!a \|\| b`) |
 | `& \| ^ ~` | ✓ | **Bitwise on numbers** |
-| `&&? \|\|? =>? !?` | ✓ | Heyting (scalar Ω): and, or, implication, negation |
+| `∧ ∨ → ¬` | ✓ | Heyting (scalar Ω): and, or, implication, negation |
 | `&? \|? ^? ~?` | ✓ | Heyting **trit-wise** on [`heyting`](/book/keywords#heyting) (Unknown-mask propagation) |
 | `:` `.` `->` `↦` | ✓ | Annotation, access, function type, pipe |
 
@@ -190,10 +189,10 @@ classical twin:
 | Level | Operators | Associativity |
 |---|---|---|
 | 1 | `↔` | right |
-| 2 | `=>` `=>?` `→` | right |
-| 3 | `or` `\|\|` `\|\|?` `∨` | left |
-| 4 | `and` `&&` `&&?` `∧` | left |
-| 5 | `==` `!=` `≠` `<` `>` `<=` `>=` | left |
+| 2 | `→` | right |
+| 3 | `\|\|` `∨` | left |
+| 4 | `&&` `∧` | left |
+| 5 | `==` `!=` `<` `>` `<=` `>=`, `is`, `is not` | left |
 | 6 | `@` | left |
 | 7 | `↦` | left |
 | 8 | `\|` | left |
@@ -203,32 +202,28 @@ classical twin:
 | 12 | `+` `-` | left |
 | 13 | `*` `/` `%` | left |
 | 14 | unary `-` | |
-| 15 | `not` `!` `!?` | |
+| 15 | `!` `¬` | |
 | 16 | `~` `~?` | |
 
-So `a &&? b == c` groups as `a &&? (b == c)`, `x & y + 1` as `x & (y + 1)`,
+So `a && b == c` groups as `a && (b == c)`, `x & y + 1` as `x & (y + 1)`,
 `x + 1 ↦ f` as `(x + 1) ↦ f`, and `true ↪ merid @ i` as `(true ↪ merid) @ i`.
 
-**The four readings of `=>`.** The arrow `=>` is read by what stands before it,
+**The three readings of `=>`.** The arrow `=>` is read by what stands before it,
 never by its operands, so the reading is never ambiguous:
 
-- between two expressions, `a => b` is classical implication;
 - after a parameter list, `fun(x) => e` (and `move(…) =>`, `view(…) =>`, …)
   starts a lambda body;
 - after a dimension, `walk i => e` starts a path abstraction;
 - after a pattern, `Ctor => e` in a `match`, or a face `i = I0 => …`, starts a
   branch.
 
-When an implication is the body of a lambda or a branch, writing it as
-`(a => b)` makes it easier to read.
-
 ## Statements
 
 | Form | Status | Meaning |
 |---|---|---|
 | `return e` | ✓ | Return from the function |
-| `when c { } when c2 { } otherwise { }` | ✓ | Conditional chain. Branches are for effects; a [`return`](/book/keywords#return) stands only at the end of the body, in each branch of a final `when … otherwise` (elsewhere: E2002); select values with `if/then/else` |
-| `e is pattern`, [`e is not pattern`](/book/keywords#not) | ✓ | Pattern conditions (in [`when`](/book/keywords#when)/[`forces`](/book/keywords#forces)): patterns are a variable, a literal, `present`, `absent`, `unknown`; chainable with `and`/`or` |
+| `when c { } otherwise when c2 { } otherwise { }` | ✓ | Conditional chain; two `when` in a row are two decisions. Branches are for effects; a [`return`](/book/keywords#return) stands only at the end of the body, in each branch of a final `when … otherwise` (elsewhere: E2002); select values with `if/then/else` |
+| `e is pattern`, [`e is not pattern`](/book/keywords#not) | ✓ | The test of a value against a literal or a name, a Boolean. A value of Ω is not tested with `is`: `decide(p)` gives its arm |
 | `iter n do { }` | ✓ | Bounded loop (always terminates) |
 | `while c do { }` | ✓ | General loop |
 | `scope [Name] { }` | ✓ | **Hermetic block** (see below) |
@@ -367,8 +362,7 @@ chain of `this <` does not come back (both are refused, E2001).
 
 **The statement of a law** is written with the symbols of mathematical logic:
 `∀x : T` and `∃x : T` (only at the head of a law), `=` and `≠` (equality, the
-comparison level), `∧` `∨` `→` `¬` (the Heyting connectives `&&?` `||?`
-`=>?` `!?`), and `↔`, which is `(p → q) ∧ (q → p)`. Inside the statement a
+comparison level), `∧` `∨` `→` `¬` (the Heyting connectives of Ω), and `↔`, which is `(p → q) ∧ (q → p)`. Inside the statement a
 single `=` is equality. **Certification** on each model, with three verdicts:
 on a place of nullary arms, every assignment of arms is evaluated; on i64
 (the ring Z/2^64, whose sum and product wrap) z3 decides the statement over
@@ -542,7 +536,6 @@ Every keyword, alphabetically, each linked to its entry in
 [`fun`](/book/keywords#fun) ·
 [`functor`](/book/keywords#functor) ·
 [`geomorph`](/book/keywords#geomorph) ·
-[`given`](/book/keywords#given) ·
 [`hcomp`](/book/keywords#hcomp) ·
 [`here`](/book/keywords#here) ·
 [`heyting`](/book/keywords#heyting) ·

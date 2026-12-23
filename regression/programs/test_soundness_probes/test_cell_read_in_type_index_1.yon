@@ -4,7 +4,7 @@ place Entry {
     p := clear c
     c <- 6
     q := clear c
-    j := p ++ q
+    j := concat(p, q)
     return (j @ I0) * 10 + (j @ I1)
   }
 }
