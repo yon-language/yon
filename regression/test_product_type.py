@@ -386,3 +386,26 @@ def test_a_place_may_have_a_field_with_the_name_of_a_part(tmp_path):
 def test_a_house_may_have_a_fun_named_pair(tmp_path):
     body = "  fun pair(a: Number, b: Number): Number { return a + b }\n"
     assert _runs(tmp_path, body, "return pair(40, 2)") == 42
+
+
+class CompilerFell(Exception):
+    """The compiler stopped on an exception of its own: neither a program nor a refusal."""
+
+
+# A pair with a fun among its parts is typed, and the emitter knows no carrier for the pair: reading
+# the part ends the compiler with an exception. The defect waits for the funs as values; any other
+# failure of these two tests is red.
+@pytest.mark.xfail(strict=True, raises=CompilerFell,
+                   reason="a fun as a part of a pair has no carrier in the emitter: funs as values")
+@pytest.mark.parametrize("use", ["return r.fst(r.snd)", "f := r.fst\n    return f(r.snd)"],
+                         ids=["applied", "named"])
+def test_a_fun_read_off_a_pair_is_applied(tmp_path, use):
+    src = ("place Entry {\n  fun inc(x: Number): Number { return x + 1 }\n"
+           "  fun mk: Σf : Number -> Number, Number { return (inc, 41) }\n"
+           "  fun main: Number {\n    r := mk\n    " + use + "\n  }\n}\n")
+    r, exe = _compile(tmp_path, src)
+    out = r.stdout + r.stderr
+    if "Fatal error: exception" in out:
+        raise CompilerFell(out)
+    assert r.returncode == 0, out
+    assert subprocess.run([str(exe)], timeout=30).returncode == 42
