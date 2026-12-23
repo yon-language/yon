@@ -1059,7 +1059,8 @@ let closure_target_list (funcs : (string * func_sig) list)
   (* a 64-bit slot: a Number, or an Int64 carried as its bits (the
      dispatcher reinterprets it to its real type) *)
   let slot64 t = t = "f64" || t = "i64" in
-  let ok_ty t = slot64 t || t = "i1" || is_section_ty_str t in
+  let rec ok_ty t = slot64 t || t = "i1" || is_section_ty_str t
+    || (match pair_carriers t with Some (a, b) -> ok_ty a && ok_ty b | None -> false) in
   let all_f64 fs =
     List.for_all (fun (_, pt) -> slot64 (core_ty_to_mlir_simple pt)) fs.fn_params
     && slot64 fs.fn_ret_mlir in
