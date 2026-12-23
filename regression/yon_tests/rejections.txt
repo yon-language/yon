@@ -33,6 +33,9 @@ regression/yon_tests/negative/match_missing_branch.yon | E2001 | match: missing 
 regression/yon_tests/negative/match_missing_two_cell.yon | E2001 | match: missing branch(es) for surf
 regression/yon_tests/negative/match_missing_truncation_cell.yon | E2001 | match: missing branch(es) for squash
 regression/yon_tests/negative/match_wildcard_is_no_cell.yon | E2001 | match: missing branch(es) for loop
+regression/yon_tests/negative/match_two_branches_for_one_arm.yon | E2001 | match: two branches for true: a constructor has one branch
+regression/yon_tests/negative/match_branch_after_wildcard.yon | E2001 | match: the branch true is written after `_`, and no value reaches it
+regression/yon_tests/negative/match_wildcard_with_nothing_left.yon | E2001 | match: `_` has no constructor left, and no value reaches it
 regression/yon_tests/negative/hit_elim_wrong_arity.yon | E2001 | match: branch inj expects 1 binder(s), got 2
 regression/yon_tests/negative/neg_arity.yon | E2001 | f: expected 1 arguments, got 2
 regression/yon_tests/negative/neg_assign_in_produce.yon | E2001 | is not supported inside a `produce` block

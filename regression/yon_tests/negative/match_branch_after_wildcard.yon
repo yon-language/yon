@@ -1,0 +1,4 @@
+place Entry {
+  fun f(b: Boolean): Number { return match b { _ => 1, true => 2 } }
+  fun main: Number { return f(true) }
+}

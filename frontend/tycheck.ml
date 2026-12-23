@@ -1228,8 +1228,10 @@ let branch_context (env : Tyenv.env) (x : expr) (arm : (string * string list) op
    and it enters as a generator of its own, with the branch as its leg. Whether the branch respects
    the boundary is judged at the branch, by conversion.
 
-   `_` gives the leg of every arm with no branch, and with [wild_cells] the component of every cell
-   too. *)
+   `_` gives the leg of every arm with no branch before it, and with [wild_cells] the component of
+   every cell too. A component is one: two branches for one constructor, or a branch after the `_`
+   that already gave its leg, are two legs of one object; a `_` with nothing left to give is a leg
+   of no object. None of the three is a cocone. *)
 let certify_dependent_cone ~(wild_cells : bool) (hname : string) (sig_ : Hit_env.hit_signature)
     (branches : string list) : bool =
   let open Catt_r_yon in
@@ -1245,19 +1247,26 @@ let certify_dependent_cone ~(wild_cells : bool) (hname : string) (sig_ : Hit_env
   let diagram = List.map (fun p -> (p, CellStar)) objects
                 @ List.map (fun (c, s, t) -> (c, CellArr (TmVar s, TmVar t, CellStar))) cells in
   let fibre = TmVar ("__fibre_" ^ hname) in
-  let wildcard = List.mem "_" branches in
-  let branch c = TmVar ("__branch_" ^ if List.mem c branches then c else "_") in
-  let has c = List.mem c branches || (wildcard && (wild_cells || List.mem c arms)) in
+  (* the components, in the order they are written: a constructor and the branch that gives it *)
+  let covered seen =
+    List.filter (fun c -> not (List.mem c seen)) (if wild_cells then objects @ List.map (fun (c, _, _) -> c) cells else arms) in
+  let rec components seen = function
+    | [] -> []
+    | "_" :: rest ->
+        let given = match covered seen with [] -> ["_"] | cs -> cs in
+        List.map (fun c -> (c, TmVar "__branch__")) given @ components (given @ seen) rest
+    | c :: rest -> (c, TmVar ("__branch_" ^ c)) :: components (c :: seen) rest in
+  let given = components [] branches in
+  let square c = List.find_opt (fun (n, _, _) -> n = c) cells in
+  let branch c = Option.value (List.assoc_opt c given) ~default:(TmVar "") in
   let cocone = {
     apex = fibre;
-    legs = List.filter_map (fun p ->
-        if has p then Some (p, branch p, CellArr (TmVar p, fibre, CellStar)) else None) objects;
-    squares = List.filter_map (fun (c, s, t) ->
-        if has c then
-          Some (c, branch c,
-                CellArr (compose (TmVar s) (TmVar t) fibre (TmVar c) (branch t),
-                         branch s, CellArr (TmVar s, fibre, CellStar)))
-        else None) cells } in
+    legs = List.filter_map (fun (p, b) ->
+        if square p = None then Some (p, b, CellArr (TmVar p, fibre, CellStar)) else None) given;
+    squares = List.filter_map (fun (c, b) ->
+        Option.map (fun (_, s, t) ->
+            (c, b, CellArr (compose (TmVar s) (TmVar t) fibre (TmVar c) (branch t),
+                            branch s, CellArr (TmVar s, fibre, CellStar)))) (square c)) given } in
   match factor_from (universal_colimit_cell diagram (TmVar hname)) cocone with
   | Some _ -> true
   | None -> false
@@ -1274,7 +1283,22 @@ let judge_branches ?(wild_cells = true) ?(cells_first = false) (hname : string)
     let is_cell n = List.exists (fun c -> c.Hit_env.hpc_name = n) sig_.Hit_env.hit_paths in
     let (cells, arms) = List.partition is_cell absent in
     let arms = if List.mem "_" given then [] else arms in
+    let rec doubled seen = function
+      | [] -> None
+      | c :: rest -> if List.mem c seen then Some c else doubled (c :: seen) rest in
+    let rec after_wildcard = function
+      | [] -> None
+      | "_" :: c :: _ -> Some c
+      | _ :: rest -> after_wildcard rest in
     match (if cells_first then cells @ arms else arms @ cells) with
+    | [] when doubled [] given <> None ->
+        err loc (Printf.sprintf "match: two branches for %s: a constructor has one branch"
+          (Option.get (doubled [] given)))
+    | [] when after_wildcard given <> None ->
+        err loc (Printf.sprintf "match: the branch %s is written after `_`, and no value reaches it"
+          (Option.get (after_wildcard given)))
+    | [] when List.mem "_" given ->
+        err loc "match: `_` has no constructor left, and no value reaches it"
     | [] -> err loc "match: the branch cone does not factor through the \
                      inductive's universal cell (malformed dependent cocone)"
     | names -> err loc (refusal (String.concat ", " names))
