@@ -133,13 +133,13 @@ place Ticket {
 ```yon
 fun identity(x: Number): Number { return x }
 move ToKitchen from Order to Ticket {
-  total maps to total by identity
+  total to total by identity
 }
 ```
 
-A move's body is a list of mapping clauses. `maps to` renames a field into the
-target; `converts to … by f` transforms it through a function, the `fun` it
-hires; `aggregates to` folds several sources into one. The `Ticket` place is the
+A move's body is a list of clauses, all of one form, `field to field by f`: the
+field of the target is `f` of the field of the source, and `identity` carries it
+as it is. The `Ticket` place is the
 kitchen's copy, and it lives in the other space, `cucina/Ticket.yon`:
 
 <!-- yon-gate: fragment -->
@@ -243,7 +243,7 @@ geomorph Line from Order to Ticket {
 
 `push` sends an order to its ticket; `pull` brings a ticket back to its order.
 In a geometric morphism the inverse image (`pull`) is left adjoint to the direct
-image (`push`), and `exact push` declares that `push` preserves finite limits.
+image (`push`), and that they preserve limits is something to prove, not a clause to write.
 The geomorph declares that pair; the compiler does not yet check that the two
 components are adjoint. Where a move is a courier, a geomorph is a translation
 between two whole contexts.

@@ -266,14 +266,14 @@ case("for_every_ok", CHK + """fun s(n: Number) on error DomainError: Number {
 case("in_sequence_err", CHK + """fun s(n: Number) on error DomainError: Number {
   mut acc := 0
   lst := List.cons(0, List.cons(1, List.cons(2, List.cons(3, List.empty))))
-  in sequence over x in lst { acc <- acc + escape check(x) }
+  for every x in lst { acc <- acc + escape check(x) }
   return acc + 40
 }
-""" + main_of("s(0)", main="main()"), 102)
+""" + main_of("s(0)"), 102)
 case("repeat_err", CHK + """fun s(n: Number) on error DomainError: Number {
   mut acc := 0
   mut i := 0
-  repeat at most 5 times {
+  iter 5 do {
     acc <- acc + escape check(i)
     i <- i + 1
   }
@@ -317,7 +317,7 @@ case("when_and_skip", FAIL + """fun f(x: Number) on error DomainError: Number {
 
 case("refuse_spawn", """fun f(x: Number) on error DomainError: Number {
   results := spawn in 2 parallel {
-    promote escape Number.sqrt(x) + spawn_index
+    emit escape Number.sqrt(x) + spawn_index
   }
   return 0
 }

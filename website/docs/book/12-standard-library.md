@@ -38,8 +38,7 @@ place today: they are neither values nor cells, a gap the design closes
 
 A sequence is finite and pure, and it is a list: `Sequence.from_list` and `Sequence.range` give
 one, and `map`, `filter` and `fold` are funs of the prelude, written in Yon, that take any function
-value. `Sequence` is a place with a capital: the lowercase `sequence` is the keyword of `in sequence
-over`. A `Stream<T>` is infinite
+value. A `Stream<T>` is infinite
 and pure, an unfold (`Stream.iterate`, read with `take`):
 
 <!-- yon-gate: exit 42 -->

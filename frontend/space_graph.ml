@@ -71,7 +71,7 @@ let rec wires_expr (e : S.expr) : (string * S.location) list =
 and wires_stmt (s : S.stmt) : (string * S.location) list =
   match s with
   | S.SLet (_, e, _) | S.SAssignHolds (_, e, _) | S.SAssignBecomes (_, e, _)
-  | S.SReturn (e, _) | S.SEmit (e, _) | S.SPromote (e, _) -> wires_expr e
+  | S.SReturn (e, _) | S.SEmit (e, _) -> wires_expr e
   | S.SCall (_, args, _) -> List.concat_map wires_expr args
   | S.SNew (_, fas, _) | S.SNewIn (_, _, fas, _) ->
       List.concat_map (fun fa -> wires_expr fa.S.fa_value) fas
@@ -80,14 +80,10 @@ and wires_stmt (s : S.stmt) : (string * S.location) list =
       @ List.concat_map wires_stmt body
       @ List.concat_map (fun (c2, b2) -> wires_expr c2 @ List.concat_map wires_stmt b2) elifs
       @ (match oth with Some b -> List.concat_map wires_stmt b | None -> [])
-  | S.SForEvery (_, _, e, body, _) | S.SInSequence (_, e, body, _)
-  | S.SIter (e, body, _) | S.SWhile (e, body, _) ->
+  | S.SForEvery (_, e, body, _) | S.SIter (e, body, _) | S.SWhile (e, body, _) ->
       wires_expr e @ List.concat_map wires_stmt body
-  | S.SRepeat (_, body, oth, _) ->
-      List.concat_map wires_stmt body
-      @ (match oth with Some b -> List.concat_map wires_stmt b | None -> [])
   | S.SForever (body, _) | S.SProduce (body, _) -> List.concat_map wires_stmt body
-  | S.SScope (_, body, e, _) -> List.concat_map wires_stmt body @ wires_expr e
+  | S.SScope (body, e, _) -> List.concat_map wires_stmt body @ wires_expr e
   | S.SForces (_, c, body, _) -> wires_expr c @ List.concat_map wires_stmt body
   | S.SDrop (_, _) -> []                          (* drop is not a wire/import arc *)
 

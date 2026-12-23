@@ -136,8 +136,8 @@ let unfaithful_reached (prog : Surface_ast.program) : (string * string) option =
         List.exists unfaithful_e es || List.exists unfaithful_ss bs)
   and unfaithful_s s =
     (match s with
-     | SWhile _ | SIter _ | SForEvery _ | SInSequence _ | SRepeat _ | SForever _
-     | SProduce _ | SEmit _ | SPromote _ -> true
+     | SWhile _ | SIter _ | SForEvery _ | SForever _
+     | SProduce _ | SEmit _ -> true
      | _ -> false)
     || List.exists unfaithful_e (stmt_exprs s)
     || List.exists unfaithful_ss (sub_stmts s)
@@ -249,7 +249,7 @@ let () =
           || List.exists writes_cell (sub_stmts s)) ss in
       let rec scope_writes_cell (ss : stmt list) =
         List.exists (fun s ->
-          (match s with SScope (_, b, _, _) -> writes_cell b | _ -> false)
+          (match s with SScope (b, _, _) -> writes_cell b | _ -> false)
           || List.exists scope_writes_cell (sub_stmts s)) ss in
       if List.exists (function
            | TopFun fd -> scope_writes_cell fd.fn_body

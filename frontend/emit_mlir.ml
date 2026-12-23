@@ -6056,8 +6056,7 @@ let emit_geom_morphism_bootstrap (e : emitter)
     emit_line e (Printf.sprintf "llvm.store %s, %s : i32, !llvm.ptr" v_fs v_p1);
 
     let v_fls = fresh_ssa e in
-    emit_line e (Printf.sprintf "%s = arith.constant %d : i32"
-                   v_fls (if gm.gm_f_lower_star_exact then 1 else 0));
+    emit_line e (Printf.sprintf "%s = arith.constant 0 : i32" v_fls);
     let v_off2 = fresh_ssa e in
     emit_line e (Printf.sprintf "%s = arith.constant 2 : i32" v_off2);
     let v_p2 = fresh_ssa e in

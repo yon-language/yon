@@ -8,7 +8,7 @@ place Entry {
 fun main(): Number {
   base := 40
   mut result := 0
-  scope Hermetic {
+  scope {
     sealed := base + 2
     result <- sealed
   }

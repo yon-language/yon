@@ -350,10 +350,10 @@ def test_every_emit_in_a_stream_has_the_element_type(tmp_path):
 
 
 @pytest.mark.xfail(strict=True, raises=ProbeOutcome,
-                   reason="every promote in a spawn block has the collected stream's element type")
-def test_every_promote_in_a_spawn_has_the_element_type(tmp_path):
-    entry = program("test_audit_probes/test_every_promote_in_a_spawn_has_the_element_type_1.yon")
-    _must_reject_checker(tmp_path, entry, "Text promoted on a Number stream", 'E2001', 'expected Number, got Text')
+                   reason="every emit in a spawn block has the collected stream's element type")
+def test_every_emit_in_a_spawn_has_the_element_type(tmp_path):
+    entry = program("test_audit_probes/test_every_emit_in_a_spawn_has_the_element_type_1.yon")
+    _must_reject_checker(tmp_path, entry, "Text emitted on a Number stream", 'E2001', 'expected Number, got Text')
 
 
 # ---------------------------------------------------------------- stdlib
@@ -669,7 +669,7 @@ def test_cells_with_distinct_names_keep_their_types(tmp_path):
 _TEMPS_lowering = dict(_TOPOS_lowering, **{"w/Celsius.yon": program("test_audit_probes/module_12.yon"),
                          "w/Fahrenheit.yon": program("test_audit_probes/module_13.yon")})
 _MOVE_lowering = ("place Entry {{\n{local}"
-         "  move M from Celsius to Fahrenheit {{\n    degrees maps to degrees by {by}\n  }}\n"
+         "  move M from Celsius to Fahrenheit {{\n    degrees to degrees by {by}\n  }}\n"
          "  fun main: Number {{\n    mut c := Celsius ⟨ degrees 100 ⟩\n"
          "    f := apply_move(M, c)\n    return f.degrees + {bias}\n  }}\n}}\n")
 
@@ -1116,7 +1116,7 @@ def _reduction_desugar(body):
                    reason="a loop in a reduction handler body compiles like a loop in a function body")
 def test_a_reduction_handler_body_may_loop(tmp_path):
     body = ("      mut acc := 0\n"
-            "      repeat at most 3 times { acc <- acc + n }\n"
+            "      iter 3 do { acc <- acc + n }\n"
             "      return acc\n")
     v = _value_desugar(tmp_path, _reduction_desugar(body), _W_TOML_desugar, _COUNTER_desugar)
     _verdict(v == 7, f"main returns 7, got {v}")
@@ -1916,10 +1916,10 @@ def test_formatting_keeps_a_function_error_clause(tmp_path):
 
 
 @pytest.mark.skipif(not FMT_frontend.exists(), reason="yonfmt is not built")
-def test_formatting_keeps_a_when_here_filter(tmp_path):
+def test_formatting_keeps_the_loop_over_a_stream(tmp_path):
     ok, out = _fmt_keeps_frontend(tmp_path,
-        program("test_audit_probes/test_formatting_keeps_a_when_here_filter_1.yon"),
-        "when here")
+        program("test_audit_probes/test_formatting_keeps_the_loop_over_a_stream_1.yon"),
+        "for every x in s {")
     _verdict(ok, f"formatted text: {out!r}")
 
 
@@ -2358,7 +2358,7 @@ def test_stream_visits_the_value_two_to_the_32_minus_one(tmp_path):
 
 
 @pytest.mark.xfail(strict=True, raises=ProbeOutcome,
-                   reason="every spawn returns its own promoted value, the 33rd and later included")
+                   reason="every spawn returns its own emitted value, the 33rd and later included")
 def test_spawn_results_stay_distinct_after_many_spawns(tmp_path):
     entry = program("test_audit_probes/test_spawn_results_stay_distinct_after_many_spawns_1.yon")
     rc, out = _build_run_runtime(tmp_path, entry, timeout=60)

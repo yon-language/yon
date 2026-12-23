@@ -166,7 +166,7 @@ def test_a_node_born_while_its_child_is_born_keeps_its_words(tmp_path):
 _REPLICAS = (
     program("test_leech_heap/module_3.yon"))
 _REPLICAS_MAIN = (
-    "  sums := spawn in 2 parallel {\n    promote point_at(777, spawn_index)\n  }\n"
+    "  sums := spawn in 2 parallel {\n    emit point_at(777, spawn_index)\n  }\n"
     "  total := sums.fold(0, fun(a: Number, v: Number) => a + v)\n"
     "  /* on one heap the two replicas took generations 0 to 3,999 between\n"
     "     them, each once: their sum is 3999 * 4000 / 2 */\n"

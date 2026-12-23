@@ -226,13 +226,11 @@ never by its operands, so the reading is never ambiguous:
 | `e is pattern`, [`e is not pattern`](/book/keywords#not) | ✓ | The test of a value against a literal or a name, a Boolean. A value of Ω is not tested with `is`: `decide(p)` gives its arm |
 | `iter n do { }` | ✓ | Bounded loop (always terminates) |
 | `while c do { }` | ✓ | General loop |
-| `scope [Name] { }` | ✓ | **Hermetic block** (see below) |
-| `produce { }` / `emit e` | ✓ | Producer block / emit into the active stream or handler |
-| `spawn { }` / `spawn in N parallel { }` / `promote e` | ✓ | Fork one or N isolated process replicas; each `promote e` contributes to the block's collection stream, drained by the parent with `.fold` / `.for_every`. `spawn_index` (0..N-1) is in scope in the body. Scaling measured in Appendix D |
+| `scope { }` | ✓ | **Hermetic block** (see below) |
+| `produce { }` / `emit e` | ✓ | Producer block / emit into the nearest `produce` or `spawn`, or into the active handler |
+| `spawn { }` / `spawn in N parallel { }` | ✓ | Fork one or N isolated process replicas; each `emit e` contributes to the block's collection stream, drained by the parent with `.fold` / `.for_every`. `spawn_index` (0..N-1) is in scope in the body. Scaling measured in Appendix D |
 | `forces stage cond { }` | ✓ | Kripke–Joyal forcing block at a stage |
-| `for every x in e { }` (+ `when here`) | ✓ | Iteration over a List. **Execution is sequential**; parallelism (and the `when here` space filter) are declared intent, not yet a runtime distinction |
-| `in sequence over x in e { }` | ✓ | Sequential iteration over a List |
-| `repeat at most N times { } [otherwise { }]` | ✓ | The body runs exactly N times, then [`otherwise`](/book/keywords#otherwise) (if present) runs. A success-based early exit is a later protocol |
+| `for every x in e { }` | ✓ | Iteration over a List or a stream, one element after the other |
 | `forever { }` | ✓ | Infinite loop (`while present`); typically paired with effects inside |
 
 ### Hermetic scope
@@ -250,7 +248,7 @@ declared outside it, which the body writes with `<-`:
 fun main(): Number {
   base := 40
   mut result := 0
-  scope Hermetic {
+  scope {
     sealed := base + 2    // `base` enters as an explicit capture
     result <- sealed      // so does the cell `result`
   }
@@ -375,13 +373,13 @@ accepted in silence.
 
 | Form | Status | Meaning |
 |---|---|---|
-| `move m from P to Q [requires CAP1, CAP2] { A maps to B by f ... }` | ✓ | Move between places; the body is a list of **mapping clauses**; [`requires`](/book/keywords#requires) lists capabilities |
+| `move m from P to Q [requires CAP1, CAP2] { a to b by f ... }` | ✓ | Move between places; the body is a list of **mapping clauses**; [`requires`](/book/keywords#requires) lists capabilities |
 | `move m unifies A, B { share f1, f2  conflict on f resolves to fn }` | ✓ | Merge move: shared fields plus per-field conflict resolution; applied with `Move.merge(m, s1, s2)`, result in the first source place |
-| `A maps to B by f` / `converts to` / `aggregates to` | ✓ | Mapping kinds; `by fun(x) => e` inline lambda allowed |
+| `a to b by f` | ✓ | The clause of a move: the field `b` of the target is `f` of the field `a`; `by fun(x) => e` inline lambda allowed |
 | `morph F from W to V { on object(...) { } on morphism op via op2 }` | ✓ | Functor by components; `on object: fun(...) => e` inline form allowed; `on`, `object`, `morphism` stay free as user identifiers |
 | `functor F(x: T) from W to V [law identity] [law composition] { return e }` | ✓ | Functor given by a return expression with declared laws |
 | `nat transform t from F to G { for each X by fnX }` | ✓ | Natural transformation: one component per object |
-| `geomorph g from P to Q { pull(...) { } push(...) { } }` | ✓ | Geometric morphism, the adjoint pair f* ⊣ f∗: [`pull`](/book/keywords#pull) is the inverse image, [`push`](/book/keywords#push) the direct image; the clause `exact push` declares that f∗ preserves finite limits. (`adjunction` and `exact pull` are retired: they declared what holds by definition) |
+| `geomorph g from P to Q { pull(...) { } push(...) { } }` | ✓ | Geometric morphism, the adjoint pair f* ⊣ f∗: [`pull`](/book/keywords#pull) is the inverse image, [`push`](/book/keywords#push) the direct image. No clause states that they are exact: it is proven, not written |
 | `view V of P { show f  show f = e  show f as "label" }` | ✓ | Derived projection of a place, lowered to a record place plus a constructor: `V(x)` builds the projection, fields read normally |
 | `reduction R[<T>] of P [with multishot] [fold "sum_f64"] { on op(params) { } x := e }` | ✓ | A reduction; clauses are contextual `on` handlers and `x := e` definitions. (The `forward`/`backward`/`bi` directions and the `lawful`/`invertible` modifiers are retired: they were obligations nobody verified) |
 
@@ -601,7 +599,6 @@ Every keyword, alphabetically, each linked to its entry in
 [`then`](/book/keywords#then) ·
 [`this`](/book/keywords#this) ·
 [`through`](/book/keywords#through) ·
-[`times`](/book/keywords#times) ·
 [`to`](/book/keywords#to) ·
 [`topos`](/book/keywords#topos) ·
 [`true`](/book/keywords#true) ·

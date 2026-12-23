@@ -1,16 +1,15 @@
 place Entry {
-/* for every / in sequence over / repeat..otherwise /
- * = / duration literals — lowered onto while, iter and Space cells.
+/* for every, iter, while and cells, lowered onto while, iter and Space cells.
  * (`forever` is exercised by a separate non-terminating probe.)
  * Expected exit: 42. */
-fun main(): Number {
+fun main: Number {
   mut acc := 0
   lst := List.cons(5, List.cons(7, List.cons(9, List.empty)))
 
   for every x in lst { acc <- acc + x }            // 21
-  in sequence over y in lst { acc <- acc + 1 }     // 24
-  repeat at most 3 times { acc <- acc + 2 }        // 30
-  otherwise { acc <- acc + 1 }                     // 31
+  for every y in lst { acc <- acc + 1 }            // 24
+  iter 3 do { acc <- acc + 2 }                     // 30
+  acc <- acc + 1                                   // 31
 
   d := 2000 + 500                                 // 2500 (a duration is a number of milliseconds)
   when d == 2500 { acc <- acc + 10 }               // 41

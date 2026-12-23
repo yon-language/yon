@@ -317,13 +317,9 @@ let hover_at (prog : Surface_ast.program) (line0 : int) (col0 : int)
         List.iter walk_stmt body;
         List.iter (fun (_, b) -> List.iter walk_stmt b) branches;
         (match otherwise with Some b -> List.iter walk_stmt b | None -> ())
-    | SForEvery (_, _, e, body, _) -> consider e; List.iter walk_stmt body
-    | SInSequence (_, e, body, _) -> consider e; List.iter walk_stmt body
-    | SRepeat (_, body, otherwise, _) ->
-        List.iter walk_stmt body;
-        (match otherwise with Some b -> List.iter walk_stmt b | None -> ())
+    | SForEvery (_, e, body, _) -> consider e; List.iter walk_stmt body
     | SForever (body, _) -> List.iter walk_stmt body
-    | SScope (_, body, e, _) -> List.iter walk_stmt body; consider e
+    | SScope (body, e, _) -> List.iter walk_stmt body; consider e
     | SProduce (body, _) -> List.iter walk_stmt body
     | SForces (_, _, body, _) -> List.iter walk_stmt body
     | SIter (e, body, _) -> consider e; List.iter walk_stmt body

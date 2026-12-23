@@ -937,9 +937,9 @@ let test_move_mapping () =
     mv_from = ["W1"];
     mv_to = Some "W2";
     mv_body = MoveMapping [
-      { m_from = "name"; m_kind = MapsTo; m_to = "label"; m_by = "identity";
+      { m_from = "name"; m_to = "label"; m_by = "identity";
         m_loc = Surface_ast.dummy_loc };
-      { m_from = "value"; m_kind = ConvertsTo; m_to = "cost"; m_by = "double";
+      { m_from = "value"; m_to = "cost"; m_by = "double";
         m_loc = Surface_ast.dummy_loc };
     ];
     mv_policy = [];
@@ -1202,15 +1202,15 @@ let test_catt_reduction_equiv () =
 let test_catt_move_equiv () =
   Printf.printf "\n=== Test 63: CATT_R_Yon (move equivalence) ===\n";
   let open Surface_ast in
-  let mk_mapping from_ kind to_ by_ = {
-    m_from = from_; m_kind = kind; m_to = to_; m_by = by_;
+  let mk_mapping from_ to_ by_ = {
+    m_from = from_; m_to = to_; m_by = by_;
     m_loc = mk_loc;
   } in
   let m1 = {
     mv_name = "M1"; mv_from = ["W1"]; mv_to = Some "W2"; mv_on_error = None;
     mv_body = MoveMapping [
-      mk_mapping "a" MapsTo "x" "f";
-      mk_mapping "b" ConvertsTo "y" "g";
+      mk_mapping "a" "x" "f";
+      mk_mapping "b" "y" "g";
     ];
     mv_policy = [];
     mv_requires_caps = [];
@@ -1220,8 +1220,8 @@ let test_catt_move_equiv () =
   let m2 = {
     mv_name = "M2"; mv_from = ["W1"]; mv_to = Some "W2"; mv_on_error = None;
     mv_body = MoveMapping [
-      mk_mapping "b" ConvertsTo "y" "g";
-      mk_mapping "a" MapsTo "x" "f";
+      mk_mapping "b" "y" "g";
+      mk_mapping "a" "x" "f";
     ];
     mv_policy = [];
     mv_requires_caps = [];
@@ -1231,8 +1231,8 @@ let test_catt_move_equiv () =
   let m3 = {
     mv_name = "M3"; mv_from = ["W1"]; mv_to = Some "W2"; mv_on_error = None;
     mv_body = MoveMapping [
-      mk_mapping "a" MapsTo "x" "h";   (* different *)
-      mk_mapping "b" ConvertsTo "y" "g";
+      mk_mapping "a" "x" "h";   (* different *)
+      mk_mapping "b" "y" "g";
     ];
     mv_policy = [];
     mv_requires_caps = [];
@@ -2964,7 +2964,6 @@ let test_geom_morphism_decl () =
     gm_push = Some push_fn;
 
     gm_f_star_exact = false;
-    gm_f_lower_star_exact = false;
     gm_loc = loc;
   } in
   let has_both = gm.gm_pull <> None && gm.gm_push <> None in

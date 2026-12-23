@@ -20,10 +20,8 @@
 
 # words
 word	absent	constant
-word	aggregates	word
 word	algebra	word
 word	as	word
-word	at	control
 word	back	hott
 word	by	word
 word	carried	word
@@ -31,7 +29,6 @@ word	cell	declaration
 word	clear	hott
 word	comp	word
 word	compose	word
-word	converts	word
 word	do	control
 word	drop	word
 word	each	word
@@ -41,7 +38,6 @@ word	else	control
 word	emit	control
 word	escape	control
 word	every	control
-word	exact	word
 word	false	boolean
 word	fold	word
 word	for	control
@@ -53,7 +49,6 @@ word	fun	declaration
 word	functor	declaration
 word	geomorph	declaration
 word	hcomp	word
-word	here	control
 word	heyting	type
 word	I0	hott
 word	I1	hott
@@ -66,11 +61,9 @@ word	internal	storage
 word	is	word
 word	iter	control
 word	law	word
-word	maps	word
 word	match	control
 word	morph	declaration
 word	morphism	storage
-word	most	control
 word	move	declaration
 word	multishot	word
 word	mut	binding
@@ -79,7 +72,6 @@ word	not	word
 word	of	word
 word	operation	declaration
 word	otherwise	control
-word	over	word
 word	pair	hott
 word	parallel	word
 word	PathP	type
@@ -87,7 +79,6 @@ word	Pi	type
 word	place	declaration
 word	present	constant
 word	produce	control
-word	promote	word
 word	proof	storage
 word	prop	declaration
 word	pull	word
@@ -95,12 +86,10 @@ word	push	word
 word	quote	hott
 word	reduction	declaration
 word	refl	hott
-word	repeat	control
 word	requires	word
 word	resolves	word
 word	return	control
 word	scope	control
-word	sequence	control
 word	share	word
 word	show	word
 word	Sigma	type
@@ -111,7 +100,6 @@ word	stream	type
 word	then	control
 word	this	storage
 word	through	word
-word	times	control
 word	to	word
 word	topos	declaration
 word	true	boolean

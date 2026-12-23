@@ -281,7 +281,7 @@ not the set operation. `HashSet` has since become a hash trie with no fixed capa
 ## Parallelism is multicore, for free
 
 `spawn in N parallel { ... }` forks N isolated process replicas over a shared-memory collection
-stream; each runs the body, `promote`s its result, and the parent folds. The replicas are real OS
+stream; each runs the body, `emit`s its result, and the parent folds. The replicas are real OS
 processes, so they run on real cores at once. Each replica does the same fixed CPU-bound task; the
 wall-clock as N grows, on the 8-core M1 (4 performance, 4 efficiency):
 

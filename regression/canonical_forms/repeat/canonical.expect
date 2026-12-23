@@ -1,5 +1,5 @@
 status: accept
 exit: 0
-covers: repeat_stmt repeat_tail
+covers: iter_stmt
 note: |
-  repeat at most N times { } otherwise { }: bounded repeat.
+  iter N do { } and what runs after it: the next statement.

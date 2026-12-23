@@ -49,21 +49,18 @@ the expression form `if c then a else b`, or end the body with a
 **Loops.** `iter n do { }` is the bounded loop (it always terminates);
 `while c do { }` is the general one. On top of these, Yon offers:
 
-- `for every x in list { }`, iteration over a `List` (execution is sequential for both this
-  and `in sequence over x in list { }` sequentially; parallelism is declared
-  intent, not yet a runtime distinction);
-- `repeat at most N times { } otherwise { }`, the body runs exactly N times,
-  then `otherwise`, if present, runs; nothing ends the loop early;
+- `for every x in list { }`, iteration over a `List`: the elements one after
+  the other, in the order of the list;
 - `forever { }`, the infinite loop, typically paired with effects inside.
 
 <!-- yon-gate: exit 9 -->
 ```yon
-fun main(): Number {
+fun main: Number {
   mut acc := 0
   lst := List.cons(5, List.cons(7, List.empty))
-  in sequence over y in lst { acc <- acc + 1 }     // 2
-  repeat at most 3 times { acc <- acc + 2 }        // 8
-  otherwise { acc <- acc + 1 }                     // 9
+  for every y in lst { acc <- acc + 1 }            // 2
+  iter 3 do { acc <- acc + 2 }                     // 8
+  acc <- acc + 1                                   // 9
   return acc
 }
 ```

@@ -301,14 +301,14 @@ _USES_FUNS = ("  fun ident(x: Number): Number { return x }\n"
               f"  fun later(p: {_PAIR}, q: {_PAIR}): {_PAIR} {{ return q }}\n")
 _NEW_A = "    a := A ⟨ v 1\n      both pair(40, 2) ⟩\n"
 _NEW_B = "    b := B ⟨ v 9\n      both pair(5, 6) ⟩\n"
-_SHIFT = "  move Shift from A to B {\n    v maps to v by ident\n%s  }\n"
+_SHIFT = "  move Shift from A to B {\n    v to v by ident\n%s  }\n"
 _MERGE = "  move Merge unifies A, B {\n%s  }\n"
 USES = {
     "built and read, first": (["A"], "", _NEW_A + "    return fst(a.both)\n", 40),
     "built and read, second": (["A"], "", _NEW_A + "    return snd(a.both)\n", 2),
     "moved": (["A", "B"], _SHIFT % "",
               _NEW_A + "    n := apply_move(Shift, a)\n    return fst(n.both)\n", 40),
-    "moved by a function": (["A", "B"], _SHIFT % "    both maps to both by swap\n",
+    "moved by a function": (["A", "B"], _SHIFT % "    both to both by swap\n",
                             _NEW_A + "    n := apply_move(Shift, a)\n    return fst(n.both)\n", 2),
     "merged, shared": (["A", "B"], _MERGE % "    share both\n    conflict on v resolves to pick\n",
                        _NEW_A + _NEW_B + "    m := Move.merge(Merge, a, b)\n    return fst(m.both)\n", 40),

@@ -85,7 +85,6 @@ let doc_geomorph (g : S.geom_morphism_decl) =
      the line is unconditional *)
   line "- adjunction: pull ⊣ push";
   if g.S.gm_f_star_exact then line "- pull (f*) preserves finite limits";
-  if g.S.gm_f_lower_star_exact then line "- push (f_*) preserves finite colimits";
   (match g.S.gm_pull with
    | Some fd -> line (Printf.sprintf "- pull `(%s)%s`" (fmt_params fd.S.fn_params) (fmt_ret fd.S.fn_return))
    | None -> ());

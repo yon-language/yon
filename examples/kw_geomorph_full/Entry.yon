@@ -1,6 +1,5 @@
 place Entry {
   geomorph Lift from Account to AccountEU {
-    exact push
     pull(a: AccountEU): Account {
       tmp := a
       return tmp

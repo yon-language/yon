@@ -44,7 +44,7 @@ TOKEN	PROP_KW
 TOKEN	MORPH_KW
 TOKEN	VIA_KW
 TOKEN	NAT
-TOKEN	EXACT_KW
+TOKEN	EXACT_KW	refused=by every production of parser.mly
 TOKEN	OF
 TOKEN	IN
 TOKEN	TO
@@ -60,7 +60,7 @@ TOKEN	ESCAPE
 TOKEN	IS_GIVEN
 TOKEN	WIRE
 TOKEN	SPAWN
-TOKEN	PROMOTE
+TOKEN	PROMOTE	refused=by every production of parser.mly
 TOKEN	PARALLEL
 TOKEN	COMPOSE
 TOKEN	HCOMP
@@ -72,13 +72,12 @@ TOKEN	OTHERWISE
 TOKEN	FOR
 TOKEN	EVERY
 TOKEN	EACH
-TOKEN	HERE
-TOKEN	SEQUENCE
-TOKEN	OVER
-TOKEN	REPEAT
-TOKEN	AT
-TOKEN	MOST
-TOKEN	TIMES
+TOKEN	HERE	refused=by every production of parser.mly
+TOKEN	SEQUENCE	refused=by every production of parser.mly
+TOKEN	OVER	refused=by every production of parser.mly
+TOKEN	REPEAT	refused=by every production of parser.mly
+TOKEN	AT	refused=by every production of parser.mly
+TOKEN	MOST	refused=by every production of parser.mly
 TOKEN	FORCES
 TOKEN	FOREVER
 TOKEN	SCOPE
@@ -122,9 +121,9 @@ TOKEN	CARETQ
 TOKEN	TILDEQ
 TOKEN	SHOW
 TOKEN	AS
-TOKEN	MAPS
-TOKEN	CONVERTS
-TOKEN	AGGREGATES
+TOKEN	MAPS	refused=by every production of parser.mly
+TOKEN	CONVERTS	refused=by every production of parser.mly
+TOKEN	AGGREGATES	refused=by every production of parser.mly
 TOKEN	MULTI_SHOT
 TOKEN	VISITS
 TOKEN	PRESENT
@@ -213,7 +212,7 @@ KEYWORD	cell	CELL
 KEYWORD	geomorph	GEOM_MORPHISM
 KEYWORD	pull	PULL
 KEYWORD	push	PUSH
-KEYWORD	over	OVER
+KEYWORD	over	OVER	refused=by every production of parser.mly
 KEYWORD	functor	FUNCTOR
 KEYWORD	law	LAW
 KEYWORD	uses	USES
@@ -225,7 +224,7 @@ KEYWORD	prop	PROP_KW
 KEYWORD	each	EACH
 KEYWORD	morph	MORPH_KW
 KEYWORD	via	VIA_KW
-KEYWORD	exact	EXACT_KW
+KEYWORD	exact	EXACT_KW	refused=by every production of parser.mly
 KEYWORD	error	ERROR_KW	refused=by every production of parser.mly
 KEYWORD	mut	MUT
 KEYWORD	of	OF
@@ -234,7 +233,7 @@ KEYWORD	to	TO
 KEYWORD	stream	STREAM
 KEYWORD	wire	WIRE
 KEYWORD	spawn	SPAWN
-KEYWORD	promote	PROMOTE
+KEYWORD	promote	PROMOTE	refused=by every production of parser.mly
 KEYWORD	parallel	PARALLEL
 KEYWORD	is	IS
 KEYWORD	not	NOT
@@ -256,12 +255,11 @@ KEYWORD	forces	FORCES
 KEYWORD	otherwise	OTHERWISE
 KEYWORD	for	FOR
 KEYWORD	every	EVERY
-KEYWORD	here	HERE
-KEYWORD	sequence	SEQUENCE
-KEYWORD	repeat	REPEAT
-KEYWORD	at	AT
-KEYWORD	most	MOST
-KEYWORD	times	TIMES
+KEYWORD	here	HERE	refused=by every production of parser.mly
+KEYWORD	sequence	SEQUENCE	refused=by every production of parser.mly
+KEYWORD	repeat	REPEAT	refused=by every production of parser.mly
+KEYWORD	at	AT	refused=by every production of parser.mly
+KEYWORD	most	MOST	refused=by every production of parser.mly
 KEYWORD	forever	FOREVER
 KEYWORD	scope	SCOPE
 KEYWORD	return	RETURN
@@ -282,9 +280,9 @@ KEYWORD	as	AS
 KEYWORD	Same	SAME	refused=by every production of parser.mly
 KEYWORD	clear	CLEAR
 KEYWORD	induct	INDUCT
-KEYWORD	maps	MAPS
-KEYWORD	converts	CONVERTS
-KEYWORD	aggregates	AGGREGATES
+KEYWORD	maps	MAPS	refused=by every production of parser.mly
+KEYWORD	converts	CONVERTS	refused=by every production of parser.mly
+KEYWORD	aggregates	AGGREGATES	refused=by every production of parser.mly
 KEYWORD	multishot	MULTI_SHOT
 KEYWORD	true	BOOL_LIT
 KEYWORD	false	BOOL_LIT

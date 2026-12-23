@@ -577,15 +577,14 @@ _STORE_DEPTHS = {
     "when": "when b {{ {w} }}  {last}",
     "while": "while b do {{ {w} }}  {last}",
     "for_every": "for every i in List.cons(1, List.empty) {{ {w} }}  {last}",
-    "in_sequence": "in sequence over i in List.cons(1, List.empty) {{ {w} }}  {last}",
-    "repeat": "repeat at most 1 times {{ {w} }}  {last}",
-    "repeat_otherwise": "repeat at most 1 times {{ {last} }} otherwise {{ {w} }}",
+    "iter_one": "iter 1 do {{ {w} }}  {last}",
+    "after_iter": "iter 1 do {{ {last} }}  {w}",
     "forever": "forever {{ {w}  {last} }}",
     "scope": "scope {{ {w} }}  {last}",
     "forces": "forces S b {{ {w} }}  {last}",
-    "two_blocks_deep": "scope {{ repeat at most 1 times {{ {w} }} }}  {last}",
+    "two_blocks_deep": "scope {{ iter 1 do {{ {w} }} }}  {last}",
 }
-_PRODUCERS = [("produce", "emit 1"), ("spawn", "promote 1")]
+_PRODUCERS = [("produce", "emit 1"), ("spawn", "emit 1")]
 _DEPTHS_OF_PRODUCERS = [(d, b, l) for d in sorted(_STORE_DEPTHS) for b, l in _PRODUCERS]
 
 
@@ -618,7 +617,7 @@ def test_the_body_of_a_lambda_holds_no_store(tmp_path, depth, block, last):
 def test_a_producer_in_a_producer_holds_no_store(tmp_path, form, block, last):
     # the statement form is a block of the outer body, and the expression form
     # runs its own check where the body binds it
-    inner = f"{form} {{ repeat at most 1 times {{ k <- g }}  emit 1 }}  {last}"
+    inner = f"{form} {{ iter 1 do {{ k <- g }}  emit 1 }}  {last}"
     body = f"{_K}\n l := fun(g: Number -> Number) => {block} {{ {inner} }}\n {_USE_K}"
     proj = _project(tmp_path, _block_entry(body))
     rc, out = _compile(proj, tmp_path / "out")
@@ -631,9 +630,9 @@ def _stream_entry(before: str, block: str) -> str:
             "    mut t := 0\n    for every x in s { t <- t + x }\n    return t }\n}\n")
 
 
-@pytest.mark.parametrize("block", ["repeat at most 1 times { emit 1 }",
-                                   "in sequence over i in List.cons(1, List.empty) { emit i }"],
-                         ids=["repeat", "in_sequence"])
+@pytest.mark.parametrize("block", ["iter 1 do { emit 1 }",
+                                   "for every i in List.cons(1, List.empty) { emit i }"],
+                         ids=["iter", "for_every"])
 def test_a_loop_in_a_producer_runs(tmp_path, block):
     # no store here: the body emits, and the stream holds what it emits
     assert _compile_and_run(tmp_path, _stream_entry("", block)) == 1
@@ -645,7 +644,7 @@ _OWN_CELLS = {
     "in_scope": ("mut i := 1  scope { i <- i + 1 }  emit i", 2),
     "declared_in_scope": ("scope { mut i := 1  i <- i + 1  emit i }", 2),
     "in_iter": ("mut i := 0  iter 3 do { emit i  i <- i + 1 }", 3),
-    "in_repeat": ("mut i := 1  repeat at most 1 times { i <- i + 1 }  emit i", 2),
+    "after_iter": ("mut i := 1  iter 1 do { i <- i + 1 }  emit i", 2),
     "in_when": ("mut i := 1  when i > 0 { i <- 5 }  emit i", 5),
     "captured_inside": ("mut i := 1  i <- 2  g := fun(y: Number) => y + i  v := g(1)  emit v", 3),
     "same_name_as_an_outer_value": ("mut n := 1  n <- 2  emit n", 2),

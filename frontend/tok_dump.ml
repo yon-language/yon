@@ -72,7 +72,6 @@ let tok_name = function
   | Parser.REPEAT -> "REPEAT"
   | Parser.AT -> "AT"
   | Parser.MOST -> "MOST"
-  | Parser.TIMES -> "TIMES"
   | Parser.FORCES -> "FORCES"
   | Parser.FOREVER -> "FOREVER"
   | Parser.SCOPE -> "SCOPE"

@@ -33,7 +33,7 @@ and names_used_in_stmt (s : S.stmt) : string list =
   match s with
   | S.SLet (_, e, _) -> names_in_expr e
   | S.SAssignHolds (_, e, _) | S.SAssignBecomes (_, e, _) -> names_in_expr e
-  | S.SReturn (e, _) | S.SEmit (e, _) | S.SPromote (e, _) -> names_in_expr e
+  | S.SReturn (e, _) | S.SEmit (e, _) -> names_in_expr e
   | S.SCall (name, args, _) -> name :: List.concat_map names_in_expr args
   | S.SNew (_, fas, _) | S.SNewIn (_, _, fas, _) ->
       List.concat_map (fun fa -> names_in_expr fa.S.fa_value) fas
@@ -41,16 +41,12 @@ and names_used_in_stmt (s : S.stmt) : string list =
       names_used_in_stmts body
       @ List.concat_map (fun (_, b) -> names_used_in_stmts b) branches
       @ (match otherwise with Some o -> names_used_in_stmts o | None -> [])
-  | S.SForEvery (_, _, e, body, _) -> names_in_expr e @ names_used_in_stmts body
-  | S.SInSequence (_, e, body, _) -> names_in_expr e @ names_used_in_stmts body
+  | S.SForEvery (_, e, body, _) -> names_in_expr e @ names_used_in_stmts body
   | S.SIter (e, body, _) | S.SWhile (e, body, _) ->
       names_in_expr e @ names_used_in_stmts body
   | S.SForces (_, _, body, _) -> names_used_in_stmts body
-  | S.SScope (_, body, _, _) | S.SProduce (body, _) | S.SForever (body, _) ->
+  | S.SScope (body, _, _) | S.SProduce (body, _) | S.SForever (body, _) ->
       names_used_in_stmts body
-  | S.SRepeat (_, body, other, _) ->
-      names_used_in_stmts body
-      @ (match other with Some o -> names_used_in_stmts o | None -> [])
   | _ -> []
 
 (* ─── rules ───────────────────────────────────────────────────────────── *)

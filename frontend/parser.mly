@@ -22,6 +22,8 @@
      message writes the form to use instead. *)
   let form_gone msg = raise (Error_codes.Refused (Error_codes.Form_gone, msg))
 
+  let mapping_verb v = Printf.sprintf
+    "`%s` is not a clause of a move: a clause is written one way, `field to field by f`" v
   let omega_pattern p = form_gone (Printf.sprintf
     "`%s` is not a pattern of `is`: a value of Omega becomes a Boolean only through decide, match decide(p) { Present => .., Absent => .., Unknown => .. }" p)
 
@@ -180,15 +182,12 @@
       (function GmItemPull p -> Some p | _ -> None) items in
     let push = List.find_map
       (function GmItemPush p -> Some p | _ -> None) items in
-    let f_lower_ex = List.exists
-      (function GmItemExactFLowerStar -> true | _ -> false) items in
     { gm_name = name; gm_on_error = None;
       gm_source_site = src_site;
       gm_target_site = dst_site;
       gm_pull = pull;
       gm_push = push;
       gm_f_star_exact = true;   (* f^* is exact by definition *)
-      gm_f_lower_star_exact = f_lower_ex;
       gm_loc = loc }
 
   (* Whitelist of the canonical folds the runtime supports. Called on an
@@ -265,7 +264,7 @@
 /* No stream back-pressure modifiers (BUFFER/DROP): they would be inert. */
 
 /* Control flow */
-%token WHEN OTHERWISE FOR EVERY EACH HERE SEQUENCE OVER REPEAT AT MOST TIMES
+%token WHEN OTHERWISE FOR EVERY EACH HERE SEQUENCE OVER REPEAT AT MOST 
 %token FORCES
 %token FOREVER SCOPE RETURN PRODUCE EMIT DOTARROW DROP
 %token LMED RMED
@@ -673,13 +672,10 @@ geom_morphism_item:
                    fn_on_error = None; fn_visits = []; fn_internal = false; fn_given = false; fn_home = None;
                    fn_body = body;
                    fn_loc = mk_loc $startpos $endpos } }
-  (* Categorical clauses declaring properties of the geometric morphism. The
-     runtime reads them to derive the coordination shape. `exact pull` is
-     RETIRED: f^* is left exact by definition in every geometric morphism —
-     declaring the implied is noise (same reason adjunction retired); the
-     flag below is stamped true at construction. `exact push` says something
-     real: the exactness of f_* is never automatic. *)
-  | EXACT_KW PUSH                                   { GmItemExactFLowerStar }
+  (* No clause states a property of the morphism: pull is left exact in every geometric morphism,
+     and an exactness of push is something to prove, not to declare. *)
+  | EXACT_KW PUSH
+    { form_gone "`exact` is not a clause of a geomorph: that push and pull are exact is proven, not written" }
 
 /* `x := e` defines x as e: `:=` reads "is defined as", the same symbol
    that defines a field (`side := Number`). x equals e by definition for its
@@ -1492,33 +1488,20 @@ optional_requires:
   | REQUIRES cs = separated_nonempty_list(COMMA, IDENT)  { cs }
 
 mapping_decl:
-  | src = IDENT MAPS TO dst = IDENT BY fn = IDENT
-    { { m_from = src; m_kind = MapsTo; m_to = dst; m_by = fn;
-        m_loc = mk_loc $startpos $endpos } }
-  | src = IDENT CONVERTS TO dst = IDENT BY fn = IDENT
-    { { m_from = src; m_kind = ConvertsTo; m_to = dst; m_by = fn;
-        m_loc = mk_loc $startpos $endpos } }
-  | src = IDENT AGGREGATES TO dst = IDENT BY fn = IDENT
-    { { m_from = src; m_kind = AggregatesTo; m_to = dst; m_by = fn;
+  | src = IDENT TO dst = IDENT BY fn = IDENT
+    { { m_from = src; m_to = dst; m_by = fn;
         m_loc = mk_loc $startpos $endpos } }
   (* An inline lambda in the BY clause. Lifted parser-side: the lambda becomes
    * a synthetic top-level function __by_inline_p_N, and that name is used as
    * m_by. *)
-  | src = IDENT MAPS TO dst = IDENT BY FUN LPAREN
+  | src = IDENT TO dst = IDENT BY FUN LPAREN
     params = separated_list(COMMA, lambda_param) RPAREN FATARROW body = expr
     { let loc = mk_loc $startpos $endpos in
       let name = lift_inline_lambda_to_fun params body loc in
-      { m_from = src; m_kind = MapsTo; m_to = dst; m_by = name; m_loc = loc } }
-  | src = IDENT CONVERTS TO dst = IDENT BY FUN LPAREN
-    params = separated_list(COMMA, lambda_param) RPAREN FATARROW body = expr
-    { let loc = mk_loc $startpos $endpos in
-      let name = lift_inline_lambda_to_fun params body loc in
-      { m_from = src; m_kind = ConvertsTo; m_to = dst; m_by = name; m_loc = loc } }
-  | src = IDENT AGGREGATES TO dst = IDENT BY FUN LPAREN
-    params = separated_list(COMMA, lambda_param) RPAREN FATARROW body = expr
-    { let loc = mk_loc $startpos $endpos in
-      let name = lift_inline_lambda_to_fun params body loc in
-      { m_from = src; m_kind = AggregatesTo; m_to = dst; m_by = name; m_loc = loc } }
+      { m_from = src; m_to = dst; m_by = name; m_loc = loc } }
+  | IDENT MAPS TO       { form_gone (mapping_verb "maps to") }
+  | IDENT CONVERTS TO   { form_gone (mapping_verb "converts to") }
+  | IDENT AGGREGATES TO { form_gone (mapping_verb "aggregates to") }
 
 merge_body:
   | shares = option(share_clause)
@@ -1713,39 +1696,30 @@ when_chain:
     { ([], Some body) }
 
 for_stmt:
-  | FOR EVERY x = IDENT IN e = expr WHEN HERE LBRACE body = stmt_list RBRACE
-    { SForEvery (ForWhenHere, x, e, body, mk_loc $startpos $endpos) }
+  | FOR EVERY IDENT IN expr WHEN HERE
+    { form_gone "`when here` is not a clause of `for every`: it filters nothing, and `for every x in xs { … }` reads every element" }
   | FOR EVERY x = IDENT IN e = expr LBRACE body = stmt_list RBRACE
-    { SForEvery (ForParallel, x, e, body, mk_loc $startpos $endpos) }
+    { SForEvery (x, e, body, mk_loc $startpos $endpos) }
 
 in_seq_stmt:
-  | IN SEQUENCE OVER x = IDENT IN e = expr LBRACE body = stmt_list RBRACE
-    { SInSequence (x, e, body, mk_loc $startpos $endpos) }
+  | IN SEQUENCE OVER
+    { form_gone "`in sequence over` is not a loop of Yon: one form does something on every element, `for every x in xs { … }`" }
 
 repeat_stmt:
-  | REPEAT AT MOST n = NUM_LIT TIMES LBRACE body = stmt_list RBRACE
-    other = repeat_tail
-    { SRepeat (int_of_float n, body, other, mk_loc $startpos $endpos) }
-
-repeat_tail:
-  | /* empty */
-    { None }
-  | OTHERWISE LBRACE body = stmt_list RBRACE
-    { Some body }
+  | REPEAT AT MOST
+    { form_gone "`repeat at most` is not a loop of Yon: a loop that runs N times is `iter N do { … }`" }
 
 forever_stmt:
   | FOREVER LBRACE body = stmt_list RBRACE
     { SForever (body, mk_loc $startpos $endpos) }
 
 scope_stmt:
-  | SCOPE name = IDENT LBRACE body = stmt_list RBRACE
+  | SCOPE IDENT
+    { form_gone "a scope has no name: it is written `scope { … }`" }
+  | SCOPE LBRACE body = stmt_list RBRACE
     { (* An always-true scope predicate is top in Omega, not a classical
          boolean. *)
-      SScope (Some name, body,
-              ELit (LitHeytPresent, dummy_loc),
-              mk_loc $startpos $endpos) }
-  | SCOPE LBRACE body = stmt_list RBRACE
-    { SScope (None, body,
+      SScope (body,
               ELit (LitHeytPresent, dummy_loc),
               mk_loc $startpos $endpos) }
 
@@ -1758,8 +1732,8 @@ emit_stmt:
     { SEmit (e, mk_loc $startpos $endpos) }
 
 promote_stmt:
-  | PROMOTE e = expr
-    { SPromote (e, mk_loc $startpos $endpos) }
+  | PROMOTE
+    { form_gone "`promote` is not a word of Yon: a spawn puts a value in its channel with `emit`" }
 
 /* ─── Expressions ──────────────────────────────────────────────────── */
 

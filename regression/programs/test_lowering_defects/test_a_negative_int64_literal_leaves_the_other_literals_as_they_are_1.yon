@@ -1,7 +1,7 @@
 place Entry {
 fun main: Number {
   mut acc := 0
-  repeat at most 3 times { acc <- acc + 2 }
+  iter 3 do { acc <- acc + 2 }
   return if neg == int64(-5) then acc + 36 else 1
 }
 fun neg: Int64 { return -5 }

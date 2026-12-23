@@ -5,7 +5,7 @@
 place Entry {
   fun c2f(c: Number): Number { return c * 9 / 5 + 32 }
   move ToFahrenheit from Celsius to Fahrenheit {
-    degrees maps to degrees by c2f
+    degrees to degrees by c2f
   }
   fun main: Number {
     c := Celsius ⟨ degrees 100 ⟩

@@ -242,7 +242,7 @@ error[E1003]: `refl` is not a word of Yon
 ### NO-016 `repeat` · E1003 · grammar
 
 - book: book 04-control-flow, «Loops.» (the page still teaches `repeat at most`: to rewrite)
-- draft: `regression/refusals/drafts/repeat/dev_repeat`
+- proof: `regression/canonical_forms/repeat/dev_repeat`
 
 ```
 error[E1003]: `repeat at most` is not a loop of Yon
@@ -500,7 +500,7 @@ error[E1003]: `morph` is not a word of Yon
 ### NO-036 `promote` · E1003 · grammar
 
 - book: book 17-how-spaces-talk, «Spawn and discovery»
-- draft: `regression/refusals/drafts/spawn/dev_promote`
+- proof: `regression/canonical_forms/spawn/dev_promote`
 
 ```
 error[E1003]: `promote` is not a word of Yon
@@ -530,7 +530,7 @@ error[E1003]: `.fold(…)` is not a method of Yon
 ### NO-038 `exact-push` · E1003 · grammar
 
 - book: book 07-arrows, «`geomorph`: an adjoint pair between two sites»
-- draft: `regression/refusals/drafts/geomorph/dev_exact_push`
+- proof: `regression/canonical_forms/geomorph/dev_exact_push`
 
 ```
 error[E1003]: `exact` is not a clause of a geomorph
@@ -545,7 +545,7 @@ error[E1003]: `exact` is not a clause of a geomorph
 ### NO-039 `maps-to` · E1003 · grammar
 
 - book: book 22-keywords, «Moves and mapping clauses»
-- draft: `regression/refusals/drafts/move/dev_maps_to`
+- proof: `regression/canonical_forms/move/dev_maps_to`, `regression/canonical_forms/move/dev_converts_to`, `regression/canonical_forms/move/dev_aggregates_to`
 
 ```
 error[E1003]: `maps to` is not a clause of a move
@@ -672,7 +672,7 @@ error[E1003]: a quantifier carries its type
 ### NO-048 `when-here` · E1003 · grammar
 
 - book: book 12-standard-library, «Collections and streams»
-- draft: `regression/refusals/drafts/for_every/dev_when_here`
+- proof: `regression/canonical_forms/for_every/dev_when_here`
 
 ```
 error[E1003]: `when here` is not a clause of `for every`
@@ -687,7 +687,7 @@ error[E1003]: `when here` is not a clause of `for every`
 ### NO-049 `scope-name` · E1003 · grammar
 
 - book: book 11-spaces-and-packages, «Hermetic scopes»
-- draft: `regression/refusals/drafts/scope/dev_scope_name`
+- proof: `regression/canonical_forms/scope/dev_scope_name`
 
 ```
 error[E1003]: a scope has no name
@@ -889,7 +889,7 @@ error[E1003]: `is i64` after a place name is not how a layout is written
 ### NO-063 `in-sequence` · E1003 · grammar
 
 - book: book 12-standard-library, «Collections and streams»
-- draft: `regression/refusals/drafts/in_sequence/dev_in_sequence`
+- proof: `regression/canonical_forms/in_sequence/dev_in_sequence`
 
 ```
 error[E1003]: `in sequence over` is not a loop of Yon

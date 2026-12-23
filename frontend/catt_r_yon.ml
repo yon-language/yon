@@ -1051,7 +1051,7 @@ let reduction_equiv (r1 : reduction_decl) (r2 : reduction_decl) : bool =
 
 let mapping_eq (m1 : mapping_decl) (m2 : mapping_decl) : bool =
   m1.m_from = m2.m_from && m1.m_to = m2.m_to
-  && m1.m_kind = m2.m_kind && m1.m_by = m2.m_by
+  && m1.m_by = m2.m_by
 
 let mapping_set_eq (ms1 : mapping_decl list) (ms2 : mapping_decl list) : bool =
   List.length ms1 = List.length ms2

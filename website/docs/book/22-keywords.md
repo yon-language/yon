@@ -90,7 +90,7 @@ The conditional: `when c { } otherwise when c2 { } otherwise { }` is one chain, 
 
 #### `otherwise`
 
-The else branch of a `when` chain. After `repeat at most N times`, the block that runs when the N rounds are done.
+The else branch of a `when` chain.
 
 #### `if`
 
@@ -126,14 +126,14 @@ The companion of `for`; see above.
 
 #### `here`
 
-`for every x in e when here { }`: the Space filter in the for-every header. Declared intent: execution is sequential and every element passes.
+Refused (E1003): `for every x in e { }` reads every element, one after the other, and `when here` filtered nothing.
 
 <CodeWindow file="kw_list_here.yon"
             run="yonc kw_list_here.yon -o list_here && ./list_here; echo $?"
             out={["21"]}>
 {`fun total(xs: List<Number>): Number {
   mut acc := 0
-  for every x in xs when here {
+  for every x in xs {
     acc <- acc + x
   }
   return acc
@@ -146,23 +146,19 @@ fun main: Number {
 
 #### `sequence`
 
-`in sequence over x in e { }`: iteration that is sequential by declaration, not by accident. The keyword is lowercase; `Sequence` with a capital is the place of finite pure sequences (chapter 12), a different name.
+Refused (E1003) in `in sequence over x in e`: `for every x in e { }` is the one loop over the elements, and it is sequential. The word is lowercase; `Sequence` with a capital is the place of finite pure sequences (chapter 12), a different name.
 
 #### `repeat`
 
-`repeat at most N times { } otherwise { }`: the body runs exactly N times, then the otherwise, if present, runs. Nothing ends the loop early.
+Refused (E1003) in `repeat at most N times`: the loop that runs N times is `iter N do { }`, and what follows it is the next statement.
 
 #### `at`
 
-Part of the `repeat at most N times` form.
+A word of the refused form `repeat at most N times`.
 
 #### `most`
 
-Part of the `repeat at most N times` form.
-
-#### `times`
-
-Part of the `repeat at most N times` form.
+A word of the refused form `repeat at most N times`.
 
 #### `forever`
 
@@ -171,14 +167,14 @@ The infinite loop, typically wrapped around effects: a server, a producer, a hea
 <CodeWindow file="v1_control_flow.yon"
             run="yonc v1_control_flow.yon -o v1_control_flow && ./v1_control_flow; echo $?"
             out={["42"]}>
-{`fun main(): Number {
+{`fun main: Number {
   mut acc := 0
   lst := List.cons(5, List.cons(7, List.cons(9, List.empty)))
 
   for every x in lst { acc <- acc + x }            // 21
-  in sequence over y in lst { acc <- acc + 1 }     // 24
-  repeat at most 3 times { acc <- acc + 2 }        // 30
-  otherwise { acc <- acc + 1 }                     // 31
+  for every y in lst { acc <- acc + 1 }            // 24
+  iter 3 do { acc <- acc + 2 }                     // 30
+  acc <- acc + 1                                   // 31
 
   d := 2000 + 500                           // 2500
   when d == 2500 { acc <- acc + 10 }               // 41
@@ -202,7 +198,7 @@ The formally hermetic block: `scope { }` lowers to an MLIR `IsolatedFromAbove` r
 {`fun main(): Number {
   base := 40
   mut result := 0
-  scope Hermetic {
+  scope {
     sealed := base + 2
     result <- sealed
   }
@@ -238,7 +234,7 @@ The producer block: `produce { ... }` opens a local channel, a `Wire<T>` (the sa
 
 #### `emit`
 
-Emits a value: into the channel of a `produce` block, or into the active handler inside a reduction's `on` clause.
+Emits a value: into the channel of the nearest `produce` or `spawn` that encloses it, or into the active handler inside a reduction's `on` clause.
 
 <CodeWindow file="kw_produce_emit.yon" run="yonc kw_produce_emit.yon -o produce_emit && ./produce_emit; echo $?" out={["42"]}>
 
@@ -390,15 +386,15 @@ In the merge move: the fields shared without conflict.
 
 #### `maps`
 
-`A maps to B by f`: the rename clause of a move (the `by` is mandatory).
+Refused (E1003): a clause of a move is written one way, `field to field by f`.
 
 #### `converts`
 
-`A converts to B by f`: the transform clause.
+Refused (E1003): a clause of a move is written one way, `field to field by f`.
 
 #### `aggregates`
 
-`src aggregates to dst by f`: the aggregation clause, one source in the grammar. The three kinds are operationally `f(source)`; the distinction is declared intent.
+Refused (E1003): a clause of a move is written one way, `field to field by f`.
 
 <CodeWindow file="kw_merge_move/"
             run="yonc kw_merge_move/ -o merge_move && ./merge_move; echo $?"
@@ -425,8 +421,8 @@ place Entry {
     conflict on w resolves to pick
   }
   move Squeeze from Wide to Narrow {
-    x maps to x by ident
-    y aggregates to total by double
+    x to x by ident
+    y to total by double
   }
   fun main: Number {
     a := A ⟨ v 7
@@ -589,7 +585,7 @@ place Entry {
 
 #### `geomorph`
 
-The geometric morphism between worlds: the adjoint pair `pull` (inverse image, f*) and `push` (direct image), with the clause `exact push` (`adjunction` and `exact pull` are retired: they declared the implied — f* is left exact by definition).
+The geometric morphism between worlds: the adjoint pair `pull` (inverse image, f*) and `push` (direct image). No clause states that they are exact: f* is left exact by definition, and an exactness of f_* is something to prove.
 
 #### `pull`
 
@@ -601,7 +597,7 @@ Inside a geomorph: the direct image, the right adjoint.
 
 #### `exact`
 
-`exact push`: the direct image f_* preserves finite limits — the exactness that is NOT automatic. `exact pull` is retired: f* is left exact in every geometric morphism by definition.
+Refused (E1003) in `exact push`: that push and pull are exact is proven, not written.
 
 <CodeWindow file="kw_geomorph_full/"
             run="yonc kw_geomorph_full/ -o geomorph_full && ./geomorph_full; echo $?"
@@ -613,7 +609,6 @@ place AccountEU { balance Number }
 // Entry.yon
 place Entry {
   geomorph Lift from Account to AccountEU {
-    exact push
     pull(a: AccountEU): Account {
       tmp := a
       return tmp
@@ -629,7 +624,7 @@ place Entry {
 
 #### `over`
 
-Only in `in sequence over x in e`. `place P over X` is refused: a family over X is a place with a
+A word of the refused form `in sequence over`. `place P over X` is refused: a family over X is a place with a
 projection to X, written as a field or a fun, and its fibres are said in the laws (`d ↦ src = t`).
 `this <` is the mono and does not take its place.
 
@@ -653,7 +648,7 @@ Not a declaration: an error is a place under `Error`, and `this < Error` says so
 
 #### `to`
 
-`move m from A to B`, `maps to`, `resolves to`.
+`move m from A to B`, the clause `field to field by f`, `resolves to`.
 
 #### `from`
 
@@ -661,7 +656,7 @@ The source of a move, morph, geomorph or import.
 
 #### `by`
 
-`A maps to B by f`: names the function realizing a clause. After `carried`, it names the carrier of a place. After an equivalence, `f <=> g by eta, eps`, it names the two funs that prove its laws.
+`field to field by f`: names the function realizing a clause. After `carried`, it names the carrier of a place. After an equivalence, `f <=> g by eta, eps`, it names the two funs that prove its laws.
 
 #### `carried`
 
@@ -767,11 +762,11 @@ A reserved word that appears in the surface only as the target of a wire, `wire 
 
 #### `spawn`
 
-`spawn { ... }` forks one isolated replica that runs the body in a separate OS process; `spawn in N parallel { ... }` forks N of them, which run on real cores at once. The value of a `spawn` block is the collection channel, a `Wire<T>`: every `promote` in the body contributes one element, and the parent drains it with the channel methods (`.fold`, `.for_every`). The replicas are isolated by construction (each gets its own heap), so the collection is unordered; an order-independent fold over it is deterministic.
+`spawn { ... }` forks one isolated replica that runs the body in a separate OS process; `spawn in N parallel { ... }` forks N of them, which run on real cores at once. The value of a `spawn` block is the collection channel, a `Wire<T>`: every `emit` in the body contributes one element, and the parent drains it with the channel methods (`.fold`, `.for_every`). The replicas are isolated by construction (each gets its own heap), so the collection is unordered; an order-independent fold over it is deterministic.
 
 #### `promote`
 
-Inside a `spawn` body, `promote E` emits `E` onto the parent's collection channel, the spawn counterpart of `emit`. A `spawn` block with no `promote` is a compile-time error (it would collect nothing). The implicit variable `spawn_index` (0 to N-1) is in scope in the body, the replica's own index.
+Refused (E1003): a spawn puts a value in its channel with `emit`. A `spawn` block with no `emit` is a compile-time error (it would collect nothing). The implicit variable `spawn_index` (0 to N-1) is in scope in the body, the replica's own index.
 
 #### `parallel`
 
@@ -782,7 +777,7 @@ The replica-count marker in `spawn in N parallel { ... }`: `N` is evaluated in t
 ```yon
 fun main(): Number {
   results := spawn in 4 parallel {
-    promote spawn_index + 1
+    emit spawn_index + 1
   }
   total := results.fold(0, fun(a: Number, v: Number) => a + v)
   return total      // (0+1)+(1+1)+(2+1)+(3+1) = 1+2+3+4 = 10

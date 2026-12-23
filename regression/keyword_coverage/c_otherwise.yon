@@ -1,0 +1,11 @@
+// coverage: `when c { } otherwise when c2 { } otherwise { }`, one chain
+place Entry {
+  fun main: Number {
+    mut acc := 0
+    iter 3 do { acc <- acc + 2 }
+    when acc is 7 { acc <- 1 }
+    otherwise when acc is 8 { acc <- 2 }
+    otherwise { acc <- acc + 1 }
+    return acc
+  }
+}

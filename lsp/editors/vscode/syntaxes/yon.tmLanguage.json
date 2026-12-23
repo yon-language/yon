@@ -54,7 +54,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.control.yon",
-          "match": "\\b(at|do|else|emit|escape|every|for|forces|forever|here|if|iter|match|most|otherwise|produce|repeat|return|scope|sequence|then|times|when|while)\\b"
+          "match": "\\b(do|else|emit|escape|every|for|forces|forever|if|iter|match|otherwise|produce|return|scope|then|when|while)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
@@ -69,7 +69,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "keyword.operator.word.yon",
-          "match": "\\b(aggregates|algebra|as|by|carried|comp|compose|converts|drop|each|exact|fold|from|hcomp|in|is|law|maps|multishot|not|of|over|parallel|promote|pull|push|requires|resolves|share|show|spawn|through|to|unifies|uses|via|visits|where|with)\\b"
+          "match": "\\b(algebra|as|by|carried|comp|compose|drop|each|fold|from|hcomp|in|is|law|multishot|not|of|parallel|pull|push|requires|resolves|share|show|spawn|through|to|unifies|uses|via|visits|where|with)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",

@@ -1,6 +1,6 @@
 place Entry {
   move EurToUsd from Account_EUR to Account_USD requires MoneyTransfer {
-    balance converts to balance by scale_eur_usd
+    balance to balance by scale_eur_usd
   }
   fun scale_eur_usd(x: Number): Number {
     return x * 110 / 100

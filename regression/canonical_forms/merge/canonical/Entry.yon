@@ -7,8 +7,8 @@ place Entry {
     conflict on w resolves to pick
   }
   move Squeeze from Wide to Narrow {
-    x maps to x by ident
-    y aggregates to total by double
+    x to x by ident
+    y to total by double
   }
   fun main: Number {
     a := A ⟨ v 7

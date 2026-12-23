@@ -11,7 +11,7 @@ place Entry {
   }
   fun main(): Number {
     results := spawn in 8 parallel {
-      promote probe(spawn_index * 100000 + 1)
+      emit probe(spawn_index * 100000 + 1)
     }
     return results.fold(0, fun(a: Number, v: Number) => a + v)
   }

@@ -94,16 +94,11 @@ and rw_stmt (rename : string -> string) (s : S.stmt) : S.stmt =
       S.SWhen (c, rs body,
                List.map (fun (cc, b) -> (cc, rs b)) branches,
                (match otherwise with Some o -> Some (rs o) | None -> None), l)
-  | S.SForEvery (k, x, e, body, l) -> S.SForEvery (k, x, re e, rs body, l)
-  | S.SInSequence (x, e, body, l) -> S.SInSequence (x, re e, rs body, l)
-  | S.SRepeat (n, body, otherwise, l) ->
-      S.SRepeat (n, rs body,
-                 (match otherwise with Some o -> Some (rs o) | None -> None), l)
+  | S.SForEvery (x, e, body, l) -> S.SForEvery (x, re e, rs body, l)
   | S.SForever (body, l) -> S.SForever (rs body, l)
-  | S.SScope (so, body, e, l) -> S.SScope (so, rs body, re e, l)
+  | S.SScope (body, e, l) -> S.SScope (rs body, re e, l)
   | S.SProduce (body, l) -> S.SProduce (rs body, l)
   | S.SEmit (e, l) -> S.SEmit (re e, l)
-  | S.SPromote (e, l) -> S.SPromote (re e, l)
   | S.SForces (st, c, body, l) -> S.SForces (st, c, rs body, l)
   | S.SIter (e, body, l) -> S.SIter (re e, rs body, l)
   | S.SWhile (e, body, l) -> S.SWhile (re e, rs body, l)
@@ -159,7 +154,6 @@ and refs_in_stmt (s : S.stmt) : string list =
   match s with
   | S.SLet (_, e, _) | S.SAssignHolds (_, e, _) | S.SAssignBecomes (_, e, _)
   | S.SReturn (e, _) | S.SEmit (e, _) -> re e
-  | S.SPromote (e, _) -> re e
   | S.SCall (n, args, _) -> n :: List.concat_map re args
   | S.SNew (_, fas, _) | S.SNewIn (_, _, fas, _) ->
       List.concat_map (fun (fa : S.field_assignment) -> re fa.S.fa_value) fas
@@ -167,12 +161,10 @@ and refs_in_stmt (s : S.stmt) : string list =
       refs_in_expr c @ rs b
       @ List.concat_map (fun (cc, x) -> refs_in_expr cc @ rs x) brs
       @ (match ow with Some o -> rs o | None -> [])
-  | S.SForEvery (_, _, e, b, _) | S.SInSequence (_, e, b, _)
-  | S.SIter (e, b, _) | S.SWhile (e, b, _) -> re e @ rs b
-  | S.SScope (_, b, e, _) -> rs b @ re e
+  | S.SForEvery (_, e, b, _) | S.SIter (e, b, _) | S.SWhile (e, b, _) -> re e @ rs b
+  | S.SScope (b, e, _) -> rs b @ re e
   | S.SForces (_, c, b, _) -> refs_in_expr c @ rs b
   | S.SForever (b, _) | S.SProduce (b, _) -> rs b
-  | S.SRepeat (_, b, ow, _) -> rs b @ (match ow with Some o -> rs o | None -> [])
   | S.SDrop _ -> []
 
 let check_visibility (internals : string list) (decls : S.top_decl list) : unit =
@@ -301,7 +293,6 @@ let lower_cross_space (decls : S.top_decl list) : S.top_decl list =
       | S.SAssignHolds (lv, e, ll) -> S.SAssignHolds (lv, rwe e, ll)
       | S.SAssignBecomes (lv, e, ll) -> S.SAssignBecomes (lv, rwe e, ll)
       | S.SEmit (e, ll) -> S.SEmit (rwe e, ll)
-      | S.SPromote (e, ll) -> S.SPromote (rwe e, ll)
       | S.SNew (n, fas, ll) ->
           S.SNew (n, List.map (fun fa -> { fa with S.fa_value = rwe fa.S.fa_value }) fas, ll)
       | S.SNewIn (n, sp, fas, ll) ->
@@ -313,11 +304,8 @@ let lower_cross_space (decls : S.top_decl list) : S.top_decl list =
       | S.SIter (n, b, ll) -> S.SIter (rwe n, rb b, ll)
       | S.SWhile (c, b, ll) -> S.SWhile (rwe c, rb b, ll)
       | S.SForever (b, ll) -> S.SForever (rb b, ll)
-      | S.SForEvery (k, x, e, b, ll) -> S.SForEvery (k, x, rwe e, rb b, ll)
-      | S.SInSequence (x, e, b, ll) -> S.SInSequence (x, rwe e, rb b, ll)
-      | S.SRepeat (n, b, oth, ll) ->
-          S.SRepeat (n, rb b, (match oth with None -> None | Some o -> Some (rb o)), ll)
-      | S.SScope (n, b, r, ll) -> S.SScope (n, rb b, rwe r, ll)
+      | S.SForEvery (x, e, b, ll) -> S.SForEvery (x, rwe e, rb b, ll)
+      | S.SScope (b, r, ll) -> S.SScope (rb b, rwe r, ll)
       | S.SProduce (b, ll) -> S.SProduce (rb b, ll)
       | S.SForces (stg, c, b, ll) -> S.SForces (stg, rwe c, rb b, ll)
       | S.SDrop (x, ll) -> S.SDrop (x, ll)

@@ -34,8 +34,7 @@ topos where {
    *
    * No algebra is attached: an algebra is attached to a place, `place P
    * uses algebra Additive`, or to one of its operations, `operation …
-   * uses algebra Additive`, and a topos `morphism` has no `uses` position. And `mul`, not `times`: `times` is a loop keyword
-   * (`repeat at most N times`) and is unavailable as a name. */
+   * uses algebra Additive`, and a topos `morphism` has no `uses` position. */
   morphism plus(a: Int32, b: Int32): Int32
   morphism mul(a: Int32, b: Int32): Int32
 

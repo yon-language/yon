@@ -160,7 +160,7 @@ def test_a_chain_of_segments_is_read_directly_by_its_handles(tmp_path):
 _REPLICAS = (
     program("test_fnv_heap/module_2.yon"))
 _REPLICAS_MAIN = (
-    "  sums := spawn in 2 parallel {\n    promote weighted(spawn_index)\n  }\n"
+    "  sums := spawn in 2 parallel {\n    emit weighted(spawn_index)\n  }\n"
     "  total := sums.fold(Word64.zero, fun(a: Word64, v: Word64) => a + v)\n"
     "  mine := weighted(0)\n"
     "  return if total == mine + mine then 42 else 1\n")

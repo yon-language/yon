@@ -140,7 +140,7 @@ let local_names (fd : S.fun_decl) : string list =
   and stmt s =
     (match s with
      | S.SLet (x, _, _) -> note x
-     | S.SForEvery (_, x, _, _, _) | S.SInSequence (x, _, _, _) -> note x
+     | S.SForEvery (x, _, _, _) -> note x
      | _ -> ());
     List.iter expr (S.stmt_exprs s);
     List.iter stmts (S.sub_stmts s) in

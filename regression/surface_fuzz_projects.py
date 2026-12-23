@@ -68,7 +68,7 @@ def rand_arrow(rng, pinfo):
         qf = pinfo[q]["fields"][0] if pinfo[q]["fields"] else "v"
         by = " by identity" if valid else ""
         return (f"  fun identity(x: Number): Number {{ return x }}\n"
-                f"  move Mv{rng.randint(0,9)} from {p} to {q} {{ {qf} maps to {pf}{by} }}\n"), p
+                f"  move Mv{rng.randint(0,9)} from {p} to {q} {{ {qf} to {pf}{by} }}\n"), p
     if kind == "reduction":
         # reduction needs a target that carries an `operation`
         eff = [n for n in names if pinfo[n]["op"]]

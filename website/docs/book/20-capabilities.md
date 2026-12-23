@@ -16,7 +16,7 @@ place EUR { balance Number }
 place USD { balance Number }
 
 move EurToUsd from EUR to USD requires MoneyTransfer {
-  balance converts to balance by scale
+  balance to balance by scale
 }
 fun scale(x: Number): Number { return x * 110 / 100 }
 

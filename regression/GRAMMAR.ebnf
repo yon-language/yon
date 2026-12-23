@@ -323,15 +323,12 @@ move_decl ::= MOVE IDENT FROM IDENT TO IDENT optional_requires LBRACE
 
 optional_requires ::= (REQUIRES IDENT (COMMA IDENT)*)?
 
-mapping_decl ::= IDENT MAPS TO IDENT BY IDENT
-               | IDENT CONVERTS TO IDENT BY IDENT
-               | IDENT AGGREGATES TO IDENT BY IDENT
-               | IDENT MAPS TO IDENT BY FUN LPAREN (lambda_param (COMMA
+mapping_decl ::= IDENT TO IDENT BY IDENT
+               | IDENT TO IDENT BY FUN LPAREN (lambda_param (COMMA
                  lambda_param)*)? RPAREN FATARROW expr
-               | IDENT CONVERTS TO IDENT BY FUN LPAREN (lambda_param (COMMA
-                 lambda_param)*)? RPAREN FATARROW expr
-               | IDENT AGGREGATES TO IDENT BY FUN LPAREN (lambda_param (COMMA
-                 lambda_param)*)? RPAREN FATARROW expr
+               | IDENT MAPS TO
+               | IDENT CONVERTS TO
+               | IDENT AGGREGATES TO
 
 merge_body ::= share_clause? conflict_clause*
 
@@ -412,26 +409,23 @@ when_chain ::=
              | OTHERWISE WHEN expr LBRACE stmt_list RBRACE when_chain
              | OTHERWISE LBRACE stmt_list RBRACE
 
-for_stmt ::= FOR EVERY IDENT IN expr WHEN HERE LBRACE stmt_list RBRACE
+for_stmt ::= FOR EVERY IDENT IN expr WHEN HERE
            | FOR EVERY IDENT IN expr LBRACE stmt_list RBRACE
 
-in_seq_stmt ::= IN SEQUENCE OVER IDENT IN expr LBRACE stmt_list RBRACE
+in_seq_stmt ::= IN SEQUENCE OVER
 
-repeat_stmt ::= REPEAT AT MOST NUM_LIT TIMES LBRACE stmt_list RBRACE
-                repeat_tail
-
-repeat_tail ::= (OTHERWISE LBRACE stmt_list RBRACE)?
+repeat_stmt ::= REPEAT AT MOST
 
 forever_stmt ::= FOREVER LBRACE stmt_list RBRACE
 
-scope_stmt ::= SCOPE IDENT LBRACE stmt_list RBRACE
+scope_stmt ::= SCOPE IDENT
              | SCOPE LBRACE stmt_list RBRACE
 
 produce_stmt ::= PRODUCE LBRACE stmt_list RBRACE
 
 emit_stmt ::= EMIT expr
 
-promote_stmt ::= PROMOTE expr
+promote_stmt ::= PROMOTE
 
 expr ::= open_form
        | bor_expr LRARROW operand_0 BY expr COMMA open_form

@@ -41,7 +41,7 @@ In the language this transport is the `Wire` family: `Wire.make` /
 across processes, the `_net` variants across machines. There is one
 concept of channel: the values a `produce { emit … }` block emits go
 through a local `Wire<T>`, by the same mechanism, and so do the values a
-`spawn` promotes and the emissions a subscription receives. `Wire<T>` is its
+`spawn` emits and the emissions a subscription receives. `Wire<T>` is its
 type. A `Sequence<T>` (finite) and a `Stream<T>` (infinite) are pure values,
 not channels (chapter 12).
 
@@ -296,8 +296,7 @@ model, cells as the *only* identity. Yon's unit of concurrency is the
 between them, both copying,
 shared-memory cells and convergent folds where state must
 really be shared (chapter 14), and `spawn in N parallel` for N isolated
-replicas. `for every … when here` declares parallel *intent* at the surface;
-the runtime executes it sequentially.
+replicas. `for every` is sequential.
 
 ## Choosing a runtime backend
 

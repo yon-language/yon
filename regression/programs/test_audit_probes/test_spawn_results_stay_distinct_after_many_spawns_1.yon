@@ -1,7 +1,7 @@
 place Entry {}
 fun one(k: Number): Number {
   results := spawn in 1 parallel {
-    promote k
+    emit k
   }
   return results.fold(0, fun(a: Number, v: Number) => a + v)
 }

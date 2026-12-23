@@ -71,7 +71,7 @@ let rec names_expr (e : S.expr) : (string * S.location) list =
 and names_stmt (s : S.stmt) : (string * S.location) list =
   match s with
   | S.SLet (_, e, _) | S.SAssignHolds (_, e, _) | S.SAssignBecomes (_, e, _)
-  | S.SReturn (e, _) | S.SEmit (e, _) | S.SPromote (e, _) -> names_expr e
+  | S.SReturn (e, _) | S.SEmit (e, _) -> names_expr e
   | S.SCall (f, args, l) -> (f, l) :: List.concat_map names_expr args
   | S.SNew (p, fas, l) | S.SNewIn (p, _, fas, l) ->
       (p, l) :: List.concat_map (fun fa -> names_expr fa.S.fa_value) fas
@@ -80,14 +80,10 @@ and names_stmt (s : S.stmt) : (string * S.location) list =
       @ List.concat_map names_stmt body
       @ List.concat_map (fun (c2, b2) -> names_expr c2 @ List.concat_map names_stmt b2) elifs
       @ (match oth with Some b -> List.concat_map names_stmt b | None -> [])
-  | S.SForEvery (_, _, e, body, _) | S.SInSequence (_, e, body, _)
-  | S.SIter (e, body, _) | S.SWhile (e, body, _) ->
+  | S.SForEvery (_, e, body, _) | S.SIter (e, body, _) | S.SWhile (e, body, _) ->
       names_expr e @ List.concat_map names_stmt body
-  | S.SRepeat (_, body, oth, _) ->
-      List.concat_map names_stmt body
-      @ (match oth with Some b -> List.concat_map names_stmt b | None -> [])
   | S.SForever (body, _) | S.SProduce (body, _) -> List.concat_map names_stmt body
-  | S.SScope (_, body, e, _) -> List.concat_map names_stmt body @ names_expr e
+  | S.SScope (body, e, _) -> List.concat_map names_stmt body @ names_expr e
   | S.SForces (_, c, body, _) -> names_expr c @ List.concat_map names_stmt body
   | S.SDrop (_, _) -> []                          (* drop names a Space, not a value use *)
 
@@ -144,13 +140,10 @@ let section_bindings ~(imap : (string, string) Hashtbl.t)
     | S.SLet (x, e, _) -> [ (x, e) ]
     | S.SAssignHolds (S.LVar x, e, _) -> [ (x, e) ]
     | S.SAssignHolds (S.LField _, _, _) | S.SAssignBecomes _ | S.SReturn _
-    | S.SCall _ | S.SNew _ | S.SNewIn _ | S.SEmit _ | S.SPromote _
-    | S.SDrop _ -> []
-    | S.SWhile (_, b, _) | S.SIter (_, b, _) | S.SForEvery (_, _, _, b, _)
-    | S.SInSequence (_, _, b, _) | S.SForever (b, _) | S.SProduce (b, _)
-    | S.SForces (_, _, b, _) | S.SScope (_, b, _, _) -> binds_stmts b
-    | S.SRepeat (_, b, oth, _) ->
-        binds_stmts b @ (match oth with Some o -> binds_stmts o | None -> [])
+    | S.SCall _ | S.SNew _ | S.SNewIn _ | S.SEmit _ | S.SDrop _ -> []
+    | S.SWhile (_, b, _) | S.SIter (_, b, _) | S.SForEvery (_, _, b, _)
+    | S.SForever (b, _) | S.SProduce (b, _)
+    | S.SForces (_, _, b, _) | S.SScope (b, _, _) -> binds_stmts b
     | S.SWhen (_, b, elifs, oth, _) ->
         binds_stmts b
         @ List.concat_map (fun (_, bb) -> binds_stmts bb) elifs
@@ -264,9 +257,8 @@ let stmt_loc (s : S.stmt) : S.location =
   match s with
   | S.SLet (_, _, l) | S.SAssignHolds (_, _, l) | S.SAssignBecomes (_, _, l)
   | S.SReturn (_, l) | S.SCall (_, _, l) | S.SNew (_, _, l) | S.SNewIn (_, _, _, l)
-  | S.SWhen (_, _, _, _, l) | S.SForEvery (_, _, _, _, l) | S.SInSequence (_, _, _, l)
-  | S.SRepeat (_, _, _, l) | S.SForever (_, l) | S.SScope (_, _, _, l)
-  | S.SProduce (_, l) | S.SEmit (_, l) | S.SPromote (_, l) | S.SForces (_, _, _, l)
+  | S.SWhen (_, _, _, _, l) | S.SForEvery (_, _, _, l) | S.SForever (_, l) | S.SScope (_, _, l)
+  | S.SProduce (_, l) | S.SEmit (_, l) | S.SForces (_, _, _, l)
   | S.SIter (_, _, l) | S.SWhile (_, _, l) | S.SDrop (_, l) -> l
 
 let same_loc (a : S.location) (b : S.location) : bool =
@@ -356,13 +348,8 @@ let downstream_arc_sites ~imap ~ftab ~tarcs (body : S.stmt list) (target : S.loc
     match s with
     (* loops: the whole body is downstream of any interior point (back-edge) *)
     | S.SWhile (_, b, _) | S.SIter (_, b, _)
-    | S.SForEvery (_, _, _, b, _) | S.SInSequence (_, _, b, _) | S.SForever (b, _) ->
+    | S.SForEvery (_, _, b, _) | S.SForever (b, _) ->
         if fst (ds_block b) then (true, ras b) else (false, [])
-    | S.SRepeat (_, b, oth, _) ->
-        if fst (ds_block b) then
-          (true, ras b @ (match oth with Some o -> ras o | None -> []))
-        else (match oth with Some o -> ds_block o | None -> (false, []))
-    (* non-loop compounds: sequential within the branch holding the target *)
     | S.SWhen (_, b, elifs, oth, _) ->
         let branches = b :: List.map snd elifs
                        @ (match oth with Some o -> [ o ] | None -> []) in
@@ -370,14 +357,13 @@ let downstream_arc_sites ~imap ~ftab ~tarcs (body : S.stmt list) (target : S.loc
           | [] -> (false, [])
           | br :: bs -> let (f, a) = ds_block br in if f then (true, a) else pick bs
         in pick branches
-    | S.SScope (_, b, e, _) ->
+    | S.SScope (b, e, _) ->
         let (f, a) = ds_block b in if f then (true, a @ raes e) else (false, [])
     | S.SForces (_, _, b, _) -> ds_block b
     | S.SProduce (b, _) -> ds_block b
     (* leaf statements hold no nested statement block that can host the target *)
     | S.SLet _ | S.SAssignHolds _ | S.SAssignBecomes _ | S.SReturn _
-    | S.SCall _ | S.SNew _ | S.SNewIn _ | S.SEmit _ | S.SPromote _
-    | S.SDrop _ -> (false, [])
+    | S.SCall _ | S.SNew _ | S.SNewIn _ | S.SEmit _ | S.SDrop _ -> (false, [])
   in
   snd (ds_block body)
 
@@ -398,17 +384,14 @@ let rec drops_in_stmts (stmts : S.stmt list) : (string * S.location) list =
   List.concat_map (fun s -> match s with
     | S.SDrop (x, l) -> [ (x, l) ]
     | S.SWhile (_, b, _) | S.SIter (_, b, _)
-    | S.SForEvery (_, _, _, b, _) | S.SInSequence (_, _, b, _)
-    | S.SForever (b, _) | S.SProduce (b, _) | S.SForces (_, _, b, _)
-    | S.SScope (_, b, _, _) -> drops_in_stmts b
-    | S.SRepeat (_, b, oth, _) ->
-        drops_in_stmts b @ (match oth with Some o -> drops_in_stmts o | None -> [])
+    | S.SForEvery (_, _, b, _) | S.SForever (b, _) | S.SProduce (b, _) | S.SForces (_, _, b, _)
+    | S.SScope (b, _, _) -> drops_in_stmts b
     | S.SWhen (_, b, elifs, oth, _) ->
         drops_in_stmts b
         @ List.concat_map (fun (_, bb) -> drops_in_stmts bb) elifs
         @ (match oth with Some o -> drops_in_stmts o | None -> [])
     | S.SLet _ | S.SAssignHolds _ | S.SAssignBecomes _ | S.SReturn _
-    | S.SCall _ | S.SNew _ | S.SNewIn _ | S.SEmit _ | S.SPromote _ -> []) stmts
+    | S.SCall _ | S.SNew _ | S.SNewIn _ | S.SEmit _ -> []) stmts
 
 (* Why a `drop X` is illegal. Two faults, checked in this order:
    - Unknown_space: X is not a declared Space. A typo (drop Acount for Account)

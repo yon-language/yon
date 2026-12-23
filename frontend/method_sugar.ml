@@ -81,14 +81,10 @@ and norm_nested (prov : prov) (s : S.stmt) : S.stmt =
   match s with
   | S.SIter (n, b, loc)           -> S.SIter (n, norm_stmts prov b, loc)
   | S.SWhile (c, b, loc)          -> S.SWhile (c, norm_stmts prov b, loc)
-  | S.SForEvery (k, x, e, b, loc) -> S.SForEvery (k, x, e, norm_stmts prov b, loc)
-  | S.SInSequence (x, e, b, loc)  -> S.SInSequence (x, e, norm_stmts prov b, loc)
-  | S.SScope (n, b, r, loc)       -> S.SScope (n, norm_stmts prov b, r, loc)
+  | S.SForEvery (x, e, b, loc) -> S.SForEvery (x, e, norm_stmts prov b, loc)
+  | S.SScope (b, r, loc)       -> S.SScope (norm_stmts prov b, r, loc)
   | S.SProduce (b, loc)           -> S.SProduce (norm_stmts prov b, loc)
   | S.SForever (b, loc)           -> S.SForever (norm_stmts prov b, loc)
-  | S.SRepeat (n, b, oth, loc)    ->
-      S.SRepeat (n, norm_stmts prov b,
-                 (match oth with Some o -> Some (norm_stmts prov o) | None -> None), loc)
   | S.SForces (nm, c, b, loc)     -> S.SForces (nm, c, norm_stmts prov b, loc)
   | S.SWhen (c, b, elifs, oth, loc) ->
       S.SWhen (c, norm_stmts prov b,
@@ -158,14 +154,11 @@ and map_stmt f (s : S.stmt) : S.stmt =
   | S.SWhen (c, b, alts, oth, l) ->
       S.SWhen (r c, rs b,
                List.map (fun (ac, ab) -> (r ac, rs ab)) alts, Option.map rs oth, l)
-  | S.SForEvery (k, x, e, b, l) -> S.SForEvery (k, x, r e, rs b, l)
-  | S.SInSequence (x, e, b, l) -> S.SInSequence (x, r e, rs b, l)
-  | S.SRepeat (n, b, o, l) -> S.SRepeat (n, rs b, Option.map rs o, l)
+  | S.SForEvery (x, e, b, l) -> S.SForEvery (x, r e, rs b, l)
   | S.SForever (b, l) -> S.SForever (rs b, l)
-  | S.SScope (n, b, e, l) -> S.SScope (n, rs b, r e, l)
+  | S.SScope (b, e, l) -> S.SScope (rs b, r e, l)
   | S.SProduce (b, l) -> S.SProduce (rs b, l)
   | S.SEmit (e, l) -> S.SEmit (r e, l)
-  | S.SPromote (e, l) -> S.SPromote (r e, l)
   | S.SForces (n, c, b, l) -> S.SForces (n, r c, rs b, l)
   | S.SIter (e, b, l) -> S.SIter (r e, rs b, l)
   | S.SWhile (e, b, l) -> S.SWhile (r e, rs b, l)
@@ -199,7 +192,7 @@ let bound_names (fn : S.fun_decl) : (string, unit) Hashtbl.t =
     None in
   let rec stmt (s : S.stmt) =
     (match s with
-     | S.SLet (x, _, _) | S.SForEvery (_, x, _, _, _) | S.SInSequence (x, _, _, _) -> add x
+     | S.SLet (x, _, _) | S.SForEvery (x, _, _, _) -> add x
      | _ -> ());
     ignore (map_stmt note s);
     List.iter (List.iter stmt) (S.sub_stmts s) in
@@ -376,8 +369,8 @@ let qualify_homes (p : S.program) : S.program =
     | S.SWhile (c, body, l) ->
         S.SWhile (rw_expr sibs h c, List.map (rw_stmt sibs h) body, l)
     | S.SForever (body, l) -> S.SForever (List.map (rw_stmt sibs h) body, l)
-    | S.SForEvery (k, v, e, body, l) ->
-        S.SForEvery (k, v, rw_expr sibs h e, List.map (rw_stmt sibs h) body, l)
+    | S.SForEvery (v, e, body, l) ->
+        S.SForEvery (v, rw_expr sibs h e, List.map (rw_stmt sibs h) body, l)
     | other -> other
   in
   (* the ONE walk, applied to every expression carrier of every housed form.

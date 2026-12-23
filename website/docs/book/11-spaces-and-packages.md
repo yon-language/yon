@@ -72,7 +72,7 @@ place Ticket {
 // sala/ToKitchen.yon
 fun withTax(x: Number): Number { return x * 110 / 100 }
 move ToKitchen from Order to Ticket {
-  total maps to total by withTax
+  total to total by withTax
 }
 ```
 
@@ -90,7 +90,7 @@ place Ticket {
 // sala/ToKitchen.yon
 fun withTax(x: Number): Number { return x * 110 / 100 }
 move ToKitchen from Order to Ticket {
-  total maps to total by withTax
+  total to total by withTax
 }
 -->
 ```yon
@@ -207,7 +207,7 @@ verifier error:
 place Entry { }
 fun main(): Number {
   base := 40
-  scope Hermetic {
+  scope {
     sealed := base + 2    // `base` enters as an explicit capture
   }
   return base + 2               // 42

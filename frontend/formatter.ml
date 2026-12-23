@@ -357,19 +357,18 @@ let rec fmt_stmt (f : fmt) (s : stmt) : unit =
            f.indent <- f.indent + 1; List.iter (fmt_stmt f) ob; f.indent <- f.indent - 1
        | None -> ());
       line f "}"
-  | SForEvery (fk, var, e, body, _) ->
-      line f (Printf.sprintf "for every %s in %s%s {" var (fmt_expr e)
-                (match fk with ForWhenHere -> " when here" | ForParallel -> ""));
+  | SForEvery (var, e, body, _) ->
+      line f (Printf.sprintf "for every %s in %s {" var (fmt_expr e));
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
       line f "}"
   | SForces (stage, c, body, _) ->
       line f (Printf.sprintf "forces %s %s {" stage (fmt_expr c));
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
       line f "}"
-  | SScope (name, body, _, _) ->
-      (* the third field is a synthetic scope predicate (top in Omega), not
+  | SScope (body, _, _) ->
+      (* the second field is a synthetic scope predicate (top in Omega), not
          surface syntax -- do not print it. *)
-      line f (match name with Some n -> "scope " ^ n ^ " {" | None -> "scope {");
+      line f "scope {";
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
       line f "}"
   | SProduce (body, _) ->
@@ -380,7 +379,6 @@ let rec fmt_stmt (f : fmt) (s : stmt) : unit =
       line f "forever {";
       f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
       line f "}"
-  | SPromote (e, _) -> line f ("promote " ^ fmt_expr e)
   | SDrop (sp, _) -> line f ("drop " ^ sp)
   | SNew (place, fas, _) ->
       (* field assignments are space-juxtaposed in the surface (`{ x 1 y 2 }`),
@@ -388,20 +386,6 @@ let rec fmt_stmt (f : fmt) (s : stmt) : unit =
       let assigns = String.concat " "
         (List.map (fun fa -> fa.fa_name ^ " " ^ fmt_expr fa.fa_value) fas) in
       line f (Printf.sprintf "%s \xe2\x9f\xa8 %s \xe2\x9f\xa9" place assigns)
-  | SInSequence (x, e, body, _) ->
-      line f (Printf.sprintf "in sequence over %s in %s {" x (fmt_expr e));
-      f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
-      line f "}"
-  | SRepeat (n, body, other, _) ->
-      line f (Printf.sprintf "repeat at most %d times {" n);
-      f.indent <- f.indent + 1; List.iter (fmt_stmt f) body; f.indent <- f.indent - 1;
-      line f "}";
-      (match other with
-       | Some ob ->
-           line f "otherwise {";
-           f.indent <- f.indent + 1; List.iter (fmt_stmt f) ob; f.indent <- f.indent - 1;
-           line f "}"
-       | None -> ())
   | _ -> raise Exit   (* uncovered stmt: abort (fail-safe) *)
 
 (* ─── Top-level ─────────────────────────────────────────────────────── *)
@@ -604,11 +588,6 @@ let fmt_space (f : fmt) (sd : space_decl) : unit =
   | None -> line f (Printf.sprintf "space %s" sd.sd_name)
   | Some w -> line f (Printf.sprintf "space %s in %s" sd.sd_name w)
 
-let mapping_kind_str = function
-  | MapsTo -> "maps to"
-  | ConvertsTo -> "converts to"
-  | AggregatesTo -> "aggregates to"
-
 let fmt_move (f : fmt) (mv : move_decl) : unit =
   match mv.mv_body with
   | MoveMerge m ->
@@ -632,8 +611,8 @@ let fmt_move (f : fmt) (mv : move_decl) : unit =
       line f (Printf.sprintf "move %s from %s to %s%s {" mv.mv_name from_w to_w reqs);
       f.indent <- f.indent + 1;
       List.iter (fun (m : mapping_decl) ->
-        line f (Printf.sprintf "%s %s %s by %s"
-                  m.m_from (mapping_kind_str m.m_kind) m.m_to m.m_by))
+        line f (Printf.sprintf "%s to %s by %s"
+                  m.m_from m.m_to m.m_by))
         maps;
       f.indent <- f.indent - 1;
       line f "}"
@@ -658,7 +637,6 @@ let fmt_top (f : fmt) (td : top_decl) : unit =
        line f (Printf.sprintf "geomorph %s from %s to %s {"
                  gm.gm_name gm.gm_source_site gm.gm_target_site);
        f.indent <- f.indent + 1;
-       if gm.gm_f_lower_star_exact then line f "exact push";
        let fmt_dir kw (fd : fun_decl) =
          let params = String.concat ", "
            (List.map (fun p -> p.param_name ^ ": " ^ fmt_ty p.param_ty)

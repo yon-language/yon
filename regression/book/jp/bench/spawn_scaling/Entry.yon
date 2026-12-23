@@ -5,7 +5,7 @@ place Entry {
     return acc
   }
   fun run(n: Number): Number visits Output {
-    results := spawn in n parallel { promote heavy(spawn_index) }
+    results := spawn in n parallel { emit heavy(spawn_index) }
     return results.fold(0, fun(a: Number, v: Number) => a + v)
   }
   fun timed(n: Number): Number visits Output {
@@ -23,7 +23,7 @@ place Entry {
   }
 }
 // Spawn-N parallel scaling (the multicore money shot). Each replica runs a FIXED
-// CPU-bound task (heavy) and promotes its result; the parent folds the collection.
+// CPU-bound task (heavy) and emits its result; the parent folds the collection.
 // `spawn in N parallel { ... }` forks N isolated process replicas over a shared-memory
 // collection stream, so N replicas run on N cores at once: the wall-time stays ~flat as
 // N grows up to the core count (the same wall-clock buys N times the total work), then

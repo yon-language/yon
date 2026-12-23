@@ -56,6 +56,17 @@ REFUSED = {
     "carry": ("hott/dev_old_carry", "carry x along e is not written"),
     "and": ("expression/dev_word_and", "written a && b"),
     "or": ("expression/dev_word_or", "written a || b"),
+    "at": ("repeat/dev_repeat", "`repeat at most` is not a loop"),
+    "most": ("repeat/dev_repeat", "`repeat at most` is not a loop"),
+    "repeat": ("repeat/dev_repeat", "`repeat at most` is not a loop"),
+    "here": ("for_every/dev_when_here", "`when here` is not a clause"),
+    "over": ("in_sequence/dev_in_sequence", "`in sequence over` is not a loop"),
+    "sequence": ("in_sequence/dev_in_sequence", "`in sequence over` is not a loop"),
+    "promote": ("spawn/dev_promote", "`promote` is not a word of Yon"),
+    "exact": ("geomorph/dev_exact_push", "`exact` is not a clause"),
+    "maps": ("move/dev_maps_to", "`maps to` is not a clause"),
+    "converts": ("move/dev_converts_to", "`converts to` is not a clause"),
+    "aggregates": ("move/dev_aggregates_to", "`aggregates to` is not a clause"),
     "along": ("hott/dev_old_carry", "carry x along e is not written"),
 }
 

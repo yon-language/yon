@@ -38,7 +38,7 @@ and stmt (acc : S.location list ref) ~(tail : bool) (s : S.stmt) : unit =
   | S.SReturn (e, loc) ->
       if not tail then acc := loc :: !acc;
       expr acc e
-  | S.SLet (_, e, _) | S.SEmit (e, _) | S.SPromote (e, _) -> expr acc e
+  | S.SLet (_, e, _) | S.SEmit (e, _) -> expr acc e
   | S.SAssignHolds (_, e, _) | S.SAssignBecomes (_, e, _) -> expr acc e
   | S.SCall (_, args, _) -> List.iter (expr acc) args
   | S.SNew (_, fas, _) | S.SNewIn (_, _, fas, _) -> fields acc fas
@@ -49,12 +49,10 @@ and stmt (acc : S.location list ref) ~(tail : bool) (s : S.stmt) : unit =
       branches acc ~tail:complete b;
       List.iter (fun (c', b') -> expr acc c'; branches acc ~tail:complete b') elifs;
       (match other with Some o -> branches acc ~tail:complete o | None -> ())
-  | S.SForEvery (_, _, e, b, _) | S.SInSequence (_, e, b, _) ->
+  | S.SForEvery (_, e, b, _) ->
       expr acc e; inner acc b
-  | S.SRepeat (_, b, other, _) ->
-      inner acc b; (match other with Some o -> inner acc o | None -> ())
   | S.SForever (b, _) | S.SProduce (b, _) -> inner acc b
-  | S.SScope (_, b, e, _) -> inner acc b; expr acc e
+  | S.SScope (b, e, _) -> inner acc b; expr acc e
   | S.SForces (_, c, b, _) -> expr acc c; inner acc b
   | S.SIter (e, b, _) | S.SWhile (e, b, _) -> expr acc e; inner acc b
   | S.SDrop _ -> ()

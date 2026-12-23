@@ -1,5 +1,5 @@
 place Entry {
   fun main: Number {
-    w := spawn { mut i := 1  produce { emit 1 }  i <- 2  promote i }
+    w := spawn { mut i := 1  produce { emit 1 }  i <- 2  emit i }
     return 0 }
 }

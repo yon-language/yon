@@ -42,10 +42,8 @@ place Text carried by text uses algebra Monoid {
   fun from_char(c: Number): Text is given
   fun equal(a: Text, b: Text): Boolean is given
   fun substring(s: Text, start: Number, len: Number): Text is given
-  /* `pos`, not `from` nor `at`: both are keywords (the from/to clauses of
-     the arrows, `repeat at most`). The language lexicon takes precedence
-     over prelude names — the fourth collision, after mul/times, skip/drop
-     and replicate/repeat. */
+  /* `pos`, not `from` nor `at`: both are words of the language, which take
+     precedence over the names of the prelude, as `drop` and `repeat` do. */
   fun find_char(s: Text, c: Number, pos: Number): Number is given
   fun parse_number(s: Text): Number is given
   fun from_int(n: Number): Text is given
@@ -109,7 +107,7 @@ place Text carried by text uses algebra Monoid {
     return reverse_step(s, Text.length(s) - 1, "")
   }
 
-  /* `replicate`, not `repeat`: repeat is a keyword (repeat at most N times). */
+  /* `replicate`, not `repeat`: repeat is a word of the language. */
   fun replicate(s: Text, n: Number): Text {
     return if n <= 0 then "" else Text.concat(s, replicate(s, n - 1))
   }

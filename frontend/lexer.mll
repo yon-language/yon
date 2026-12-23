@@ -151,7 +151,6 @@
       "repeat", REPEAT;
       "at", AT;
       "most", MOST;
-      "times", TIMES;
       "forever", FOREVER;
       "scope", SCOPE;
       "return", RETURN;

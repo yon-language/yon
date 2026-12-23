@@ -43,11 +43,8 @@ let rec markers (stmts : S.stmt list) : (string * S.location) list =
     | S.SLet (n, _, l) when String.length n > 5 && String.sub n 0 5 = "drop_" ->
         [ (String.sub n 5 (String.length n - 5), l) ]
     | S.SWhile (_, b, _) | S.SIter (_, b, _)
-    | S.SForEvery (_, _, _, b, _) | S.SInSequence (_, _, b, _)
-    | S.SForever (b, _) | S.SProduce (b, _)
-    | S.SScope (_, b, _, _) | S.SForces (_, _, b, _) -> markers b
-    | S.SRepeat (_, b, oth, _) ->
-        markers b @ (match oth with Some o -> markers o | None -> [])
+    | S.SForEvery (_, _, b, _) | S.SForever (b, _) | S.SProduce (b, _)
+    | S.SScope (b, _, _) | S.SForces (_, _, b, _) -> markers b
     | S.SWhen (_, b, elifs, oth, _) ->
         markers b @ List.concat_map (fun (_, bb) -> markers bb) elifs
         @ (match oth with Some o -> markers o | None -> [])
@@ -158,8 +155,8 @@ fun seq_illegal(): Number { drop_A := 0  w := wire to space A  return 0 }\n\
 fun seq_legal(): Number { w := wire to space A  drop_A := 0  return 0 }\n\
 fun trans_illegal(): Number { drop_A := 0  r := helper()  return r }\n\
 fun trans_legal(): Number { r := helper()  drop_A := 0  return r }\n\
-fun scope_illegal(): Number { drop_A := 0  scope S { w := wire to space A }  return 0 }\n\
-fun scope_legal(): Number { scope S { w := wire to space A }  drop_A := 0  return 0 }\n\
+fun scope_illegal(): Number { drop_A := 0  scope { w := wire to space A }  return 0 }\n\
+fun scope_legal(): Number { scope { w := wire to space A }  drop_A := 0  return 0 }\n\
 fun import_illegal(): Number { drop_A := 0  r := a_op(5)  return r }\n\
 fun import_legal(): Number { r := a_op(5)  drop_A := 0  return r }\n\
 fun place_illegal(): Number { drop_A := 0  r := P ⟨ v 0 ⟩  return r }\n\

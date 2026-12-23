@@ -541,17 +541,12 @@ and stmt =
              (condition * stmt list) list *           (* additional "when" branches *)
              stmt list option *                        (* optional "otherwise" *)
              location
-  | SForEvery of for_kind * string * expr * stmt list * location
-  | SInSequence of string * expr * stmt list * location
-  | SRepeat of int * stmt list * stmt list option * location  (* "repeat at most N times { ... } (otherwise { ... })?" *)
+  | SForEvery of string * expr * stmt list * location
   | SForever of stmt list * location
-  | SScope of string option * stmt list * expr * location     (* "scope S? { ... return e }" *)
+  | SScope of stmt list * expr * location             (* "scope { ... }" *)
   | SProduce of stmt list * location                  (* "produce { ... }" *)
   | SEmit of expr * location
-  | SPromote of expr * location
-    (* "promote E" inside a spawn body: emits E onto the spawn's collection
-     * stream. Like SEmit but valid only inside a spawn block; tycheck enforces
-     * the scope and that all promotes in one block agree on the element type. *)
+    (* "emit E": E goes to the nearest produce or spawn that encloses it *)
   | SForces of string * condition * stmt list * location
     (* Forcing semantics. "forces <stage> <cond> { body }" runs body only if
      * the stage `stage` forces (|-) the condition `cond` in the Kripke-Joyal
@@ -572,10 +567,6 @@ and lvalue =
   | LVar of string
   | LField of string * string                         (* "obj.field" *)
 
-and for_kind =
-  | ForParallel       (* "for every x in xs" *)
-  | ForWhenHere       (* "for every x in xs when here" — stream consumption *)
-
 (* The blocks of statements a statement holds, every form at once: a pass
    that has to look inside every block walks this, and a new form of
    statement fails to compile here until it says what it holds, so no pass
@@ -585,28 +576,26 @@ let sub_stmts (s : stmt) : stmt list list =
   | SWhen (_, body, alts, otherwise, _) ->
       body :: List.map snd alts
       @ (match otherwise with Some o -> [o] | None -> [])
-  | SForEvery (_, _, _, body, _) | SInSequence (_, _, body, _)
-  | SForever (body, _) | SScope (_, body, _, _) | SProduce (body, _)
+  | SForEvery (_, _, body, _)
+  | SForever (body, _) | SScope (body, _, _) | SProduce (body, _)
   | SForces (_, _, body, _) | SIter (_, body, _) | SWhile (_, body, _) ->
       [body]
-  | SRepeat (_, body, otherwise, _) ->
-      body :: (match otherwise with Some o -> [o] | None -> [])
   | SLet _ | SAssignHolds _ | SAssignBecomes _ | SReturn _ | SCall _
-  | SNew _ | SNewIn _ | SEmit _ | SPromote _ | SDrop _ -> []
+  | SNew _ | SNewIn _ | SEmit _ | SDrop _ -> []
 
 (* The expressions a statement holds directly, every form at once (its
    blocks are sub_stmts). *)
 let stmt_exprs (s : stmt) : expr list =
   match s with
   | SLet (_, e, _) | SAssignHolds (_, e, _) | SAssignBecomes (_, e, _)
-  | SReturn (e, _) | SEmit (e, _) | SPromote (e, _) -> [e]
+  | SReturn (e, _) | SEmit (e, _) -> [e]
   | SCall (_, args, _) -> args
   | SNew (_, fas, _) | SNewIn (_, _, fas, _) -> List.map (fun fa -> fa.fa_value) fas
   | SWhen (c, _, alts, _, _) -> c :: List.map fst alts
-  | SForEvery (_, _, e, _, _) | SInSequence (_, e, _, _) | SIter (e, _, _)
-  | SWhile (e, _, _) | SScope (_, _, e, _) -> [e]
+  | SForEvery (_, e, _, _) | SIter (e, _, _)
+  | SWhile (e, _, _) | SScope (_, e, _) -> [e]
   | SForces (_, c, _, _) -> [c]
-  | SRepeat _ | SForever _ | SProduce _ | SDrop _ -> []
+  | SForever _ | SProduce _ | SDrop _ -> []
 
 (* The expressions an expression holds, and the blocks of statements it holds
    (a producer, a spawn), every form at once. *)
@@ -854,14 +843,8 @@ type fun_decl = {
   fn_loc : location;
 }
 
-type mapping_kind =
-  | MapsTo    (* "maps to F by fn" *)
-  | ConvertsTo
-  | AggregatesTo
-
 type mapping_decl = {
   m_from : string;
-  m_kind : mapping_kind;
   m_to : string;
   m_by : string;
   m_loc : location;
@@ -911,7 +894,7 @@ type reduction_clause =
 
 (* A reduction carries no runtime materialization policy. The distributed
  * semantics live in the declared geometric morphism (see geom_morphism_decl
- * with gm_f_star_exact, gm_f_lower_star_exact) and in the reduction's `fold`
+ * with gm_f_star_exact) and in the reduction's `fold`
  * clause. *)
 
 (* Ordering of multi-shot effects.
@@ -968,7 +951,6 @@ type geom_morphism_decl = {
    *   neither/semilattice -> free_merge coordination (CRDT)
    *)
   gm_f_star_exact : bool;
-  gm_f_lower_star_exact : bool;
   gm_loc : location;
 }
 
@@ -979,7 +961,6 @@ type geom_morphism_item_kind =
   (* Categorical properties declared inside the geomorph block. They
      are the mechanism for declaring distributed semantics (there is no
      policy enum). *)
-  | GmItemExactFLowerStar
 
 (* A topos as a first-class declaration.
  *

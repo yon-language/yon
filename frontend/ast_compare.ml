@@ -11,9 +11,9 @@
  *
  * Parentheses that only group are no part of the program: `(c - 48) ↪ TNum` and `c - 48 ↪ TNum`
  * are read the same, and the formatter may write the first for the second. An `EParen` is
- * recognised by its constructor and its shape (an expression and a location); the statement
- * `promote e` has the same constructor number and shape, and is unwrapped the same way on both
- * sides, which keeps the comparison exact: where a statement stands, no expression can. *)
+ * recognised by its constructor and its shape (an expression and a location); a statement
+ * of one expression may have the same constructor number and shape, and is unwrapped the same way
+ * on both sides, which keeps the comparison exact: where a statement stands, no expression can. *)
 
 module S = Surface_ast
 

@@ -647,7 +647,6 @@ let lift_stmt ~(tail : bool) (s : S.stmt) : hoisted * S.stmt =
       let (p, vs) = lift_list (List.map (fun fa -> fa.S.fa_value) fas) in
       (p, S.SNew (n, List.map2 (fun fa v -> { fa with S.fa_value = v }) fas vs, l))
   | S.SEmit (e, l) -> let (p, e') = lift_expr e in (p, S.SEmit (e', l))
-  | S.SPromote (e, l) -> let (p, e') = lift_expr e in (p, S.SPromote (e', l))
   | S.SWhen (c, b, elifs, oth, l) -> let (p, c') = lift_expr c in (p, S.SWhen (c', b, elifs, oth, l))
   | S.SIter (n, b, l) -> let (p, n') = lift_expr n in (p, S.SIter (n', b, l))
   | S.SForces (stg, c, b, l) -> let (p, c') = lift_expr c in (p, S.SForces (stg, c', b, l))
@@ -2013,25 +2012,16 @@ and subst_var_in_stmt (old_n : string) (new_n : string) (s : S.stmt) : S.stmt =
       S.SWhile (goe c, List.map (subst_var_in_stmt old_n new_n) b, loc)
   | S.SIter (n, b, loc) ->
       S.SIter (goe n, List.map (subst_var_in_stmt old_n new_n) b, loc)
-  | S.SForEvery (k, x, e, b, loc) ->
-      S.SForEvery (k, x, goe e,
+  | S.SForEvery (x, e, b, loc) ->
+      S.SForEvery (x, goe e,
                    (if x = old_n then b
                     else List.map (subst_var_in_stmt old_n new_n) b), loc)
-  | S.SInSequence (x, e, b, loc) ->
-      S.SInSequence (x, goe e,
-                     (if x = old_n then b
-                      else List.map (subst_var_in_stmt old_n new_n) b), loc)
-  | S.SScope (n, b, r, loc) ->
-      S.SScope (n, List.map (subst_var_in_stmt old_n new_n) b, goe r, loc)
+  | S.SScope (b, r, loc) ->
+      S.SScope (List.map (subst_var_in_stmt old_n new_n) b, goe r, loc)
   | S.SProduce (b, loc) ->
       S.SProduce (List.map (subst_var_in_stmt old_n new_n) b, loc)
   | S.SForever (b, loc) ->
       S.SForever (List.map (subst_var_in_stmt old_n new_n) b, loc)
-  | S.SRepeat (n, b, oth, loc) ->
-      S.SRepeat (n, List.map (subst_var_in_stmt old_n new_n) b,
-                 (match oth with
-                  | None -> None
-                  | Some o -> Some (List.map (subst_var_in_stmt old_n new_n) o)), loc)
   | S.SWhen (c, b, elifs, oth, loc) ->
       S.SWhen (subst_var_in_expr old_n new_n c,
                List.map (subst_var_in_stmt old_n new_n) b,
@@ -2281,10 +2271,10 @@ and desugar_bound_stmt (locals : string list) (stmt : S.stmt) (rest : S.stmt lis
       let done_ = S.SReturn (status_done (), S.dummy_loc) in
       let w = with_bind_mode BStatus (fun () -> desugar_stmt (S.SForces (stg, c, b @ [done_], l))) in
       bind_status locals w rest
-  | S.SScope (name, b, _, _) ->
+  | S.SScope (b, _, _) ->
       (* the value of a scope is its status; the scope is a block *)
       let done_ = S.SReturn (status_done (), S.dummy_loc) in
-      let scope_name = match name with Some n -> n | None -> "_anon" in
+      let scope_name = "_anon" in
       let w = with_bind_mode BStatus (fun () ->
           C.Scope (scope_name, desugar_stmts (b @ [done_]))) in
       bind_status locals w rest
@@ -2438,9 +2428,9 @@ and desugar_produce_block (body : S.stmt list) : C.term =
 
 and desugar_spawn_block (count : S.expr option) (body : S.stmt list) : C.term =
   (* spawn { B } / spawn in N parallel { B }: fork N isolated replicas; each
-     `promote e` becomes Spawn__promote(ch, e); spawn_index becomes
+     `emit e` becomes Spawn__promote(ch, e); spawn_index becomes
      Spawn__index(ch); the child runs the body then Spawn__child_exit(ch); the
-     parent joins the promoted values into a stream, which is the value of the
+     parent joins the emitted values into a stream, which is the value of the
      block. Built over the f64 facade verified in step 4b-i.
 
          (lam ch.
@@ -2450,14 +2440,14 @@ and desugar_spawn_block (count : S.expr option) (body : S.stmt list) : C.term =
          (Spawn__open N)
 
      Like produce, the body is rewritten innermost-first by recursion, so this
-     rewrite only consumes its own Emit nodes (promotes). *)
+     rewrite only consumes its own Emit nodes. *)
   let body_term = desugar_stmts body in
   incr spawn_counter;
   let ch = Printf.sprintf "__spawn_ch%d" !spawn_counter in
   let rec rw (t : C.term) : C.term =
     match t with
     | C.Emit e ->
-        (* a promote inside this spawn body *)
+        (* an emit whose nearest block is this spawn *)
         C.App (C.App (C.Var "Spawn__promote", C.Var ch), rw e)
     | C.Var "spawn_index" ->
         C.App (C.Var "Spawn__index", C.Var ch)
@@ -2485,7 +2475,7 @@ and desugar_spawn_block (count : S.expr option) (body : S.stmt list) : C.term =
     | C.HITConstr (n, args) -> C.HITConstr (n, List.map rw args)
   in
   let body' = rw body_term in
-  (* child: run body' (for its promotes), then exit; sequence via (lam _. exit) body' *)
+  (* child: run body' (for what it emits), then exit; sequence via (lam _. exit) body' *)
   let child =
     C.App (C.Lam ("_", C.TyPlace "number",
              C.App (C.Var "Spawn__child_exit", C.Var ch)),
@@ -2536,32 +2526,19 @@ and desugar_stmt (s : S.stmt) : C.term =
       curry_apply (C.Var ("__section_in_" ^ space_name ^ "_" ^ name)) args
   | S.SWhen (c, body, elifs, otherwise, _) ->
       desugar_when c body elifs otherwise
-  | S.SForEvery (kind, x, e, body, _) ->
-      desugar_for_every kind x e body
-  | S.SInSequence (x, e, body, _) ->
-      (* in_sequence over x in xs { body } — foldl style *)
-      let body_lam = C.Lam (x, C.TyPlace "unit", desugar_stmts body) in
-      curry_apply (C.Var "__foldl") [body_lam; desugar_expr e]
-  | S.SRepeat (n, body, _otherwise, _) ->
-      let body_term = desugar_stmts body in
-      curry_apply (C.Var "__repeat") [C.Var (string_of_int n); body_term]
+  | S.SForEvery (x, e, body, _) ->
+      desugar_for_every x e body
   | S.SForever (body, _) ->
       let body_term = desugar_stmts body in
       C.App (C.Var "__forever", body_term)
-  | S.SScope (name, body, ret_expr, _) ->
-      let scope_name = match name with Some n -> n | None -> "_anon" in
+  | S.SScope (body, ret_expr, _) ->
+      let scope_name = "_anon" in
       let body_term = desugar_stmts body in
       let ret_term = desugar_expr ret_expr in
       C.Scope (scope_name, C.App (C.Lam ("_", C.TyPlace "unit", ret_term), body_term))
   | S.SProduce (body, _) ->
       desugar_produce_block body
   | S.SEmit (e, _) ->
-      C.Emit (desugar_expr e)
-  | S.SPromote (e, _) ->
-      (* Inside a spawn body (tycheck guarantees this), promote is "emit onto
-       * the spawn's collection". We reuse the C.Emit marker: desugar_spawn_block
-       * rewrites these into Spawn__promote(ch, _), exactly as produce rewrites
-       * them into Stream__send. *)
       C.Emit (desugar_expr e)
   | S.SForces (stage, cond, body, _) ->
       (* Kripke-Joyal forcing: "stage forces
@@ -2616,13 +2593,9 @@ and desugar_when c body elifs otherwise =
   let cond_term = desugar_expr c in
   curry_apply (C.Var "__if") [cond_term; body_term; else_term]
 
-and desugar_for_every kind x e body =
+and desugar_for_every x e body =
   let body_lam = C.Lam (x, C.TyPlace "unit", desugar_stmts body) in
-  let combinator = match kind with
-    | S.ForParallel -> "__for_every"
-    | S.ForWhenHere -> "__for_every_stream"
-  in
-  curry_apply (C.Var combinator) [body_lam; desugar_expr e]
+  curry_apply (C.Var "__for_every") [body_lam; desugar_expr e]
 
 (* ─── Top-level declaration translation ────────────────────────────── *)
 
@@ -2903,23 +2876,14 @@ let rec v1_lower_stmt (st : S.stmt) : S.stmt list =
   match st with
   | S.SForever (b, loc) ->
       [S.SWhile (S.ELit (S.LitBool true, loc), body b, loc)]
-  | S.SRepeat (n, b, oth, loc) ->
-      (* the body runs exactly N times; the otherwise block (if present)
-         runs afterwards. There is no success-based early exit. *)
-      S.SIter (v1_num (float_of_int n), body b, loc)
-      :: (match oth with None -> [] | Some o -> body o)
-  | S.SForEvery (_kind, x, e, b, loc)
+  | S.SForEvery (x, e, b, loc)
     when Hashtbl.mem S.stream_foreach_table (loc.S.start_line, loc.S.start_col) ->
       (* STREAM collection (registered by the tycheck): drain the wire
          until the structural-close sentinel instead of walking list
          cells. Same cell technique as v1_lower_foreach below. *)
       v1_lower_foreach_stream x e (body b) loc
-  | S.SForEvery (_kind, x, e, b, loc) ->
-      (* Both for-every kinds execute SEQUENTIALLY over a List;
-         parallelism (and the `when here` space filter) are declared
-         intent, with no runtime distinction. *)
-      v1_lower_foreach x e (body b) loc
-  | S.SInSequence (x, e, b, loc) ->
+  | S.SForEvery (x, e, b, loc) ->
+      (* the elements of a List, one after the other in its order *)
       v1_lower_foreach x e (body b) loc
   | S.SWhen (c, b, elifs, oth, loc) ->
       [S.SWhen (c, body b,
@@ -2927,7 +2891,7 @@ let rec v1_lower_stmt (st : S.stmt) : S.stmt list =
                 (match oth with None -> None | Some o -> Some (body o)), loc)]
   | S.SIter (n, b, loc) -> [S.SIter (n, body b, loc)]
   | S.SWhile (c, b, loc) -> [S.SWhile (c, body b, loc)]
-  | S.SScope (n, b, r, loc) -> [S.SScope (n, body b, r, loc)]
+  | S.SScope (b, r, loc) -> [S.SScope (body b, r, loc)]
   | S.SProduce (b, loc) -> [S.SProduce (body b, loc)]
   | S.SForces (stg, c, b, loc) -> [S.SForces (stg, c, body b, loc)]
   | S.SCall ("for_every", [S.EVar (recv, _); f], loc)
@@ -3105,16 +3069,13 @@ and v1_targets_stmt acc st =
       let acc = v1_targets_stmts acc b in
       let acc = List.fold_left (fun a (_, b2) -> v1_targets_stmts a b2) acc elifs in
       (match oth with None -> acc | Some o -> v1_targets_stmts acc o)
-  | S.SIter (_, b, _) | S.SWhile (_, b, _) | S.SScope (_, b, _, _)
+  | S.SIter (_, b, _) | S.SWhile (_, b, _) | S.SScope (b, _, _)
   | S.SForces (_, _, b, _)
   | S.SForever (b, _) -> v1_targets_stmts acc b
   (* a producer is a body of its own: what it writes are its own cells *)
   | S.SProduce _ -> acc
-  | S.SForEvery (_, _, _, b, _) | S.SInSequence (_, _, b, _) ->
+  | S.SForEvery (_, _, b, _) ->
       v1_targets_stmts acc b
-  | S.SRepeat (_, b, oth, _) ->
-      let acc = v1_targets_stmts acc b in
-      (match oth with None -> acc | Some o -> v1_targets_stmts acc o)
   | _ -> acc
 
 (* The names a pattern of a match binds. *)
@@ -3236,18 +3197,13 @@ and v1_cell_stmt born cells st =
                (match oth with None -> None | Some o -> Some (rb o)), loc)
   | S.SIter (n, b, loc) -> S.SIter (re n, rb b, loc)
   | S.SWhile (c, b, loc) -> S.SWhile (re c, rb b, loc)
-  | S.SScope (n, b, r, loc) -> S.SScope (n, rb b, re r, loc)
+  | S.SScope (b, r, loc) -> S.SScope (rb b, re r, loc)
   | S.SProduce (b, loc) -> S.SProduce (v1_cell_block cells b, loc)
   | S.SEmit (e, loc) -> S.SEmit (re e, loc)
-  | S.SPromote (e, loc) -> S.SPromote (re e, loc)
   | S.SForces (stg, c, b, loc) -> S.SForces (stg, v1_cell_expr cells c, rb b, loc)
   | S.SForever (b, loc) -> S.SForever (rb b, loc)
-  | S.SForEvery (k, x, e, b, loc) -> S.SForEvery (k, x, re e, rb b, loc)
-  | S.SInSequence (x, e, b, loc) -> S.SInSequence (x, re e, rb b, loc)
+  | S.SForEvery (x, e, b, loc) -> S.SForEvery (x, re e, rb b, loc)
   | S.SDrop _ -> st
-  | S.SRepeat (n, b, oth, loc) ->
-      S.SRepeat (n, rb b, (match oth with None -> None | Some o -> Some (rb o)), loc)
-
 (* Per-function entry point: loop lowering, then cell promotion (including
  * the prologue that promotes assigned PARAMETERS to cells). *)
 let v1_lower_body (params : string list) (body : S.stmt list) : S.stmt list =
@@ -3782,18 +3738,13 @@ let rec rewrite_stmt (m : (string * string) list) (s : S.stmt) : S.stmt =
         (rewrite_expr m bc, stmts bs)) branches in
       let otherwise' = Option.map stmts otherwise_opt in
       S.SWhen (rewrite_expr m c, stmts body, branches', otherwise', loc)
-  | S.SForEvery (k, n, e, body, loc) ->
-      S.SForEvery (k, n, rewrite_expr m e, stmts body, loc)
-  | S.SInSequence (n, e, body, loc) ->
-      S.SInSequence (n, rewrite_expr m e, stmts body, loc)
-  | S.SRepeat (n, body, otherwise_opt, loc) ->
-      S.SRepeat (n, stmts body, Option.map stmts otherwise_opt, loc)
+  | S.SForEvery (n, e, body, loc) ->
+      S.SForEvery (n, rewrite_expr m e, stmts body, loc)
   | S.SForever (body, loc) -> S.SForever (stmts body, loc)
-  | S.SScope (name_opt, body, e, loc) ->
-      S.SScope (name_opt, stmts body, rewrite_expr m e, loc)
+  | S.SScope (body, e, loc) ->
+      S.SScope (stmts body, rewrite_expr m e, loc)
   | S.SProduce (body, loc) -> S.SProduce (stmts body, loc)
   | S.SEmit (e, loc) -> S.SEmit (rewrite_expr m e, loc)
-  | S.SPromote (e, loc) -> S.SPromote (rewrite_expr m e, loc)
   | S.SForces (stage, c, body, loc) ->
       S.SForces (stage, rewrite_expr m c, stmts body, loc)
   | S.SIter (n_e, body, loc) ->
@@ -4006,7 +3957,7 @@ let impure_funs (p : S.program) : unit =
           List.exists expr es || List.exists (List.exists stmt) blocks)
     and stmt (s : S.stmt) =
       (match s with
-       | S.SEmit _ | S.SPromote _ | S.SInSequence _ | S.SForces _ | S.SScope _ -> true
+       | S.SEmit _ | S.SForces _ | S.SScope _ -> true
        (* the reclaim the compiler puts at the last use of a Space (Space_liveness) is no
           effect of the program: only a drop that is written is *)
        | S.SDrop (_, l) -> l <> S.dummy_loc
@@ -4525,8 +4476,7 @@ let desugar_program ?(env : Tyenv.env option = None)
     let go = expr_any pred in
     let gos = stmts_any pred in
     match s with
-    | S.SLet (_,e,_) | S.SReturn (e,_) | S.SEmit (e,_) | S.SPromote (e,_)
-    | S.SAssignHolds (_,e,_) | S.SAssignBecomes (_,e,_) -> go e
+    | S.SLet (_,e,_) | S.SReturn (e,_) | S.SEmit (e,_) | S.SAssignHolds (_,e,_) | S.SAssignBecomes (_,e,_) -> go e
     | S.SCall (_,args,_) -> List.exists go args
     | S.SNew (_, fas, _) | S.SNewIn (_,_,fas,_) ->
         List.exists (fun fa -> go fa.S.fa_value) fas
@@ -4534,12 +4484,9 @@ let desugar_program ?(env : Tyenv.env option = None)
         expr_any pred c || gos ss
         || List.exists (fun (c2, ss2) -> expr_any pred c2 || gos ss2) branches
         || (match oth with Some ss3 -> gos ss3 | None -> false)
-    | S.SForEvery (_,_, e, ss, _) | S.SInSequence (_, e, ss, _)
-    | S.SIter (e, ss, _) | S.SWhile (e, ss, _) -> go e || gos ss
-    | S.SRepeat (_, ss, oth, _) ->
-        gos ss || (match oth with Some s2 -> gos s2 | None -> false)
+    | S.SForEvery (_, e, ss, _) | S.SIter (e, ss, _) | S.SWhile (e, ss, _) -> go e || gos ss
     | S.SForever (ss,_) | S.SProduce (ss,_) -> gos ss
-    | S.SScope (_, ss, e, _) -> gos ss || go e
+    | S.SScope (ss, e, _) -> gos ss || go e
     | S.SForces (_, c, ss, _) -> expr_any pred c || gos ss
     | S.SDrop _ -> false
   and stmts_any (pred : S.expr -> bool) (ss : S.stmt list) : bool =

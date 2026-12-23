@@ -18,7 +18,7 @@ place Entry {
     return acc
   }
   fun run(n: Number): Number visits Output {
-    results := spawn in n parallel { promote heavy(pow2(spawn_index)) }
+    results := spawn in n parallel { emit heavy(pow2(spawn_index)) }
     return results.fold(0, fun(a: Number, v: Number) => a + v)
   }
   fun timed(n: Number): Number visits Output {

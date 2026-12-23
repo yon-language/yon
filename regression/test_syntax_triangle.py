@@ -79,6 +79,17 @@ KEYWORD_ALLOWLIST = {
     "along",   # the second half of the old transport, refused: hott/dev_old_carry
     "and",     # refused, written `&&`: expression/dev_word_and
     "or",      # refused, written `||`: expression/dev_word_or
+    "at",      # a word of a refused form: repeat/dev_repeat
+    "most",    # a word of a refused form: repeat/dev_repeat
+    "repeat",  # a word of a refused form: repeat/dev_repeat
+    "here",    # a word of a refused form: for_every/dev_when_here
+    "over",    # a word of a refused form: in_sequence/dev_in_sequence
+    "sequence", # a word of a refused form: in_sequence/dev_in_sequence
+    "promote", # a word of a refused form: spawn/dev_promote
+    "exact",   # a word of a refused form: geomorph/dev_exact_push
+    "maps",    # a word of a refused form: move/dev_maps_to
+    "converts",  # refused as `maps to` is: move/dev_converts_to
+    "aggregates",  # refused as `maps to` is: move/dev_aggregates_to
     "error",   # an error is a place under Error, the word is refused: error/dev_error_kw
 }
 

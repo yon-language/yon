@@ -10,3 +10,5 @@
 hcomp_side   # one side of an `hcomp` cube; cubical kernel form, no surface writer
 hcomp_base   # the base of an `hcomp` cube; cubical kernel form, no surface writer
 arm          # fork-2 reserved slot: the path-constructor alternatives failwith by design ("not yet enabled"); no fixture can reduce them until the kernel pins path-over
+in_seq_stmt  # reads the head of a form that left, to refuse it with the form to write: in_sequence/dev_in_sequence
+repeat_stmt  # reads the head of a form that left, to refuse it with the form to write: repeat/dev_repeat

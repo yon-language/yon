@@ -727,22 +727,19 @@ let produce_check_ref :
   (Tyenv.env -> Reduce.ctx -> stmt list -> ty option -> Tyenv.env tc_result) ref =
   ref (fun env _ _ _ -> ok env)
 
-(* Element type of the produce block currently being checked, inferred from its
-   emits. SEmit records it, EProduce reads it. None until the first emit; a
-   produce with no emits keeps the historical number element. Saved/restored
-   around each produce so nesting is well-scoped. *)
-let produce_emit_ty : ty option ref = ref None
+(* The element type of the block that emits: the type of the first emit of the nearest produce or
+   spawn. Each block has its own, so an emit belongs to the block that encloses it, as a return
+   belongs to its fun. None until the first emit: a produce with none keeps the number element,
+   a spawn with none is refused. *)
+let block_emit_ty : ty option ref = ref None
 
-(* Element type of the spawn block currently being checked, inferred from its
-   promotes. SPromote records it, ESpawn reads it. Kept separate from
-   produce_emit_ty so a spawn with no promote is an error (decided), while a
-   produce with no emit keeps its historical number element. Saved/restored
-   around each spawn for well-scoped nesting. *)
-let spawn_promote_ty : ty option ref = ref None
-
-(* Are we currently type-checking inside a spawn body? Incremented around the
-   body so promote is rejected outside a spawn, and so nested spawns compose. *)
-let in_spawn_depth : int ref = ref 0
+let with_emits (check : unit -> 'a) : 'a * ty option =
+  let saved = !block_emit_ty in
+  block_emit_ty := None;
+  let r = check () in
+  let emitted = !block_emit_ty in
+  block_emit_ty := saved;
+  (r, emitted)
 
 let rec subst_dim_in_expr (i : string) (d : dim) (e : expr) : expr =
   let r = subst_dim_in_expr i d in
@@ -827,7 +824,7 @@ let outer_store_loc (body : stmt list) : location option =
          | None -> in_block declared rest)
     | s :: rest ->
         let inside = match s with
-          | SForEvery (_, x, _, _, _) | SInSequence (x, _, _, _) -> x :: declared
+          | SForEvery (x, _, _, _) -> x :: declared
           | _ -> declared in
         (match List.find_map (in_block inside) (sub_stmts s) with
          | Some _ as r -> r
@@ -1365,7 +1362,7 @@ let mob_walk_body (params : string list) (body : stmt list)
     match s with
     | SLet (x, e, l) -> expr depth names e; (x, held (Mob_declared l) depth) :: names
     | SProduce (b, _) -> ignore (block (depth + 1) names b); names
-    | SForEvery (_, x, e, b, l) | SInSequence (x, e, b, l) ->
+    | SForEvery (x, e, b, l) ->
         expr depth names e;
         ignore (block depth ((x, held (Mob_declared l) depth) :: names) b);
         names
@@ -1457,7 +1454,7 @@ let rec mob_kids (e : expr) : expr list =
 and mob_stmts_kids (ss : stmt list) : expr list = List.concat_map mob_stmt_kids ss
 and mob_stmt_kids (s : stmt) : expr list =
   match s with
-  | SLet (_, e, _) | SReturn (e, _) | SEmit (e, _) | SPromote (e, _) -> [e]
+  | SLet (_, e, _) | SReturn (e, _) | SEmit (e, _) -> [e]
   | SAssignHolds (_, e, _) | SAssignBecomes (_, e, _) -> [e]
   | SCall (n, a, l) -> [ECall (n, a, l)]
   | SNew (_, fas, _) | SNewIn (_, _, fas, _) -> List.map (fun fa -> fa.fa_value) fas
@@ -1465,12 +1462,10 @@ and mob_stmt_kids (s : stmt) : expr list =
       c :: mob_stmts_kids b
       @ List.concat_map (fun (c, b) -> c :: mob_stmts_kids b) elifs
       @ (match oth with Some o -> mob_stmts_kids o | None -> [])
-  | SForEvery (_, _, e, b, _) | SInSequence (_, e, b, _) | SIter (e, b, _)
+  | SForEvery (_, e, b, _) | SIter (e, b, _)
   | SWhile (e, b, _) -> e :: mob_stmts_kids b
-  | SRepeat (_, b, oth, _) ->
-      mob_stmts_kids b @ (match oth with Some o -> mob_stmts_kids o | None -> [])
   | SForever (b, _) | SProduce (b, _) -> mob_stmts_kids b
-  | SScope (_, b, e, _) -> mob_stmts_kids b @ [e]
+  | SScope (b, e, _) -> mob_stmts_kids b @ [e]
   | SForces (_, c, b, _) -> c :: mob_stmts_kids b
   | SDrop _ -> []
 
@@ -2205,21 +2200,19 @@ let rec mob_tails (body : stmt list) : (expr * location) list =
       (match last with
        | SReturn _ | SDrop _ -> []
        | SLet (_, e, l) | SAssignHolds (_, e, l) | SAssignBecomes (_, e, l)
-       | SEmit (e, l) | SPromote (e, l) -> [(e, l)]
+       | SEmit (e, l) -> [(e, l)]
        | SCall (n, a, l) -> [(ECall (n, a, l), l)]
        | SNew (p, fas, l) -> [(ENew (p, fas, l), l)]
        | SNewIn (s, p, fas, l) -> [(ENewIn (s, p, fas, l), l)]
        | SWhen (_, b, elifs, oth, _) ->
            mob_tails b @ List.concat_map (fun (_, b) -> mob_tails b) elifs
            @ (match oth with Some o -> mob_tails o | None -> [])
-       | SRepeat (_, b, oth, _) ->
-           mob_tails b @ (match oth with Some o -> mob_tails o | None -> [])
-       | SForEvery (_, _, _, b, _) | SInSequence (_, _, b, _) | SIter (_, b, _)
+       | SForEvery (_, _, b, _) | SIter (_, b, _)
        | SWhile (_, b, _) | SForever (b, _)
        | SForces (_, _, b, _) -> mob_tails b
        (* the statement yields its stream, not the last statement of its body *)
        | SProduce _ -> []
-       | SScope (_, b, e, l) -> (e, l) :: mob_tails b)
+       | SScope (b, e, l) -> (e, l) :: mob_tails b)
 
 (* A path between types is an identity in the universe, Id(Type, A, B), whose
    endpoints are the codes of A and B (a type's name is its code). [code_of_ty]
@@ -3860,18 +3853,16 @@ got %s" (Tyenv.ty_to_string other)))
       (match outer_store_loc body with
        | Some l -> err l outer_store_msg
        | None ->
-         let saved = !produce_emit_ty in
-         produce_emit_ty := None;
-         let* _ = !produce_check_ref env ctx body None in
-         let elem = (match !produce_emit_ty with Some t -> t | None -> TyPrim "number") in
-         produce_emit_ty := saved;
+         let (checked, emitted) = with_emits (fun () -> !produce_check_ref env ctx body None) in
+         let* _ = checked in
+         let elem = (match emitted with Some t -> t | None -> TyPrim "number") in
          ok (TyChannel elem))
   | ESpawn (count, body, loc) ->
       (* spawn { ... } / spawn in N parallel { ... } as an expression: the body
-         runs in one or N isolated forked replicas; each `promote E` contributes
+         runs in one or N isolated forked replicas; each `emit E` contributes
          an element of type T; the whole construct is `Wire<T>`, collected in
          the parent's heap. The count, if present, must be a number (evaluated in
-         the parent before fork). A block with no promote is an error. *)
+         the parent before fork). A block with no emit is an error. *)
       let* () = (match count with
         | Some n -> let* _ = check env ctx n (TyPrim "number") in ok ()
         | None -> ok ()) in
@@ -3880,21 +3871,14 @@ got %s" (Tyenv.ty_to_string other)))
             err l "a store (`<-`) is not supported inside a `spawn` block: compute \
                    the value before the block and bind it with `:=`."
         | None -> ok ()) in
-      let saved = !spawn_promote_ty in
-      spawn_promote_ty := None;
       (* spawn_index : number is in scope only inside the body (the replica's
          own index, 0..N-1). *)
       let body_env = Tyenv.add_var env "spawn_index" (TyPrim "number") in
-      incr in_spawn_depth;
-      let* _ = !produce_check_ref body_env ctx body None in
-      decr in_spawn_depth;
-      (match !spawn_promote_ty with
-       | Some elem ->
-           spawn_promote_ty := saved;
-           ok (TyChannel elem)
-       | None ->
-           spawn_promote_ty := saved;
-           err loc "spawn block has no promote: it must promote at least one value")
+      let (checked, emitted) = with_emits (fun () -> !produce_check_ref body_env ctx body None) in
+      let* _ = checked in
+      (match emitted with
+       | Some elem -> ok (TyChannel elem)
+       | None -> err loc "spawn block has no emit: it must emit at least one value")
   | ENew (place_name, fas, loc) ->
       (match Tyenv.lookup_place env place_name with
        | None -> err loc (Printf.sprintf "unknown place %s in new expression" place_name)
@@ -6200,7 +6184,7 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
       in
       ok env
 
-  | SForEvery (_kind, x, collection, body, loc) ->
+  | SForEvery (x, collection, body, loc) ->
       let* coll_ty = infer env ctx collection in
       let elem_ty = match coll_ty with
         | TyApp ("List", [inner]) -> Some inner
@@ -6220,36 +6204,11 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
            let* _ = check_loop_body env' ctx x elem collection body expected_return loc in
            ok env)
 
-  | SInSequence (x, collection, body, loc) ->
-      let* coll_ty = infer env ctx collection in
-      let elem_ty = match coll_ty with
-        | TyApp ("List", [inner]) -> Some inner
-        | _ -> None
-      in
-      (match elem_ty with
-       | None -> err loc
-           (Printf.sprintf "in sequence over requires a list, got %s"
-              (Tyenv.ty_to_string coll_ty))
-       | Some elem ->
-           let env' = Tyenv.add_var env x elem in
-           let* _ = check_loop_body env' ctx x elem collection body expected_return loc in
-           ok env)
-
-  | SRepeat (_, body, otherwise, _) ->
-      let* _ = check_stmts env ctx body expected_return in
-      let* () = match otherwise with
-        | None -> ok ()
-        | Some stmts ->
-            let* _ = check_stmts env ctx stmts expected_return in
-            ok ()
-      in
-      ok env
-
   | SForever (body, _) ->
       let* _ = check_stmts env ctx body expected_return in
       ok env
 
-  | SScope (_name, body, _ret, _) ->
+  | SScope (body, _ret, _) ->
       let* _ = check_stmts env ctx body expected_return in
       ok env
 
@@ -6263,22 +6222,9 @@ let rec check_stmt (env : Tyenv.env) (ctx : Reduce.ctx)
 
   | SEmit (e, loc) ->
       let* t = infer env ctx e in
-      (match !produce_emit_ty with
-       | None -> produce_emit_ty := Some t
-       | Some _ -> ());
+      if !block_emit_ty = None then block_emit_ty := Some t;
       mob_emit env t e loc;
       ok env
-
-  | SPromote (e, loc) ->
-      if !in_spawn_depth = 0 then
-        err loc "promote is only valid inside a spawn block"
-      else begin
-        let* t = infer env ctx e in
-        (match !spawn_promote_ty with
-         | None -> spawn_promote_ty := Some t
-         | Some _ -> ());
-        ok env
-      end
 
   | SForces (_stage, _cond, body, _) ->
       (* forcing semantics. Type-check body in current env;
@@ -9357,16 +9303,11 @@ let collect_calls_in_stmts (stmts : stmt list) : string list =
         List.iter walk_stmt body;
         List.iter (fun (ac, b) -> walk_expr ac; List.iter walk_stmt b) alts;
         (match otherwise with Some os -> List.iter walk_stmt os | None -> ())
-    | SForEvery (_, _, e, body, _) -> walk_expr e; List.iter walk_stmt body
-    | SInSequence (_, e, body, _) -> walk_expr e; List.iter walk_stmt body
-    | SRepeat (_, body, otherwise, _) ->
-        List.iter walk_stmt body;
-        (match otherwise with Some os -> List.iter walk_stmt os | None -> ())
+    | SForEvery (_, e, body, _) -> walk_expr e; List.iter walk_stmt body
     | SForever (body, _) -> List.iter walk_stmt body
-    | SScope (_, body, e, _) -> List.iter walk_stmt body; walk_expr e
+    | SScope (body, e, _) -> List.iter walk_stmt body; walk_expr e
     | SProduce (body, _) -> List.iter walk_stmt body
     | SEmit (e, _) -> walk_expr e
-    | SPromote (e, _) -> walk_expr e
     | SForces (_, c, body, _) -> walk_expr c; List.iter walk_stmt body
     | SIter (n, body, _) -> walk_expr n; List.iter walk_stmt body
     | SWhile (c, body, _) -> walk_expr c; List.iter walk_stmt body
@@ -9642,7 +9583,7 @@ let infer_body_return_type
         (match otherwise with Some os -> List.iter walk_stmt os | None -> ())
     | SIter (_, body, _) | SWhile (_, body, _)
     | SForever (body, _) -> List.iter walk_stmt body
-    | SScope (_, body, e, _) ->
+    | SScope (body, e, _) ->
         List.iter walk_stmt body;
         (match expr_ty_heuristic param_types !let_types fun_returns e with
          | Some t -> candidates := t :: !candidates

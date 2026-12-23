@@ -1,7 +1,7 @@
 place Entry {
   fun main(): Number {
     base := 40
-    scope Hermetic { sealed := base + 2 }
+    scope { sealed := base + 2 }
     return base + 2
   }
 }

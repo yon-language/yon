@@ -36,7 +36,7 @@ def _run(tmp_path: Path, main_body: str, main="main"):
 
 def test_a_cell_written_in_a_loop_inside_a_scope_is_refused(tmp_path):
     r = _run(tmp_path,
-             "  mut r := 0\n  scope H {\n    iter 3 do {\n      r <- r + 14\n    }\n  }\n"
+             "  mut r := 0\n  scope {\n    iter 3 do {\n      r <- r + 14\n    }\n  }\n"
              "  return r\n", main="main()")
     assert r.returncode == 6, r.stdout + r.stderr
     assert "EVAL INCOMPLETE" in r.stdout and _REASON in r.stderr, r.stderr
@@ -44,7 +44,7 @@ def test_a_cell_written_in_a_loop_inside_a_scope_is_refused(tmp_path):
 
 def test_a_cell_written_in_a_branch_inside_a_scope_is_refused(tmp_path):
     r = _run(tmp_path,
-             "  mut r := 0\n  scope H {\n    when r == 0 {\n      r <- 42\n    }\n  }\n"
+             "  mut r := 0\n  scope {\n    when r == 0 {\n      r <- 42\n    }\n  }\n"
              "  return r\n", main="main()")
     assert r.returncode == 6, r.stdout + r.stderr
     assert "EVAL INCOMPLETE" in r.stdout and _REASON in r.stderr, r.stderr
