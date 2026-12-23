@@ -303,6 +303,50 @@ def test_two_integers_with_one_double_are_two_ends(tmp_path, carrier, left, righ
     assert _clean_rejection(rc, out, "E2001", f"type mismatch: expected Id_{carrier}"), out
 
 
+def _square(tmp_path, left, right):
+    """The naturality of the identity between two arrows on Int64."""
+    entry = ("place Entry {\n"
+             f"  fun fa(input: Int64): Int64 {{ return {left} }}\n"
+             f"  fun ga(input: Int64): Int64 {{ return {right} }}\n"
+             "  fun eta(input: Int64): Int64 { return input }\n"
+             "  morph F from A to B { on morphism step via fa }\n"
+             "  morph G from A to B { on morphism step via ga }\n"
+             "  nat transform Eta from F to G { for each step by eta }\n"
+             "  fun main: Number { return 0 }\n}\n")
+    return _compile(_project(tmp_path, entry), tmp_path / "out")
+
+
+def _monoid(tmp_path, shift, unit):
+    """`a + b - shift` on the words, with `unit`: a monoid when the two are one integer."""
+    word = ("internal place W carried by i64 uses algebra Monoid {\n"
+            f"  fun op(a: W, b: W): W {{ return a + b - {shift} }}\n"
+            f"  fun unit: W {{ return {unit} }}\n}}\n")
+    entry = "place Entry {\n  fun main: Number { return 0 }\n}\n"
+    return _compile(_project(tmp_path, entry, '\n[world.Q]\nobjects = ["W"]\nspaces = ["w"]\n',
+                             {"w/Topos.yon": "topos where {\n}\n", "w/W.yon": word}), tmp_path / "out")
+
+
+def test_a_square_past_2_53_is_certified(tmp_path):
+    rc, out = _square(tmp_path, f"input + {_NEXT}", f"{_NEXT} + input")
+    assert rc == 0, out
+
+
+@pytest.mark.parametrize("right", [f"input + {_BIG}", f"{_BIG} + input"])
+def test_a_square_between_two_integers_with_one_double_is_refuted(tmp_path, right):
+    rc, out = _square(tmp_path, f"input + {_NEXT}", right)
+    assert _clean_rejection(rc, out, "E2101", "naturality of Eta", "is refuted"), out
+
+
+def test_a_law_past_2_53_is_certified(tmp_path):
+    rc, out = _monoid(tmp_path, _NEXT, _NEXT)
+    assert rc == 0, out
+
+
+def test_a_law_between_two_integers_with_one_double_is_refuted(tmp_path):
+    rc, out = _monoid(tmp_path, _NEXT, _BIG)
+    assert _clean_rejection(rc, out, "E2101", "law neutral of algebra Monoid on place W is refuted"), out
+
+
 @pytest.mark.xfail(strict=True, reason="a literal past Int64.MAX is refused because it "
                    "does not fit an Int64, and the refusal names it (today it falls back "
                    "to a Number and the refusal is a type mismatch)")

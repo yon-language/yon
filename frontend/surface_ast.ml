@@ -216,6 +216,19 @@ let part_field_sites : (string * int * int * int * int, unit) Hashtbl.t = Hashtb
 let path_end_sites : (string * int * int * int * int, unit) Hashtbl.t = Hashtbl.create 32
 
 let exact_int_literals : (string * int * int, string) Hashtbl.t = Hashtbl.create 64
+
+(* Below 2^53 in absolute value a double names one integer; from there on it is the rounding of
+   several. *)
+let names_one_integer (v : float) : bool =
+  Float.is_integer v && Float.abs v < 9007199254740992.0
+
+(* The Int64 a literal is: the one its digits name, or the one its double names where it has no
+   digits of its own (the compiler made it). A literal folded from two keeps the place of the left
+   one, so the digits count only where they give its value. *)
+let int64_of_literal (v : float) (l : location) : Int64.t option =
+  match Hashtbl.find_opt exact_int_literals (l.file, l.start_line, l.start_col) with
+  | Some d when float_of_string_opt d = Some v -> Int64.of_string_opt d
+  | _ -> if names_one_integer v then Some (Int64.of_float v) else None
 (* points of FUSED coproducts -> their literal value ("tt" -> true, "ff" ->
    false, "star" -> unit): a fused place's arms never build spines — the
    carrier already has canonical values, the arms are their declared NAMES. *)

@@ -212,11 +212,12 @@ let rec to_term (m : machine) (e : S.expr) : string =
   match m, e with
   | _, S.EVar (x, _) -> "|" ^ x ^ "|"
   | _, S.EParen (a, _) -> t a
-  | Word, S.ELit (S.LitNumber n, _) when Float.is_integer n ->
-      if n >= 0. then Printf.sprintf "(_ bv%Lu 64)" (Int64.of_float n)
-      else Printf.sprintf "(bvneg (_ bv%Lu 64))" (Int64.of_float (-. n))
-  | Double, S.ELit (S.LitNumber n, _) ->
-      (match Naturality_smtcheck.literal Naturality_smtcheck.F64 n with
+  | Word, S.ELit (S.LitNumber n, loc) ->
+      (match S.int64_of_literal n loc with
+       | Some k -> Printf.sprintf "(_ bv%Lu 64)" k
+       | None -> raise (Not_modelled "a literal that is no Int64"))
+  | Double, S.ELit (S.LitNumber n, loc) ->
+      (match Naturality_smtcheck.literal Naturality_smtcheck.F64 n loc with
        | Some l -> l | None -> raise (Not_modelled "a literal"))
   | Word, S.EBinop (S.OpAdd, a, b, _) -> Printf.sprintf "(bvadd %s %s)" (t a) (t b)
   | Word, S.EBinop (S.OpSub, a, b, _) -> Printf.sprintf "(bvsub %s %s)" (t a) (t b)
@@ -276,8 +277,11 @@ let rec mterm (env : (string * mvalue) list) (e : S.expr) : mvalue =
   match e with
   | S.EVar (x, _) -> (match List.assoc_opt x env with Some v -> v | None -> raise (Not_modelled x))
   | S.EParen (a, _) -> t a
-  | S.ELit (S.LitNumber n, _) ->
-      (match env with (_, D _) :: _ -> D n | _ -> W (Int64.of_float n))
+  | S.ELit (S.LitNumber n, loc) ->
+      (match env, S.int64_of_literal n loc with
+       | (_, D _) :: _, _ -> D n
+       | _, Some k -> W k
+       | _, None -> raise (Not_modelled "a literal that is no Int64"))
   | S.ELit (S.LitString s, _) -> C s
   | S.ECall ("__text_concat", [a; b], _) ->
       (match t a, t b with

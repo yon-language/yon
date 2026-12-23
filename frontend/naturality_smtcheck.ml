@@ -40,7 +40,7 @@ let bits (n : Int64.t) (width : int) (from : int) : string =
     if Int64.logand (Int64.shift_right_logical n (from - 1 - i)) 1L = 1L then '1' else '0')
 
 (* A literal at its carrier, by its exact bits. *)
-let literal (carrier : carrier) (f : float) : string option =
+let literal (carrier : carrier) (f : float) (loc : S.location) : string option =
   match carrier with
   | F64 ->
       let b = Int64.bits_of_float f in
@@ -48,14 +48,12 @@ let literal (carrier : carrier) (f : float) : string option =
               (bits b 1 64) (bits (Int64.shift_left b 1) 11 64)
               (bits (Int64.shift_left b 12) 52 64))
   | I64 ->
-      if Float.is_integer f && f >= -9.223372036854775808e18 && f < 9.223372036854775808e18
-      then Some (Printf.sprintf "#b%s" (bits (Int64.of_float f) 64 64))
-      else None
+      Option.map (fun n -> Printf.sprintf "#b%s" (bits n 64 64)) (S.int64_of_literal f loc)
 
 let rec to_smt (carrier : carrier) (vars : (string, unit) Hashtbl.t) (e : S.expr)
     : string option =
   match e with
-  | S.ELit (S.LitNumber n, _) -> literal carrier n
+  | S.ELit (S.LitNumber n, loc) -> literal carrier n loc
   | S.EVar (name, _) ->
       Hashtbl.replace vars name ();
       Some name

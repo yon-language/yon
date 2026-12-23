@@ -390,7 +390,7 @@ let rec to_poly (e : S.expr) : polynomial option =
   | S.ELit (S.LitNumber f, _) ->
       (* a double names one integer below 2^53 only: past it, it is the rounding of several, and
          which one was meant is lost. A fraction is no element of the ring either. *)
-      if Float.is_integer f && Float.abs f < 9007199254740992.0
+      if S.names_one_integer f
       then Some (poly_const (Int64.of_float f))
       else None
   | S.EVar (name, _) when int64_constant name <> None ->

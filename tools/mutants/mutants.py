@@ -132,6 +132,9 @@ MUTANTS = [
       r"^and same_digits ", "true", "two literals are one when their doubles are"),
     O("read_right_end", "frontend/tycheck.ml", "Tycheck.read_right_end",
       r"^and read_right_end ", "()", "the literals of the right end stay doubles"),
+    O("int64_of_literal", "frontend/surface_ast.ml", "Surface_ast.int64_of_literal",
+      r"^let int64_of_literal ", "if Float.is_integer v then Some (Int64.of_float v) else None",
+      "the constants given to the solver read through a double"),
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),
