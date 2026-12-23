@@ -210,14 +210,17 @@ struct HMInferencePass
     ModuleOp mod = getOperation();
     bool failed = false;
     mod.walk([&](PabsOp pabs) {
-      // Render the body to a string and check that each parameter
-      // name appears at least once. This is a weak surrogate: it
+      // Render the operations of the body to a string and check that
+      // each parameter name appears at least once. The pabs itself is
+      // not rendered: its `type_params` name every parameter. This is a weak surrogate: it
       // accepts false positives (e.g. parameter names that happen
       // to occur as substrings of other identifiers). It is enough
       // to flag clearly unused parameters in hand-written IR.
       std::string body;
       llvm::raw_string_ostream os(body);
-      pabs->print(os);
+      for (Block &block : pabs.getBody())
+        for (Operation &op : block)
+          op.print(os);
       for (Attribute a : pabs.getTypeParams()) {
         StringRef p = cast<StringAttr>(a).getValue();
         if (body.find(p.str()) == std::string::npos) {

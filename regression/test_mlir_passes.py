@@ -118,6 +118,13 @@ CHECKERS = [
         "TOPOS-E0505",
         id="topos-internal-lang",
     ),
+    pytest.param(
+        "topos-hm-inference",
+        "hm_inference_accept.mlir",
+        "hm_inference_reject.mlir",
+        "TOPOS-E0104",
+        id="topos-hm-inference",
+    ),
 ]
 
 
