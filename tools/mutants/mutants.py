@@ -137,6 +137,8 @@ MUTANTS = [
       "the constants given to the solver read through a double"),
     O("folds_alike", "frontend/naturality_symcheck.ml", "Naturality_symcheck.folds_alike",
       r"^let folds_alike ", "true", "every constant folded as a double"),
+    O("under_one_binder", "frontend/dispatcher.ml", "Dispatcher.under_one_binder",
+      r"^let under_one_binder ", "(c1, c1)", "the fibres of two dependent pairs never compared"),
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),

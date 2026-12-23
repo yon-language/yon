@@ -1279,6 +1279,17 @@ let rec deref_lambda_unknown (t : ty) : ty =
        | _ -> t)
   | _ -> t
 
+(* the type with the solution of every unknown in it *)
+let rec solved_ty (t : ty) : ty =
+  match deref_lambda_unknown t with
+  | TyArrow (a, b) -> TyArrow (solved_ty a, solved_ty b)
+  | TyApp (n, args) -> TyApp (n, List.map solved_ty args)
+  | TyChannel a -> TyChannel (solved_ty a)
+  | TyMap (k, v) -> TyMap (solved_ty k, solved_ty v)
+  | TySigma (x, a, b) -> TySigma (x, solved_ty a, solved_ty b)
+  | TyPi (x, a, b) -> TyPi (x, solved_ty a, solved_ty b)
+  | t -> t
+
 (* the parameter whose type is still open, if t is its unknown *)
 let open_lambda_unknown (t : ty) : lambda_unknown option =
   match deref_lambda_unknown t with
