@@ -141,6 +141,8 @@ MUTANTS = [
       r"^let call_unknown ", "TyPrim \"unknown\"", "a type parameter that agrees with every type"),
     O("internal_to_another", "frontend/tycheck.ml", "Tycheck.internal_to_another",
       r"^let internal_to_another ", "None", "an internal fun that every place reaches"),
+    O("bound_here", "frontend/surface_ast.ml", "Surface_ast.bound_here",
+      r"^let bound_here ", "false", "a bound name read as the fun with the same name"),
     # the predicates of the group S0
     O("index_of", "frontend/tycheck.ml", "Tycheck.index_of",
       r"^let index_of ", "ok (TyTermExpr e)", "accepting = every index is a value"),

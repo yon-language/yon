@@ -9400,23 +9400,17 @@ let proof_rule_errors (env : Tyenv.env) (p : program) : type_error list =
     let refuse fd msg =
       { err_loc = fd.fn_loc; err_code = Error_codes.Proof_rule;
         err_msg = Printf.sprintf "proof fun %s: %s" (shown fd.fn_name) msg } in
-    let bodies = List.filter_map (function
-        | TopFun fd -> Some (fd.fn_name, fd.fn_body) | _ -> None) p in
+    let funs = List.filter_map (function TopFun fd -> Some (fd.fn_name, fd) | _ -> None) p in
     (* the funs a body names; with [~laws:false] the two laws of an equivalence
        (`f <=> g by eta, eps`) are left out: they are proved at compile time, and at run
        time the equivalence is its two funs *)
     let callees ?(laws = true) name =
-      let found = ref [] in
-      let rec note e =
-        match e with
-        | ECall ("equiv", f :: g :: _, _) when not laws ->
-            ignore (Method_sugar.map_expr note f); ignore (Method_sugar.map_expr note g); Some e
-        | ECall (n, _, _) -> found := n :: !found; None
-        | EVar (n, _) -> found := n :: !found; None
-        | _ -> None in
-      List.iter (fun st -> ignore (Method_sugar.map_stmt note st))
-        (Option.value ~default:[] (List.assoc_opt name bodies));
-      List.sort_uniq compare (List.filter (fun n -> List.mem_assoc n bodies) !found) in
+      let inside = function
+        | ECall ("equiv", f :: g :: _, l) when not laws -> ECall ("equiv", [f; g], l)
+        | e -> e in
+      match List.assoc_opt name funs with
+      | None -> []
+      | Some fd -> List.filter (fun n -> List.mem_assoc n funs) (names_read ~inside fd) in
     let reaches_itself name =
       let seen = Hashtbl.create 16 in
       let rec go n =

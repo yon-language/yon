@@ -3703,10 +3703,12 @@ let impure_funs (p : S.program) : unit =
       List.iter (List.iter bind) (S.sub_stmts s) in
     List.iter bind fd.S.fn_body;
     let own x = Hashtbl.mem locals x in
-    let rec expr (e : S.expr) =
-      (match e with
+    let found = ref false in
+    let expr bound (e : S.expr) =
+      let own_name = S.bound_here bound in
+      if (match e with
        | S.EProduce _ | S.ESpawn _ | S.EWireTo _ | S.EIn _ -> true
-       | S.EVar (x, _) -> Hashtbl.mem Tyenv.impure_funs x
+       | S.EVar (x, _) -> not (own_name x) && Hashtbl.mem Tyenv.impure_funs x
        | S.ECall (("__cell_get" | "__cell_set"), S.EVar (h, _) :: _, _)
          when own h -> false
        | S.ECall ("__cell_make", _, _) -> false
@@ -3714,26 +3716,24 @@ let impure_funs (p : S.program) : unit =
          when Hashtbl.find_opt S.arrow_sites (l.S.file, l.S.start_line, l.S.start_col, n)
               = Some S.Inject -> false
        | S.ECall (n, _, _) ->
-           Hashtbl.mem Tyenv.impure_funs n
-           || (not (Hashtbl.mem declared n) && not (own n)
-               && not (List.exists (fun (pm : S.param) -> pm.S.param_name = n) fd.S.fn_params)
-               && primitive_acts acting_base n)
-       | _ -> false)
-      || (let es, blocks = S.sub_exprs e in
-          List.exists expr es || List.exists (List.exists stmt) blocks)
-    and stmt (s : S.stmt) =
-      (match s with
+           not (own_name n)
+           && (Hashtbl.mem Tyenv.impure_funs n
+               || (not (Hashtbl.mem declared n) && primitive_acts acting_base n))
+       | _ -> false) then found := true;
+      if !found then None else Some e in
+    let stmt bound (s : S.stmt) =
+      if (match s with
        | S.SEmit _ | S.SForces _ | S.SScope _ -> true
        (* the reclaim the compiler puts at the last use of a Space (Space_liveness) is no
           effect of the program: only a drop that is written is *)
        | S.SDrop (_, l) -> l <> S.dummy_loc
-       | S.SCall (n, a, l) -> expr (S.ECall (n, a, l))
+       | S.SCall (n, a, l) -> ignore (expr bound (S.ECall (n, a, l))); false
        | S.SAssignBecomes ((S.LVar x | S.LField (x, _)), _, _) -> not (own x)
        | S.SAssignHolds ((S.LVar x | S.LField (x, _)), _, _) -> not (own x)
-       | _ -> false)
-      || List.exists expr (S.stmt_exprs s)
-      || List.exists (List.exists stmt) (S.sub_stmts s) in
-    List.exists stmt fd.S.fn_body in
+       | _ -> false) then found := true in
+    ignore (S.walk_scoped_block expr stmt
+              (List.map (fun (pm : S.param) -> pm.S.param_name) fd.S.fn_params) fd.S.fn_body);
+    !found in
   let changed = ref true in
   while !changed do
     changed := false;

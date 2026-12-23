@@ -1210,6 +1210,57 @@ let free_vars_expr (e0 : expr) : string list =
   in
   go [] e0
 
+(* Is a name read here one that a binder around it binds? *)
+let bound_here (bound : string list) (n : string) : bool =
+  List.mem n bound
+
+(* A walk with the scopes: [f bound e] sees every expression with the names bound where it is
+   written, and gives the expression the walk goes on inside, if any. A name bound there is that
+   binder, whatever fun of the program has the same name. *)
+let rec walk_scoped_expr (f : string list -> expr -> expr option) (bound : string list) (e : expr) : unit =
+  match f bound e with
+  | None -> ()
+  | Some e ->
+    let go = walk_scoped_expr f in
+    let under = match e with
+      | ELam (ps, b, _) | EReductionLam (ps, b, _, _) -> [(List.map fst ps @ bound, b)]
+      | EPathAbs (i, b, _) -> [(i :: bound, b)]
+      | EHITElim (c, bs, x, _) ->
+          (bound, c) :: (bound, x)
+          :: List.map (fun (_, pat, b) -> (pat_bound_names pat @ bound, b)) bs
+      | _ -> List.map (fun e -> (bound, e)) (fst (sub_exprs e)) in
+    List.iter (fun (bound, e) -> go bound e) under;
+    List.iter (fun b -> ignore (walk_scoped_block f (fun _ _ -> ()) bound b)) (snd (sub_exprs e))
+
+(* the statements of a block, each under the names of those before it; [g] sees every statement.
+   The answer is the names bound at the end of the block. *)
+and walk_scoped_block (f : string list -> expr -> expr option) (g : string list -> stmt -> unit)
+    (bound : string list) (ss : stmt list) : string list =
+  List.fold_left (fun bound s ->
+      g bound s;
+      let block = walk_scoped_block f g in
+      match s with
+      | SScope (b, e, _) -> walk_scoped_expr f (block bound b) e; bound
+      | _ ->
+          List.iter (walk_scoped_expr f bound) (stmt_exprs s);
+          let inner = match s with SForEvery (x, _, _, _) -> x :: bound | _ -> bound in
+          List.iter (fun b -> ignore (block inner b)) (sub_stmts s);
+          (match s with SLet (x, _, _) -> x :: bound | _ -> bound)) bound ss
+
+(* The names a fun reads that it does not bind: the heads of its calls, and the names it uses as
+   values. [inside] gives what an expression is read as. *)
+let names_read ?(inside = fun (e : expr) -> e) (fd : fun_decl) : string list =
+  let out = Hashtbl.create 16 in
+  let note bound n = if not (bound_here bound n) then Hashtbl.replace out n () in
+  let f bound e =
+    (match e with
+     | EVar (n, _) | ECall (n, _, _) -> note bound n
+     | _ -> ());
+    Some (inside e) in
+  let g bound = function SCall (n, _, _) -> note bound n | _ -> () in
+  ignore (walk_scoped_block f g (List.map (fun p -> p.param_name) fd.fn_params) fd.fn_body);
+  List.sort compare (Hashtbl.fold (fun n () acc -> n :: acc) out [])
+
 (* Does the term variable [x] occur free in a type? A type depends on a term only through
    the terms it holds (the endpoints of a path, the code of an El); a Pi or a Sigma that
    binds [x] again hides it in its body, and so does a PathP over its interval variable. *)

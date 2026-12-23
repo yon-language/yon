@@ -108,19 +108,15 @@ let escaping (p : S.program) : string list =
   List.iter (function S.TopFun fd -> Hashtbl.replace funs fd.S.fn_name () | _ -> ()) p;
   let named = ref [] in
   let note n = if Hashtbl.mem funs n && not (List.mem n !named) then named := n :: !named in
-  let rec expr (e : S.expr) =
-    (match e with
-     | S.EVar (n, _) -> note n
-     | _ -> ());
-    let (es, bs) = S.sub_exprs e in
-    (* the head of a call is a call, not a value: its arguments are read *)
-    List.iter expr es;
-    List.iter stmts bs
-  and stmts ss = List.iter stmt ss
-  and stmt s =
-    List.iter expr (S.stmt_exprs s);
-    List.iter stmts (S.sub_stmts s) in
-  List.iter (function S.TopFun fd -> stmts fd.S.fn_body | _ -> ()) p;
+  (* the head of a call is a call, not a value: its arguments are read *)
+  let value bound (e : S.expr) =
+    (match e with S.EVar (n, _) when not (S.bound_here bound n) -> note n | _ -> ());
+    Some e in
+  List.iter (function
+    | S.TopFun fd ->
+        ignore (S.walk_scoped_block value (fun _ _ -> ())
+                  (List.map (fun p -> p.S.param_name) fd.S.fn_params) fd.S.fn_body)
+    | _ -> ()) p;
   List.sort compare !named
 
 (* The names a fun binds itself (its parameters, its bindings, the parameters of
