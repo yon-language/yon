@@ -155,3 +155,17 @@ MUTANTS = [
     C("HeytingShortCircuit", "mlir/passes/HeytingShortCircuit.cpp", "HeytingShortCircuit", 0),
 ] + [C(f"StructuralPasses_{k}", "mlir/passes/StructuralPasses.cpp", f"StructuralPasses pass {k}", k)
      for k in range(10)]
+
+# The mutants no program can tell from the original: the answer they force is the only one the
+# predicate can give. Each has the reason; where the refusal is given by an earlier step, the test
+# that sees it there is named. A mutant of this table that a test kills has a wrong reason, and
+# leaves the table.
+EQUIVALENT = {
+    "CoherenceElimination": "a rewriting: it fails only if the rewriting does not end, and judges no program",
+    "HeytingShortCircuit": "a rewriting: it fails only if the rewriting does not end, and judges no program",
+    "StructuralPasses_2": "E0103: the types of MLIR are unique, so two sections of one place have one type",
+    "StructuralPasses_5": "E0502: the verifier of `topos.from_site` refuses first (E0279), "
+                          "test_mlir_passes.py::test_checker_rejects[topos-simpson6]",
+    "StructuralPasses_9": "E0539: the symbol table of MLIR refuses first (redefinition of symbol), "
+                          "test_mlir_passes.py::test_checker_rejects[topos-alpha-rename]",
+}

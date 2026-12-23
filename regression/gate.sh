@@ -525,6 +525,13 @@ NOTAPPLIED=$(awk -F'\t' 'NR > 1 && $4 ~ /^not-applied/ {print $1}' "$SUMMARY")
 [ -z "$NOTAPPLIED" ] || echo "   not applied (see ${SUMMARY#"$ROOT"/}): $(echo $NOTAPPLIED)"
 NOTBUILT=$(awk -F'\t' 'NR > 1 && $4 == "not-built" {print $1}' "$SUMMARY")
 [ -z "$NOTBUILT" ] || die "full: mutants not built, the round is not valid: $(echo $NOTBUILT)" "$(cat "$SUMMARY")"
-SURV=$(awk -F'\t' 'NR > 1 && $1 != "control" && $6 == "SURVIVED" {print $1}' "$SUMMARY")
+# a mutant declared equivalent (EQUIVALENT of mutants.py, each with its reason) must survive: one
+# that a test kills was declared wrongly
+EQUIV=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); import mutants; print("\n".join(sorted(mutants.EQUIVALENT)))' "$ROOT/tools/mutants") \
+  || die "full: the table of the equivalent mutants does not read" ""
+echo "   declared equivalent: $(echo $EQUIV)"
+WRONG=$(awk -F'\t' 'NR > 1 && ($4 ~ /^killed/ || $6 == "killed") {print $1}' "$SUMMARY" | grep -Fxf <(echo "$EQUIV"))
+[ -z "$WRONG" ] || die "full: declared equivalent, and killed by a test: $(echo $WRONG)" "$(cat "$SUMMARY")"
+SURV=$(awk -F'\t' 'NR > 1 && $1 != "control" && $6 == "SURVIVED" {print $1}' "$SUMMARY" | grep -vFxf <(echo "$EQUIV"))
 [ -z "$SURV" ] || die "full: mutants no test sees: $(echo $SURV) (${SUMMARY#"$ROOT"/})" "$(cat "$SUMMARY")"
 echo "gate full green ($(( $(date +%s) - t0 ))s)"

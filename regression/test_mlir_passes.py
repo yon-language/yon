@@ -125,6 +125,23 @@ CHECKERS = [
         "TOPOS-E0104",
         id="topos-hm-inference",
     ),
+    # The two below are refused before the pass runs, by the verifier of the operation and by the
+    # symbol table: the refusal of the pass itself (E0502, E0539) is out of reach, and its mutant is
+    # equivalent (tools/mutants/mutants.py, EQUIVALENT) as long as these hold.
+    pytest.param(
+        "topos-simpson6",
+        "simpson6_accept.mlir",
+        "simpson6_reject.mlir",
+        "TOPOS-E0279",
+        id="topos-simpson6",
+    ),
+    pytest.param(
+        "topos-alpha-rename",
+        "alpha_rename_accept.mlir",
+        "alpha_rename_reject.mlir",
+        "redefinition of symbol named 'f'",
+        id="topos-alpha-rename",
+    ),
 ]
 
 
@@ -168,9 +185,6 @@ def test_checker_rejects(flag, accept, reject, diag):
 #   * topos-accessibility (W0503): warning-only, never signals failure; the
 #     warning needs a >1024-place world (StructuralPasses.cpp ~L363), so we
 #     assert exit 0 WITHOUT requiring the warning.
-#   * topos-simpson6 (E0502): FromSiteOp::verify (TopOps.cpp ~L2319) already
-#     rejects an unresolved topology with E0279 at op-verify time, so the pass'
-#     own E0502 is unreachable; we smoke the converse (a resolving from_site).
 ACCEPT_ONLY = [
     pytest.param(
         "topos-type-equiv-sanity",
@@ -181,11 +195,6 @@ ACCEPT_ONLY = [
         "topos-accessibility",
         "accessibility_accept.mlir",
         id="topos-accessibility",
-    ),
-    pytest.param(
-        "topos-simpson6",
-        "simpson6_accept.mlir",
-        id="topos-simpson6",
     ),
 ]
 
