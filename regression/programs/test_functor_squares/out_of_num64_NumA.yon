@@ -1,0 +1,9 @@
+place NumA {
+  val Number
+  tag Int64
+  fun negate(n: NumA): NumA { return NumA ⟨ val 0 - n.val  tag 0 ⟩ }
+  fun reciprocal(n: NumA) on error DomainError: NumA {
+    return if n.val == 0 then DomainError ⟨ message "reciprocal of zero" ⟩
+           else NumA ⟨ val 1 / n.val  tag 0 ⟩
+  }
+}

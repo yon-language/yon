@@ -7,6 +7,7 @@ import pathlib
 import subprocess
 
 import pytest
+from yon_programs import program
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 YONC = ROOT / "toolchain" / "yonc"
@@ -237,3 +238,64 @@ def test_a_component_goes_from_the_image_of_one_functor_to_the_other(tmp_path):
     rc, out, _ = build_nat(tmp_path, nat("tag"))
     assert rc != 0, out
     assert "E2001" in out and "a component goes from Spot(Money) to Triple(Money)" in out, out
+
+# ─── An arrow is its name and its domain ──────────────────────────────────
+# num64 gives `negate` on two objects, Int64 and Number: two generators of one name, told apart
+# by their domains. A functor leaving num64 has to find the image of each, and the image is the
+# arrow of the target with that name AND that domain.
+
+NUM64 = "program/w"
+W_TOML = """[package]
+name = "shadow"
+
+[world.W]
+objects = ["IntA"]
+spaces  = ["w"]
+
+[runtime]
+backend = "memory"
+"""
+W_ENTRY = "place Entry {\n  fun main: Number { return 0 }\n}\n"
+
+
+def out_of_num64(tmp_path, topos=None):
+    """A project whose topos w receives a functor out of the prelude's num64."""
+    root = tmp_path / "shadow"
+    (root / "w").mkdir(parents=True)
+    (root / "yon.toml").write_text(W_TOML)
+    (root / "Entry.yon").write_text(W_ENTRY)
+    for name in ("IntA", "NumA", "MathA"):
+        (root / "w" / f"{name}.yon").write_text(
+            program(f"test_functor_squares/out_of_num64_{name}.yon"))
+    (root / "w" / "Topos.yon").write_text(
+        topos if topos is not None else program("test_functor_squares/out_of_num64_Topos.yon"))
+    r = subprocess.run([str(YONC), str(root), "-o", str(tmp_path / "bin")],
+                       capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_the_image_of_a_generator_is_found_by_its_name_and_its_domain(tmp_path):
+    """negate of Int64 and negate of Number each reach their own arrow of the target.
+
+    Before, the image was the first morphism of that name, so the generator of Number was taken
+    to the arrow of IntA and refused for an arrow it never asked for. Now the four total squares
+    are decided, and what is left is the partial generator alone: the square of `reciprocal` goes
+    through the coproduct with DomainError, which no functor says where to send."""
+    rc, out = out_of_num64(tmp_path)
+    assert rc != 0, out
+    assert "reciprocal" in out, out
+    # the two negates are not named: their images were found, and their squares certified
+    assert "negate" not in out, out
+    assert "(IntA): IntA" not in out, out
+
+
+def test_two_morphisms_of_one_name_and_one_domain_are_refused(tmp_path):
+    """One name and one domain is one arrow: a second of them is refused, never the first taken."""
+    topos = program("test_functor_squares/out_of_num64_Topos.yon").replace(
+        "  morphism negate(a: IntA): IntA\n",
+        "  morphism negate(a: IntA): IntA\n  morphism negate(a: IntA): IntA\n", 1)
+    rc, out = out_of_num64(tmp_path, topos=topos)
+    assert rc != 0, out
+    assert "E2001" in out, out
+    assert ("the topos w has two morphisms negate of the domain IntA: an arrow is its name "
+            "and its domain") in out, out

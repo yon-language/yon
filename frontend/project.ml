@@ -488,6 +488,26 @@ let algebra_law_diags (l : loaded) : Error_codes.t list =
                        else ""))))
     results
 
+(* A declaration of the package <name> of the prelude, read by the directory its file comes from.
+   The units of the prelude are not user files -- they carry no entry, no drop and no space graph,
+   so they stay out of `files` -- and a topos of the prelude would have neither objects nor
+   generators. The directory is the package there as it is for a Space of a program. *)
+(* the directory of the prelude that is the package <name>, if there is one *)
+let prelude_package (name : string) : string option =
+  match prelude_dir () with
+  | None -> None
+  | Some root ->
+      let d = Filename.concat root name in
+      if Sys.file_exists d && Sys.is_directory d then Some d else None
+
+let of_prelude_package (name : string) (l : S.location) : bool =
+  match prelude_package name with
+  | None -> false
+  | Some d ->
+      let pfx = Filename.concat d "" in
+      let n = String.length pfx in
+      String.length l.S.file > n && String.sub l.S.file 0 n = pfx
+
 (* The topos a name stands for: the package with that name, or whose package file declares it, or the
    packages of a world, the prelude's included. *)
 let topos_of (l : loaded) (name : string) : Functor_check.topos option =
@@ -500,6 +520,7 @@ let topos_of (l : loaded) (name : string) : Functor_check.topos option =
     if List.exists (fun f -> f.fi_space = name && has_topos f) l.files then [ name ]
     else match List.find_opt declares l.files with
       | Some f -> [ f.fi_space ]
+      | None when prelude_package name <> None -> [ name ]
       | None ->
           List.concat_map of_world
             (Option.to_list l.wm @ Option.to_list (snd (prelude_units ()))) in
@@ -507,6 +528,16 @@ let topos_of (l : loaded) (name : string) : Functor_check.topos option =
   else
     let of_them f = f.fi_space <> "" && List.mem f.fi_space packages in
     let mine = List.concat_map (fun f -> f.fi_prog) (List.filter of_them l.files) in
+    (* no user file carries this package: it is one of the prelude's, and the merged program says
+       which of its declarations come from that directory *)
+    let mine =
+      if mine <> [] then mine
+      else
+        let here (loc : S.location) = List.exists (fun p -> of_prelude_package p loc) packages in
+        List.filter (function
+            | S.TopPlace pd -> here pd.S.pd_loc
+            | S.TopTopos td -> here td.S.tp_loc
+            | _ -> false) l.merged in
     let names = List.filter_map (function S.TopPlace pd -> Some pd.S.pd_name | _ -> None) mine in
     Some { Functor_check.tp = name;
            objects = List.filter_map (function

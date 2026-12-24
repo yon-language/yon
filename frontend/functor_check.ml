@@ -405,6 +405,24 @@ let check_clauses (f : functor_) : unit =
           "functor %s has two clauses on the object %s: a functor has one value at each object"
           f.name pd.S.pd_name) f.w.objects
 
+(* An arrow is its name and its domain: two generators of one name are two arrows when their
+   domains differ, and a name alone does not say which. The domain is read by the places of the
+   parameters, as everywhere else here. *)
+let domain_of (op : S.operation_decl) : string option list =
+  List.map (fun (p : S.param) -> place_of p.S.param_ty) op.S.op_params
+
+let shown_arrow (ps : S.ty list) (r : S.ty) : string =
+  Printf.sprintf "(%s): %s" (String.concat ", " (List.map shown ps)) (shown r)
+
+let arrow_of (op : S.operation_decl) : string =
+  shown_arrow (List.map (fun (p : S.param) -> p.S.param_ty) op.S.op_params)
+    (Option.value ~default:(S.TyPrim "unit") op.S.op_return)
+
+(* The generator of a topos a name and a domain stand for. More than one candidate is a refusal:
+   the first one is never taken. *)
+let generator_at (t : topos) (n : string) (dom : string option list) : S.operation_decl list =
+  List.filter (fun (o : S.operation_decl) -> o.S.op_name = n && domain_of o = dom) t.generators
+
 (* A law of a functor, read: under F the names are the generators of the source, outside it those of
    the target, and a variable, which lives in the source, is read outside only through F. *)
 let read_side (g : program) (f : functor_) (vars : (string * S.ty) list) (law : string)
@@ -425,19 +443,26 @@ let read_side (g : program) (f : functor_) (vars : (string * S.ty) list) (law : 
         let (a, ta) = go true a in
         (S.ECall (n, [ a ], l), value_type f ta at)
     | S.ECall (n, args, l) ->
-        (match List.find_opt (fun (o : S.operation_decl) -> o.S.op_name = n) t.generators with
-         | None -> bad "%s is no generator of the topos %s" n t.tp
-         | Some op ->
-             let (h, fd) = realization g t op at in
-             let args = List.map (go inside) args in
-             if List.length args <> List.length op.S.op_params then
-               bad "%s takes %d arguments, and here %d" n (List.length op.S.op_params) (List.length args);
-             List.iter2 (fun (p : S.param) (_, ta) ->
-                 if place_of p.S.param_ty <> place_of ta then
-                   bad "%s takes %s, and here %s" n (shown p.S.param_ty) (shown ta)) op.S.op_params args;
-             ignore fd;
+        (* the arrow this call names: its name and the domain its arguments give *)
+        let args = List.map (go inside) args in
+        let dom = List.map (fun (_, ta) -> place_of ta) args in
+        let named = List.filter (fun (o : S.operation_decl) -> o.S.op_name = n) t.generators in
+        (match generator_at t n dom, named with
+         | [ op ], _ ->
+             let (h, _) = realization g t op at in
              (S.ECall (h ^ "__" ^ n, List.map fst args, l),
-              Option.value ~default:(S.TyPrim "unit") op.S.op_return))
+              Option.value ~default:(S.TyPrim "unit") op.S.op_return)
+         | _ :: _ :: _, _ ->
+             bad "the topos %s has two morphisms %s of the domain %s: an arrow is its name and its domain"
+               t.tp n (String.concat ", " (List.map (fun (_, ta) -> shown ta) args))
+         | [], [] -> bad "%s is no generator of the topos %s" n t.tp
+         | [], [ op ] ->
+             bad "%s of %s is %s, and here it takes %s" n t.tp (arrow_of op)
+               (String.concat ", " (List.map (fun (_, ta) -> shown ta) args))
+         | [], several ->
+             bad "%s of %s is %s, and here it takes %s" n t.tp
+               (String.concat " or " (List.map arrow_of several))
+               (String.concat ", " (List.map (fun (_, ta) -> shown ta) args)))
     | _ -> bad "it is not written with %s, the generators and the variables" f.name in
   go false e
 
@@ -482,27 +507,39 @@ let image_of_law (g : program) (f : functor_) ((law, st, at) : string * S.law_st
       law f.name (shown tb) (shown ta);
   { of_generator = gen; vars; before; after; result = tb; law = Some (law, st) }
 
-(* the image by name: the generator of the target with the same name, on the objects F gives *)
+(* The image by name: the arrow of the target that the generator's name and the image of its
+   domain stand for. The name alone is not the arrow -- two generators of one name are told apart
+   by their domains -- and two of them on one domain is a refusal, never the first of them. *)
 let image_by_name (g : program) (f : functor_) (op : S.operation_decl) : image =
   let n = op.S.op_name in
-  match List.find_opt (fun (o : S.operation_decl) -> o.S.op_name = n) f.v.generators with
-  | None ->
+  let vars = List.map (fun (p : S.param) -> (p.S.param_name, p.S.param_ty)) op.S.op_params in
+  let result t = value_type f t f.loc in
+  let ret (o : S.operation_decl) = Option.value ~default:(S.TyPrim "unit") o.S.op_return in
+  let wanted = List.map (fun (_, t) -> result t) vars and end_ = result (ret op) in
+  let named = List.filter (fun (o : S.operation_decl) -> o.S.op_name = n) f.v.generators in
+  let goes_there (o : S.operation_decl) =
+    List.length wanted = List.length o.S.op_params
+    && List.for_all2 (fun a (p : S.param) -> place_of a = place_of p.S.param_ty) wanted o.S.op_params
+    && place_of end_ = place_of (ret o) in
+  match List.filter goes_there named, named with
+  | [], [] ->
       refuse f.loc Error_codes.Type_check
         "functor %s gives no image to the generator %s of %s: %s has no morphism %s, and no law of %s says where it goes, law name \xe2\x88\x80a : A, %s(%s(a)) = \xe2\x80\xa6"
         f.name n f.w.tp f.v.tp n f.name f.name n
-  | Some target ->
-      let vars = List.map (fun (p : S.param) -> (p.S.param_name, p.S.param_ty)) op.S.op_params in
-      let result t = value_type f t f.loc in
-      let ret (o : S.operation_decl) = Option.value ~default:(S.TyPrim "unit") o.S.op_return in
-      let wanted = List.map (fun (_, t) -> result t) vars and end_ = result (ret op) in
-      let given = List.map (fun (p : S.param) -> p.S.param_ty) target.S.op_params in
-      let arrow ps r = Printf.sprintf "(%s): %s" (String.concat ", " (List.map shown ps)) (shown r) in
-      if List.length wanted <> List.length given
-         || not (List.for_all2 (fun a b -> place_of a = place_of b) wanted given)
-         || place_of end_ <> place_of (ret target) then
-        refuse f.loc Error_codes.Type_check
-          "functor %s takes the generator %s of %s to an arrow %s, and the morphism %s of %s is %s"
-          f.name n f.w.tp (arrow wanted end_) n f.v.tp (arrow given (ret target));
+  | [], several ->
+      refuse f.loc Error_codes.Type_check
+        "functor %s takes the generator %s%s of %s to an arrow %s, and the morphism%s %s of %s %s %s"
+        f.name n (if List.length (List.filter (fun (o : S.operation_decl) -> o.S.op_name = n) f.w.generators) > 1
+                  then " " ^ arrow_of op else "")
+        f.w.tp (shown_arrow wanted end_)
+        (if List.length several > 1 then "s" else "") n f.v.tp
+        (if List.length several > 1 then "are" else "is")
+        (String.concat " and " (List.map arrow_of several))
+  | _ :: _ :: _, _ ->
+      refuse f.loc Error_codes.Type_check
+        "the topos %s has two morphisms %s of the domain %s: an arrow is its name and its domain"
+        f.v.tp n (String.concat ", " (List.map shown wanted))
+  | [ target ], _ ->
       let l = f.loc in
       let (h, _) = realization g f.w op l and (k, _) = realization g f.v target l in
       let var (x, _) = S.EVar (x, l) in
@@ -514,14 +551,20 @@ let images (g : program) (f : functor_) : image list =
   let laws = List.concat_map (fun (ft : S.functor_decl) ->
       List.map (fun (l, st) -> (l, st, ft.S.ft_loc)) ft.S.ft_laws) f.clauses in
   let by_law = List.map (image_of_law g f) laws in
+  (* a law speaks of one arrow: its name and the domain its quantifiers give *)
+  let of_arrow (op : S.operation_decl) (i : image) =
+    i.of_generator = op.S.op_name && List.map (fun (_, t) -> place_of t) i.vars = domain_of op in
   List.iter (fun (op : S.operation_decl) ->
-    match List.filter (fun i -> i.of_generator = op.S.op_name) by_law with
+    match List.filter (of_arrow op) by_law with
     | _ :: { law = Some (l, _); _ } :: _ ->
         refuse f.loc Error_codes.Type_check
-          "law %s of functor %s speaks of the generator %s again: a generator has one image" l f.name op.S.op_name
+          "law %s of functor %s speaks of the generator %s%s again: a generator has one image"
+          l f.name op.S.op_name
+          (if List.length (List.filter (fun (o : S.operation_decl) -> o.S.op_name = op.S.op_name)
+                             f.w.generators) > 1 then " " ^ arrow_of op else "")
     | _ -> ()) f.w.generators;
   List.map (fun (op : S.operation_decl) ->
-    match List.find_opt (fun i -> i.of_generator = op.S.op_name) by_law with
+    match List.find_opt (of_arrow op) by_law with
     | Some i -> i
     | None -> image_by_name g f op) f.w.generators
 

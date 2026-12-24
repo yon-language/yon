@@ -1,0 +1,7 @@
+place IntA {
+  bits Int64
+  tag Int64
+  fun plus(a: IntA, b: IntA): IntA { return IntA ⟨ bits a.bits + b.bits  tag 0 ⟩ }
+  fun mul(a: IntA, b: IntA): IntA { return IntA ⟨ bits a.bits * b.bits  tag 0 ⟩ }
+  fun negate(a: IntA): IntA { return IntA ⟨ bits 0 - a.bits  tag 0 ⟩ }
+}

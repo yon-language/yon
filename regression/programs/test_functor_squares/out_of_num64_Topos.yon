@@ -1,0 +1,12 @@
+topos where {
+  morphism plus(a: IntA, b: IntA): IntA
+  morphism mul(a: IntA, b: IntA): IntA
+  morphism negate(a: IntA): IntA
+  morphism negate(n: NumA): NumA
+  morphism reciprocal(n: NumA) on error DomainError: NumA
+}
+
+functor Shadow(n: Int64): IntA from num64 to w { return IntA ⟨ bits n  tag 0 ⟩ }
+functor Shadow(x: Number): NumA from num64 to w { return NumA ⟨ val x  tag 0 ⟩ }
+functor Shadow(m: Math): MathA from num64 to w { return MathA ⟨ ticks 0 ⟩ }
+functor Shadow(b: Word64): IntA from num64 to w { return IntA ⟨ bits 0  tag 1 ⟩ }
