@@ -184,7 +184,8 @@ functor_decl ::= FUNCTOR IDENT LPAREN param_list RPAREN return_type_decl FROM
                | FUNCTOR IDENT LPAREN param_list RPAREN FROM IDENT TO IDENT
                  functor_law* LBRACE
 
-functor_law ::= LAW IDENT
+functor_law ::= LAW IDENT law_quantifiers COMMA expr IS_GIVEN?
+              | LAW IDENT
 
 standalone_op ::= operation_decl
                 | bare_operation

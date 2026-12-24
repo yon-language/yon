@@ -505,26 +505,54 @@ In `for each X by fnX` inside a `nat transform`: one component per object of the
 <CodeWindow file="nat_transform_functor/"
             run="yonc nat_transform_functor/ -o nattransform && ./nattransform; echo $?"
             out={["0"]}>
-{`// yon.toml declares two worlds: [world.W] and [world.V]
+{`// yon.toml
 [package]
 name = "nat_transform_functor"
 
-[world.W]
-objects = ["X"]
+[world.Euro]
+objects = ["Money"]
+spaces  = ["eur"]
 
-[world.V]
-objects = ["Y"]
+[world.Usd]
+objects = ["Dollar"]
+spaces  = ["usd"]
 
 [runtime]
 backend = "memory"
 // Entry.yon
 place Entry {
-  functor F(x: Number): Number from W to V { return x }
-  functor G(x: Number): Number from W to V { return x }
-  nat transform Eta from F to G {
-    for each X by F
+  fun main: Number {
+    d := Spot(Money ⟨ cents 21 ⟩)
+    return if d.cents == 42 then 0 else 1
   }
-  fun main: Number { return 0 }
+}
+// eur/Money.yon
+place Money {
+  cents Int64
+  fun add(a: Money, b: Money): Money { return Money ⟨ cents a.cents + b.cents ⟩ }
+}
+// eur/Topos.yon
+topos where {
+  morphism add(a: Money, b: Money): Money
+}
+functor Spot(m: Money): Dollar from eur to usd {
+  return Dollar ⟨ cents m.cents * 2 ⟩
+}
+functor Forward(m: Money): Dollar from eur to usd {
+  return Dollar ⟨ cents m.cents * 6 ⟩
+}
+nat transform Adjust from Spot to Forward {
+  for each Money by triple
+}
+// usd/Dollar.yon
+place Dollar {
+  cents Int64
+  fun add(a: Dollar, b: Dollar): Dollar { return Dollar ⟨ cents a.cents + b.cents ⟩ }
+  fun triple(d: Dollar): Dollar { return Dollar ⟨ cents d.cents * 3 ⟩ }
+}
+// usd/Topos.yon
+topos where {
+  morphism add(a: Dollar, b: Dollar): Dollar
 }`}
 </CodeWindow>
 

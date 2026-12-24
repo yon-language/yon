@@ -1,0 +1,4 @@
+place Dollar {
+  cents Int64
+  fun add(a: Dollar, b: Dollar): Dollar { return Dollar ⟨ cents a.cents + b.cents ⟩ }
+}

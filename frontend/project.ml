@@ -489,6 +489,60 @@ let algebra_law_diags (l : loaded) : Error_codes.t list =
                        else ""))))
     results
 
+(* The topos a name stands for: the package with that name, or whose package file declares it, or the
+   packages of a world, the prelude's included. *)
+let topos_of (l : loaded) (name : string) : Functor_check.topos option =
+  let has_topos f = List.exists (function S.TopTopos _ -> true | _ -> false) f.fi_prog in
+  let declares f = List.exists (function
+      | S.TopTopos td -> not td.S.tp_anonymous && td.S.tp_name = name | _ -> false) f.fi_prog in
+  let of_world wm = Hashtbl.fold (fun sp w acc -> if w = name then sp :: acc else acc)
+      wm.Manifest.space_world [] in
+  let packages =
+    if List.exists (fun f -> f.fi_space = name && has_topos f) l.files then [ name ]
+    else match List.find_opt declares l.files with
+      | Some f -> [ f.fi_space ]
+      | None ->
+          List.concat_map of_world
+            (Option.to_list l.wm @ Option.to_list (snd (prelude_units ()))) in
+  if packages = [] then None
+  else
+    let of_them f = f.fi_space <> "" && List.mem f.fi_space packages in
+    let mine = List.concat_map (fun f -> f.fi_prog) (List.filter of_them l.files) in
+    let names = List.filter_map (function S.TopPlace pd -> Some pd.S.pd_name | _ -> None) mine in
+    Some { Functor_check.tp = name;
+           objects = List.filter_map (function
+               | S.TopPlace pd when List.mem pd.S.pd_name names
+                                    && not (Hashtbl.mem S.algebra_places pd.S.pd_name) -> Some pd
+               | _ -> None) l.merged;
+           generators = List.concat_map (function
+               | S.TopTopos td -> td.S.tp_morphisms | _ -> []) mine }
+
+(* A functor goes between toposes, so it is written in a package file, beside the topos. *)
+let functor_home_diags (l : loaded) : Error_codes.t list =
+  List.concat_map (fun f ->
+    let topos = List.exists (function S.TopTopos _ -> true | _ -> false) f.fi_prog in
+    List.filter_map (function
+      | S.TopFunctor ft ->
+          let loc = ft.S.ft_loc in
+          let house = Hashtbl.find_opt S.arrow_written_in (loc.S.file, loc.S.start_line, loc.S.start_col) in
+          if topos && house = None then None
+          else Some (Error_codes.make ~range:loc Error_codes.Topos_layout
+                       (Printf.sprintf
+                          "functor %s is written %s: a functor belongs in the package file of one of its ends, beside the topos"
+                          ft.S.ft_fun.S.fn_name
+                          (match house with
+                           | Some h -> "in the place " ^ h
+                           | None -> "in a file that declares no topos")))
+      | _ -> None) f.fi_prog) l.files
+
+let functor_diags (l : loaded) : Error_codes.t list =
+  match functor_home_diags l with
+  | [] ->
+      List.map (fun (f : Functor_check.fault) ->
+          Error_codes.make ~range:f.Functor_check.at f.Functor_check.code f.Functor_check.words)
+        (Functor_check.check ~topos_of:(topos_of l) (Algebra_models.read_signatures l.merged))
+  | misplaced -> misplaced
+
 (* An operation is an effect: the program reaches a value only if every
    operation it calls is handled by a reduction of its place (in the Kleisli
    category of the effect, main must arrive at a value). A call to an
@@ -540,6 +594,7 @@ let check_all (l : loaded) : Error_codes.t list =
   record_file_spaces l;
   drop_diags l @ boundary_diags l @ union_arm_space_diags l @ topos_layout_diags l
   @ file_layout_diags l @ entrypoint_diags l @ tail_diags l @ law_diags l @ algebra_law_diags l
+  @ functor_diags l
   @ unhandled_op_diags l
 
 (* ---- whole-program type check ---- *)

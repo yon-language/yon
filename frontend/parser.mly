@@ -342,7 +342,6 @@
 
 /* ─── Start symbol ──────────────────────────────────────────────────── */
 
-%type <unit> functor_law
 %start <Surface_ast.program> program
 
 %%
@@ -393,17 +392,20 @@ top_decl:
  * None, tp_world = None. What the surface declares is its morphisms (one
  * `morphism` line each) and its props. *)
 topos_decl:
-  (* the NAMELESS form: the name derives from the file (num/num.yon -> num) —
-     one name, one home, nothing to diverge. The named form is admitted too. *)
+  (* the NAMELESS form: the name is the one of the directory (eur/Topos.yon ->
+     eur), the Space the topos is of — one name, one home, nothing to diverge.
+     The file of a package is Topos.yon wherever the case of two names is one
+     file, so the file says nothing and the directory says it all. The named
+     form is admitted too. *)
   | TOPOS_KW
     WHERE LBRACE
       morph_opt = topos_morphisms_opt
       props = list(topos_prop_decl)
     RBRACE
-    { let stem =
-        Filename.remove_extension
-          (Filename.basename $startpos.Lexing.pos_fname) in
-      { tp_name = stem;
+    { let home =
+        Filename.basename
+          (Filename.dirname $startpos.Lexing.pos_fname) in
+      { tp_name = home;
         tp_anonymous = true;
         tp_world = None;
         tp_at_space = None;
@@ -1020,7 +1022,7 @@ uses_algebra_clause:
 functor_decl:
   | FUNCTOR name = IDENT LPAREN params = param_list RPAREN ret = return_type_decl
     FROM from_t = IDENT TO to_t = IDENT
-    list(functor_law)
+    laws = list(functor_law)
     LBRACE body = stmt_list RBRACE
     { let loc = mk_loc $startpos $endpos in
       TopFunctor {
@@ -1028,15 +1030,17 @@ functor_decl:
                    fn_return = Some ret; fn_on_error = None; fn_visits = [];
                    fn_internal = false; fn_given = false; fn_home = None;
                    fn_body = body; fn_loc = loc };
-        ft_from = from_t; ft_to = to_t; ft_loc = loc } }
+        ft_from = from_t; ft_to = to_t; ft_laws = laws; ft_loc = loc } }
   | FUNCTOR name = IDENT LPAREN param_list RPAREN FROM from_t = IDENT TO to_t = IDENT
     list(functor_law) LBRACE
     { form_gone (Printf.sprintf
         "functor %s has no return type: a functor has the head of a fun, and its ends after it, functor %s(x: A): B from %s to %s"
         name name from_t to_t) }
 
-(* a law with no statement promises what the compiler checks *)
+(* where a generator of the source goes; a law with no statement promises what a functor already is *)
 functor_law:
+  | LAW name = IDENT q = law_quantifiers COMMA body = expr g = boption(IS_GIVEN)
+    { (name, { ls_quants = q; ls_body = body; ls_given = g }) }
   | LAW name = IDENT
     { form_gone (Printf.sprintf
         "`law %s` on a functor states nothing: a functor is given on the objects and the generators of its source, and so it keeps identities and composition"

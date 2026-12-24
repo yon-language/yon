@@ -1,0 +1,8 @@
+topos where {
+  morphism add(a: Money, b: Money): Money
+}
+functor Spot(m: Money): Dollar from eur to usd
+  law composition
+{
+  return Dollar ⟨ cents m.cents * 2 ⟩
+}

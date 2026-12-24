@@ -1,11 +1,13 @@
 [package]
 name = "functor_toplevel"
 
-[world.W]
-objects = ["X"]
+[world.Euro]
+objects = ["Money"]
+spaces  = ["eur"]
 
-[world.V]
-objects = ["Y"]
+[world.Usd]
+objects = ["Dollar"]
+spaces  = ["usd"]
 
 [runtime]
 backend = "memory"

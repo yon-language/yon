@@ -268,16 +268,46 @@ spaces  = ["usd"]
 
 A **functor** translates one world into the other, objects and operations
 together. Converting the euro books into dollar books at a rate is exactly that,
-a structure-preserving map of the entire accounting context, `eur/Rates.yon`:
+a structure-preserving map of the entire accounting context. It is written beside
+the topos, in `eur/Topos.yon`, with one clause for each object of `eur`:
 
-<!-- yon-gate: fragment -->
+<!-- yon-gate: fragment
+// yon.toml
+[package]
+name = "bank"
+
+[world.EurBank]
+objects = ["Money"]
+spaces  = ["eur"]
+
+[world.UsdBank]
+objects = ["Dollar"]
+spaces  = ["usd"]
+
+[runtime]
+backend = "memory"
+// eur/Money.yon
+place Money { cents Int64 }
+// usd/Dollar.yon
+place Dollar { cents Int64
+  fun later(d: Dollar): Dollar { return Dollar ⟨ cents d.cents * 2 ⟩ }
+}
+// usd/Topos.yon
+topos where {
+}
+-->
 ```yon
-functor Spot(x: Number): Number from EurBank to UsdBank { return x * 110 / 100 }
+// eur/Topos.yon
+topos where {
+}
+functor Spot(m: Money): Dollar from eur to usd { return Dollar ⟨ cents m.cents * 110 ⟩ }
 ```
 
-Its head is the head of a `fun`, followed by the two worlds it goes between. A
-functor respects the identity and composition by what it is, so there is no law
-to declare for them.
+Its head is the head of a `fun`, followed by the two toposes it goes between, each
+named by its package. For every `morphism` of `eur` the compiler looks for the one
+with the same name in `usd` and certifies that converting and then adding gives
+what adding and then converting gives. Where the names differ, a law of the
+functor says which morphism answers: `law sum ∀a : Money ∀b : Money, Spot(add(a, b)) = join(Spot(a), Spot(b))`.
 
 A **nat transform** relates two functors, one component per object of the source
 world. Two rates give two functors, the spot rate and the forward rate, and the
@@ -300,15 +330,22 @@ spaces  = ["usd"]
 [runtime]
 backend = "memory"
 // eur/Money.yon
-place Money { amount Number }
+place Money { cents Int64 }
 // usd/Dollar.yon
-place Dollar { amount Number }
-// Spot.yon
-functor Spot(x: Number): Number from EurBank to UsdBank { return x * 110 / 100 }
+place Dollar { cents Int64
+  fun later(d: Dollar): Dollar { return Dollar ⟨ cents d.cents * 2 ⟩ }
+}
+// usd/Topos.yon
+topos where {
+}
 -->
 ```yon
-functor Fwd(x: Number): Number from EurBank to UsdBank { return x * 112 / 100 }
-nat transform Adjust from Spot to Fwd { for each Money by Spot }
+// eur/Topos.yon
+topos where {
+}
+functor Spot(m: Money): Dollar from eur to usd { return Dollar ⟨ cents m.cents * 110 ⟩ }
+functor Fwd(m: Money): Dollar from eur to usd { return Dollar ⟨ cents m.cents * 220 ⟩ }
+nat transform Adjust from Spot to Fwd { for each Money by later }
 ```
 
 `Adjust` is not a number; it is the *family* of adjustments, one per object,

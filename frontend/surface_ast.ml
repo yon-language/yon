@@ -1012,6 +1012,7 @@ type functor_decl = {
   ft_fun : fun_decl;
   ft_from : string;
   ft_to : string;
+  ft_laws : (string * law_statement) list;   (* where a generator goes, when not to its namesake *)
   ft_loc : location;
 }
 

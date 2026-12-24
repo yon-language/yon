@@ -1,11 +1,13 @@
 [package]
 name = "nat_transform_functor"
 
-[world.W]
-objects = ["X"]
+[world.Euro]
+objects = ["Money"]
+spaces  = ["eur"]
 
-[world.V]
-objects = ["Y"]
+[world.Usd]
+objects = ["Dollar"]
+spaces  = ["usd"]
 
 [runtime]
 backend = "memory"

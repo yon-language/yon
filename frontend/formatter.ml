@@ -569,7 +569,8 @@ let fmt_functor (f : fmt) (ft : functor_decl) : unit =
   let params = String.concat ", "
     (List.map (fun p -> p.param_name ^ ": " ^ fmt_ty p.param_ty) fn.fn_params) in
   let ret = match fn.fn_return with Some t -> ": " ^ fmt_ty t | None -> "" in
-  line f (Printf.sprintf "functor %s(%s)%s from %s to %s {" fn.fn_name params ret ft.ft_from ft.ft_to);
+  line f (Printf.sprintf "functor %s(%s)%s from %s to %s%s {" fn.fn_name params ret ft.ft_from ft.ft_to
+            (String.concat "" (List.map (fun (l, st) -> "\n  " ^ String.make (2 * f.indent) ' ' ^ fmt_law l st) ft.ft_laws)));
   f.indent <- f.indent + 1;
   List.iter (fmt_stmt f) fn.fn_body;
   f.indent <- f.indent - 1;

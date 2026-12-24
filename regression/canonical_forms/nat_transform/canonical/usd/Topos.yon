@@ -1,0 +1,3 @@
+topos where {
+  morphism add(a: Dollar, b: Dollar): Dollar
+}

@@ -1,8 +1,6 @@
 place Entry {
-  functor Identity(x: Number): Number from W to V {
-    return x
-  }
   fun main: Number {
-    return 0
+    d := Spot(Money ⟨ cents 21 ⟩)
+    return if d.cents == 42 then 0 else 1
   }
 }

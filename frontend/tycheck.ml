@@ -7023,11 +7023,6 @@ let check_arrow_containment (td : top_decl) : unit tc_result =
       touch mv.mv_loc
         (Printf.sprintf "move %s (%s)" mv.mv_name (String.concat " -> " ends))
         ends
-  | TopFunctor ft ->
-      touch ft.ft_loc
-        (Printf.sprintf "functor %s from %s to %s"
-           ft.ft_fun.fn_name ft.ft_from ft.ft_to)
-        [ft.ft_from; ft.ft_to]
   | TopGeomMorphism gm ->
       touch gm.gm_loc
         (Printf.sprintf "geomorph %s from %s to %s"
@@ -7071,18 +7066,8 @@ let check_arrow_level (env : Tyenv.env) (td : top_decl) : unit tc_result =
      undeclared name is a different error, reported elsewhere. Never a
      verdict on a guess — the same discipline as the reducer, which
      refuses rather than guesses. *)
-  let only_place n = is_place n && not (is_world n) in
   let only_world n = is_world n && not (is_place n) in
   match td with
-  | TopFunctor ft ->
-      let a = ft.ft_from and b = ft.ft_to in
-      if only_place a && only_place b then
-        err ft.ft_loc (Printf.sprintf
-          "functor %s from %s to %s: %s and %s are PLACES, and a functor \
-           goes between CATEGORIES — an arrow between places is a `fun`. \
-           (A functor's home is the package file; a fun's is a place.)"
-          ft.ft_fun.fn_name a b a b)
-      else ok ()
   | TopMorph mp ->
       let a = mp.mp_source and b = mp.mp_target in
       if only_world a && only_world b then

@@ -1,8 +1,6 @@
 place Entry {
-  functor F(x: Number): Number from W to V { return x }
-  functor G(x: Number): Number from W to V { return x }
-  nat transform Eta from F to G {
-    for each X by F
+  fun main: Number {
+    d := Spot(Money ⟨ cents 21 ⟩)
+    return if d.cents == 42 then 0 else 1
   }
-  fun main: Number { return 0 }
 }

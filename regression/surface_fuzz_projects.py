@@ -76,7 +76,11 @@ def rand_arrow(rng, pinfo):
         return (f"  reduction R{rng.randint(0,9)} of {rt} {{ on op(v: Number) {{ return v }} }}\n",
                 rt if rt in pinfo else p)
     if kind == "functor":
-        return f"  functor F{rng.randint(0,9)}(x: Number): Number from W to V {{ return x }}\n", "Entry"
+        # a clause for each place of the package, the identity; without the first one it is none
+        s = pinfo[p]["space"]
+        places = [n for n in names if pinfo[n]["space"] == s][0 if valid else 1:]
+        f = f"F{rng.randint(0,9)}"
+        return "".join(f"functor {f}(x: {n}): {n} from {s} to {s} {{ return x }}\n" for n in places), f"{s}/Topos.yon"
     if kind == "geomorph":
         return (f"  geomorph G{rng.randint(0,9)} from {p} to {q} "
                 f"{{ pull(a: {q}): {p} {{ t := a  return t }} }}\n"), p
@@ -102,9 +106,12 @@ def gen_files(rng):
     if pinfo and rng.random() < 0.85:
         # an arrow lives in the body of its house: insert it before the closing brace
         text, host = rand_arrow(rng, pinfo)
-        k = "Entry.yon" if host == "Entry" else f"{pinfo[host]['space']}/{host}.yon"
-        body = files[k].rstrip()
-        files[k] = body[:-1] + text + "}\n"
+        k = host if host.endswith("Topos.yon") else f"{pinfo[host]['space']}/{host}.yon"
+        if host.endswith("Topos.yon"):  # beside the topos
+            files[host] += text
+        else:
+            body = files[k].rstrip()
+            files[k] = body[:-1] + text + "}\n"
     return files, spaces, list(pinfo.keys())
 
 
