@@ -154,8 +154,8 @@ struct StructuralVNPass
     });
 
     if (collapsed > 0)
-      llvm::errs() << "[structural-value-numbering] collassate " << collapsed
-                   << " operazioni structurally-equivalenti\n";
+      llvm::errs() << "[structural-value-numbering] collapsed " << collapsed
+                   << " structurally equivalent operations\n";
   }
 };
 

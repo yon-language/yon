@@ -255,7 +255,9 @@ for f in "$@"; do
       add regression/test_projects.py
       # the selfhost is pure bare-file: the mode/world rules bite it first
       add regression/test_yon_selfhost.py; add regression/test_selfhost_emit.py
-      add regression/test_selfhost_fixpoint.py ;;
+      add regression/test_selfhost_fixpoint.py
+      # the equality of two dependent pairs: the ends of a path in them are read
+      add regression/test_dependent_pair_equality.py ;;
     frontend/emit_mlir.ml|frontend/builtins.ml|frontend/reduce.ml|frontend/carrier.ml)
       add regression/test_projects.py; add regression/test_llvm_ir.py ;;
     frontend/method_sugar.ml|frontend/project.ml|frontend/yoner_emit_mlir.ml)
@@ -301,6 +303,9 @@ for f in "$@"; do
     frontend/*)
       add regression/test_canonical_forms.py; add regression/test_soundness_probes.py
       add regression/test_refusal_catalogue.py; add regression/test_projects.py ;;
+    regression/gate.sh|regression/conftest.py)
+      # the gate itself: what it keeps of a step that fails is read by its test
+      add regression/test_gate_keeps_failures.py ;;
     # a test touched runs itself, and a program of regression/programs/ runs the
     # test that reads it; a test that is gone runs nothing
     regression/test_*.py)
