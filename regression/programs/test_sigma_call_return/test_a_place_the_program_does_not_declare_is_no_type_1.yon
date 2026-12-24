@@ -1,0 +1,1 @@
+  fun hold(s: { x : Nowhere where x = x }): Number { return 0 }

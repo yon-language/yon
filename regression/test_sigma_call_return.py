@@ -394,3 +394,19 @@ def test_the_right_end_of_a_path_is_a_point_of_its_carrier(tmp_path):
         "test_sigma_call_return/test_the_right_end_of_a_path_is_a_point_of_its_carrier_4.yon"),
         "fun hold", "this path is written at Boolean", "right end is a point of Number",
         reason="the two ends of a path are points of one type")
+
+
+def test_a_place_the_program_does_not_declare_is_no_type(tmp_path):
+    """The guard of the rule above: the two ends of a path are compared only when the scope
+    decides both types, so a name the scope does not hold stands for whatever its binder gives
+    it. That silence must not let an undeclared name through - and it does not: the name is
+    refused for being no type at all, inside a comprehension as in a bare parameter."""
+    for fixture in ("test_a_place_the_program_does_not_declare_is_no_type_1.yon",
+                    "test_a_place_the_program_does_not_declare_is_no_type_2.yon"):
+        # read by code and by words; the line is the one of the elaborated signature, which is
+        # not the line of the fun, so it is not read here
+        r, _ = _compile(tmp_path, _entry(program("test_sigma_call_return/" + fixture)))
+        out = r.stdout + r.stderr
+        assert r.returncode != 0, out
+        assert "E2001" in out, out
+        assert "unknown user type: Nowhere" in out, out
