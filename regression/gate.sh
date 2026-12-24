@@ -13,10 +13,14 @@
 #                on a quiet machine (before publishing numbers)
 #   gate.sh mlir <base>   the MLIR of the corpus at <base> against the working
 #                tree: the programs whose MLIR differs
+#   gate.sh map [<file>...]   the map alone, no build: for each file the tests
+#                the fast gate picks for it, and the fixed round under (always);
+#                with no file, every file git tracks (regression/test_gate_map.py)
 #
-#   gate.sh fast    the incremental check of every commit (< 3 min): tier 0;
+#   gate.sh fast    the incremental check of every commit (2-5 min, as wide as
+#                the area touched): tier 0;
 #                the tests of the files touched since HEAD (the untracked ones
-#                included) and the fixpoint of the self-host, on 32 workers;
+#                included) and the fixed round, on 32 workers;
 #                the MLIR of the whole corpus byte-identical to the MLIR of
 #                HEAD, but for the programs declared in
 #                notes/tmp/mlir-declared/<HEAD>.txt; the EBNF of parser.mly
@@ -46,6 +50,8 @@ if [ "$TIER" = "full" ]; then FULL=1; TIER=3; fi
 # The starting point of tier 1 (only): a ref (`main`) or a number of commits
 # (`3` = HEAD~3). Without it tier 1 looks at the working tree alone.
 START="${2:-}"
+# `map` takes files after the tier, not a starting point
+[ "$TIER" = "map" ] && START=""
 BASE=""
 # The content cache of yonc is opt-in: YONC_CACHE_DIR=<dir> answers a
 # compilation already made with this toolchain from the cache
@@ -186,6 +192,234 @@ if [ -n "$START" ]; then
   esac
 fi
 
+# The round `fast` runs whatever was touched: the fixpoint of the self-host, and
+# the check that the map below reaches every test of the suite.
+FIXED=" regression/test_selfhost_fixpoint.py regression/test_gate_map.py"
+
+# The tests of an area, named once: every file of the area picks them all. The
+# areas overlap, and a test named twice is picked once.
+#   T_SURFACE  what the parser and the lexer take, and the forms they refuse
+#   T_CHECKER  what the checker reads of a program: its types, names and effects
+#   T_LOWER    what the lowering and the kernel's own reducer compute
+#   T_KERNEL   the certifiers of the kernel, their oracles and their fuzzers
+#   T_RUNTIME  the runtime: the wire between Spaces, the regions, the registry
+#   T_PRELUDE  what the prelude says, place by place
+T_SURFACE="regression/test_mediatrice.py regression/test_binding_syntax.py
+  regression/test_surface_probes.py regression/test_surface_fuzz.py
+  regression/test_surface_fuzz_projects.py regression/test_reserved_names.py
+  regression/test_yon_coverage.py"
+T_CHECKER="regression/test_and_of_parens.py regression/test_arrow_variance.py
+  regression/test_cell_lifetime.py regression/test_constitutive_laws.py
+  regression/test_dependent_fields.py regression/test_effects_through_values.py
+  regression/test_empty_is_initial.py regression/test_equiv_surface.py
+  regression/test_error_bind.py regression/test_face_equality.py
+  regression/test_fun_of_another_place.py regression/test_fun_of_many_arguments.py
+  regression/test_fun_of_pairs.py regression/test_generic_call_context.py
+  regression/test_generic_instances.py regression/test_index_is_a_value.py
+  regression/test_injection_payload.py regression/test_lambda_parameter.py
+  regression/test_named_fun_parameter.py regression/test_names_in_their_scope.py
+  regression/test_no_type_equals_every_type.py regression/test_nullary_purity.py
+  regression/test_on_error_cell.py regression/test_path_algebra.py
+  regression/test_place_as_object.py regression/test_place_refactor.py
+  regression/test_positivity.py regression/test_product_type.py
+  regression/test_prop_quantifiers.py regression/test_sigma_call_return.py
+  regression/test_sigma_values.py regression/test_variable_is_not_generalized.py
+  regression/test_variables_in_the_frame.py regression/test_method_overload.py
+  regression/test_error_codes.py regression/test_control_pairs.py
+  $T_SURFACE"
+T_LOWER="regression/test_boxed_el_carrier.py regression/test_dependent_carrier.py
+  regression/test_integer_division.py regression/test_interp_scope_cells.py
+  regression/test_list_ops.py regression/test_lowering_defects.py
+  regression/test_nullary_arms.py regression/test_number_functions_oracle.py
+  regression/test_short_circuit.py regression/test_text_concat.py
+  regression/test_unit_carrier.py regression/test_word64.py
+  regression/test_int64_is_no_ring.py regression/test_succ_pred_on_int64.py
+  regression/test_variables_in_the_frame.py regression/test_face_equality.py
+  regression/test_place_as_object.py"
+T_KERNEL="regression/test_core_wf.py regression/test_core_wf_gate.py
+  regression/test_core_wf_proofs.py regression/test_kernel_independent.py
+  regression/test_metatheory_fuzz.py regression/test_meta_yon.py
+  regression/test_one_fixed_point.py regression/test_hits_in_the_prelude.py
+  regression/test_path_algebra.py regression/test_site.py
+  regression/test_space_graph.py regression/test_surface_fuzz.py"
+T_RUNTIME="regression/test_capability_registry.py regression/test_c_coverage.py
+  regression/test_cross_space_runtime.py regression/test_refusals.py
+  regression/test_space_reclaim.py regression/test_spawn_scaling.py
+  regression/test_system_os.py regression/test_wire_collections.py
+  regression/test_wire_concurrent.py regression/test_wire_pingpong.py
+  regression/test_wire_selector_identity.py regression/test_wire_throughput.py
+  regression/test_wire_type_root.py regression/test_world_instance.py
+  regression/test_xrel_collections.py regression/test_space_boundary_matrix.py
+  regression/test_internal_crossing.py"
+T_PRELUDE="regression/test_fnv_heap.py regression/test_leech_heap.py
+  regression/test_xrel_collections.py regression/test_xrel_frame.py
+  regression/test_shell_order.py regression/test_hits_in_the_prelude.py
+  regression/test_refusals.py regression/test_system_os.py
+  regression/test_list_ops.py regression/test_text_concat.py
+  regression/test_word64.py regression/test_boolean_and_omega.py
+  regression/test_magma_laws.py regression/test_int64_is_no_ring.py
+  regression/test_succ_pred_on_int64.py regression/test_number_functions_oracle.py"
+
+# The map from a touched file to its tests, read by tier 1, by `fast` and by `map`.
+# A file of frontend/ the map does not name takes the reserve set: the forms,
+# the soundness probes, the catalogue of refusals and the corpus.
+PICK=""
+add() { case " $PICK " in *" $1 "*) ;; *) PICK="$PICK $1";; esac; }
+group() { for t in $1; do add "$t"; done; }
+pick_tests() {  # pick_tests <file>...: adds to PICK the tests of each file
+for f in "$@"; do
+  case "$f" in
+    frontend/rewriter.ml|frontend/yonrw.ml|frontend/ast_compare.ml|frontend/yonfmt.ml|tools/rewrite_test_strings.py)
+      add regression/test_rewriter.py; add regression/test_formatter.py
+      add regression/test_formatter_semantics.py
+      # the Yon programs that still live in the strings of the tests go through it
+      add regression/test_rewrite_test_strings.py ;;
+    frontend/parser.mly|frontend/lexer.mll|frontend/parser_state.ml|frontend/surface_ast.ml|frontend/formatter.ml)
+      add regression/test_rewriter.py; add regression/test_formatter_semantics.py
+      add regression/test_syntax_triangle.py; add regression/test_canonical_forms.py
+      add regression/test_grammar_guard.py; add regression/test_gen_highlighters.py
+      add regression/test_website_surface.py; add regression/test_keyword_docs.py
+      # the formatter is the most demanding gate (round-trip + idempotence
+      # + 100% corpus coverage)
+      add regression/test_formatter.py
+      group "$T_SURFACE" ;;
+    regression/refusals/*|regression/canonical_forms/*|frontend/error_codes.ml|regression/test_error_codes.py|regression/control_pairs.py)
+      add regression/test_refusal_catalogue.py
+      # a code of the registry is a predicate that says no: it owes a pair yes/no
+      add regression/test_error_codes.py; add regression/test_control_pairs.py ;;
+    tools/gen_highlighters.py|tools/keyword_categories.txt|tools/regen.py|regression/lexer_census.py|lsp/editors/vscode/syntaxes/*|website/src/theme/*|website/docs/syntax-reference.md|website/docs/book/22-keywords.md)
+      add regression/test_grammar_guard.py; add regression/test_gen_highlighters.py
+      add regression/test_website_surface.py; add regression/test_keyword_docs.py
+      # every word of the lexer is exercised by an example or declared where it stands
+      add regression/test_yon_coverage.py ;;
+    frontend/tycheck.ml|frontend/desugar.ml|frontend/dispatcher.ml)
+      add regression/test_project_diff.py; add regression/test_canonical_forms.py
+      add regression/test_projects.py
+      # the selfhost is pure bare-file: the mode/world rules bite it first
+      add regression/test_yon_selfhost.py; add regression/test_selfhost_emit.py
+      add regression/test_selfhost_fixpoint.py
+      # the equality of two dependent pairs: the ends of a path in them are read
+      add regression/test_dependent_pair_equality.py
+      group "$T_CHECKER" ;;
+    frontend/emit_mlir.ml|frontend/builtins.ml|frontend/reduce.ml|frontend/carrier.ml)
+      add regression/test_projects.py; add regression/test_llvm_ir.py
+      # the kernel runs the corpus too: where it stops agreeing with the binary, the
+      # ledger of the interpreter says so
+      add regression/test_interp.py
+      group "$T_LOWER" ;;
+    frontend/functor_check.ml|frontend/functor_funs.ml|examples/*)
+      # a functor carries the fields of its source, so an example of the corpus starts
+      # computing where it did not: the kernel and the binary answer on the same program,
+      # and an example is the corpus of the pipeline too
+      add regression/test_interp.py; add regression/test_projects.py
+      add regression/test_functor_squares.py; add regression/test_yon_pipeline.py ;;
+    frontend/method_sugar.ml|frontend/project.ml|frontend/yoner_emit_mlir.ml)
+      add regression/test_project_diff.py; add regression/test_projects.py
+      # the emitter of the frontend alone is what the gate of the kernel drives
+      add regression/test_core_wf_gate.py; add regression/test_core_wf_proofs.py
+      add regression/test_site.py; add regression/test_method_overload.py ;;
+    selfhost/*)
+      add regression/test_yon_selfhost.py; add regression/test_selfhost_differential.py
+      add regression/test_selfhost_fixpoint.py; add regression/test_selfhost.py ;;
+    frontend/module_prefix.ml)
+      # the visibility of a module and the calls between Spaces: the projects of many files
+      add regression/test_oracle_checks.py; add regression/test_main_selftest.py
+      add regression/test_projects.py; add regression/test_project_diff.py
+      add regression/test_space_boundary.py; add regression/test_audit_probes.py
+      add regression/test_internal_house.py; add regression/test_place_collision.py
+      add regression/test_space_boundary_matrix.py; add regression/test_internal_crossing.py
+      add regression/test_world_instance.py ;;
+    frontend/naturality_symcheck.ml)
+      # the squares of naturality: the laws of the proofs say no to a false one
+      add regression/test_oracle_checks.py; add regression/test_main_selftest.py
+      add regression/test_projects.py; add regression/test_proof_laws.py
+      add regression/test_audit_probes.py ;;
+    frontend/core_check.ml|frontend/core_wf.ml|frontend/ty_subst.ml|frontend/catt_r_yon.ml|frontend/sct.ml|frontend/cubical_bindings.ml|frontend/call_graph.ml|frontend/tyenv.ml|frontend/main.ml|frontend/test_*.ml)
+      # the certifiers and the checks of the kernel: their oracles (frontend/test_*.ml),
+      # the self-tests of main.exe, and the corpus they certify
+      add regression/test_oracle_checks.py; add regression/test_main_selftest.py
+      add regression/test_projects.py
+      group "$T_KERNEL" ;;
+    frontend/space_liveness.ml)
+      add regression/test_drop_check.py; add regression/test_projects.py
+      add regression/test_space_reclaim.py; add regression/test_space_graph.py
+      add regression/test_cross_space_runtime.py ;;
+    frontend/algebra_check.ml|frontend/law_check.ml)
+      add regression/test_algebras.py; add regression/test_alg_hierarchy.py
+      add regression/test_heyting_algebra.py; add regression/test_projects.py
+      # the same machine decides the laws of a presentation and the squares of a functor
+      add regression/test_magma_laws.py; add regression/test_boolean_and_omega.py
+      add regression/test_constitutive_laws.py; add regression/test_functor_squares.py
+      add regression/test_int64_is_no_ring.py; add regression/test_succ_pred_on_int64.py ;;
+    mlir/*)
+      # the passes: their verifiers, the meaning of their rewrites, the code they lower to
+      add regression/test_mlir_passes.py; add regression/test_mlir_rewrite_semantics.py
+      add regression/test_llvm_ir.py; add regression/test_projects.py ;;
+    runtime/*)
+      add regression/test_runtime_units.py
+      group "$T_RUNTIME" ;;
+    prelude/*)
+      add regression/test_projects.py
+      group "$T_PRELUDE" ;;
+    frontend/site.ml)
+      # the world as a site: the oracle in OCaml, and the names a world publishes
+      add regression/test_site.py; add regression/test_world_instance.py
+      add regression/test_projects.py ;;
+    frontend/linter.ml)
+      # one rule, two mouths: the CLI and the language server
+      add regression/test_lint.py; add regression/test_lsp.py ;;
+    frontend/yon_lsp.ml|lsp/*)
+      add regression/test_lsp.py; add regression/test_lsp_abbreviations.py
+      add regression/test_lint.py ;;
+    meta/*)
+      # the kernel of Yon stated in Yon: every theorem is a fun the compiler certifies
+      add regression/test_meta_yon.py; add regression/test_empty_is_initial.py
+      add regression/test_core_wf_proofs.py ;;
+    toolchain/*)
+      add regression/test_yon_driver.py; add regression/test_yonc_cache.py
+      add regression/test_yon_pipeline.py; add regression/test_projects.py ;;
+    regression/bench/*|regression/bench_perf/*)
+      # the measurements run in their own tier; the gate keeps that they compute what they claim
+      add regression/test_bench_correct.py; add regression/test_benchmarks.py ;;
+    website/docs/book/*)
+      add regression/test_syntax_triangle.py; add regression/test_website_surface.py ;;
+    website/*)
+      # the React pages and components have no compiler behind them: only this
+      # gate reads them
+      add regression/test_website_surface.py ;;
+    frontend/*)
+      add regression/test_canonical_forms.py; add regression/test_soundness_probes.py
+      add regression/test_refusal_catalogue.py; add regression/test_projects.py ;;
+    regression/gate.sh|regression/conftest.py)
+      # the gate itself: what it keeps of a step that fails, and whether its map
+      # still reaches every test of the suite
+      add regression/test_gate_keeps_failures.py; add regression/test_gate_map.py ;;
+    # a test touched runs itself, and a program of regression/programs/ runs the
+    # test that reads it; a test that is gone runs nothing
+    regression/test_*.py)
+      [ -f "$ROOT/$f" ] && add "$f" ;;
+    regression/programs/*)
+      t=$(printf '%s\n' "$f" | cut -d/ -f3)
+      [ -f "$ROOT/regression/$t.py" ] && add "regression/$t.py" ;;
+  esac
+done
+}
+
+# gate.sh map [<file>...]: the map alone, no build. One line for each file, with
+# the tests the fast gate picks for it, and the fixed round under (always). With
+# no file, every file git tracks. regression/test_gate_map.py reads it: a test
+# that no file picks and the fixed round does not hold is a test only the full
+# gate reaches.
+if [ "$TIER" = "map" ]; then
+  shift
+  [ $# -gt 0 ] || set -- $(git -C "$ROOT" ls-files)
+  echo "(always):$FIXED"
+  for f in "$@"; do
+    PICK=""; pick_tests "$f"; echo "$f:$PICK"
+  done
+  exit 0
+fi
+
 # --- tier 0: build + smoke ---------------------------------------------
 # The suite writes only in its own temp dirs: a file the repo does not track
 # that appears during the run is a test writing by a relative path (it would
@@ -225,104 +459,6 @@ SOUT=$("$ROOT/toolchain/yonc" "$ROOT/examples/vec_basic" -o /tmp/gate_smoke 2>&1
 /tmp/gate_smoke >/dev/null 2>&1
 [ $? -eq 62 ] || die "smoke exit (expected 62, vec_basic from the baseline)"
 [ "$TIER" = "0" ] && { echo "gate 0 green ($(( $(date +%s) - t0 ))s)"; exit 0; }
-
-# The map from a touched file to its tests, read by tier 1 and by `fast`.
-# A file of frontend/ the map does not name takes the reserve set: the forms,
-# the soundness probes, the catalogue of refusals and the corpus.
-PICK=""
-add() { case " $PICK " in *" $1 "*) ;; *) PICK="$PICK $1";; esac; }
-pick_tests() {  # pick_tests <file>...: adds to PICK the tests of each file
-for f in "$@"; do
-  case "$f" in
-    frontend/rewriter.ml|frontend/yonrw.ml|frontend/ast_compare.ml|frontend/yonfmt.ml)
-      add regression/test_rewriter.py; add regression/test_formatter.py
-      add regression/test_formatter_semantics.py ;;
-    frontend/parser.mly|frontend/lexer.mll|frontend/parser_state.ml|frontend/surface_ast.ml|frontend/formatter.ml)
-      add regression/test_rewriter.py; add regression/test_formatter_semantics.py
-      add regression/test_syntax_triangle.py; add regression/test_canonical_forms.py
-      add regression/test_grammar_guard.py; add regression/test_gen_highlighters.py
-      add regression/test_website_surface.py; add regression/test_keyword_docs.py
-      # the formatter is the most demanding gate (round-trip + idempotence
-      # + 100% corpus coverage)
-      add regression/test_formatter.py ;;
-    regression/refusals/*|regression/canonical_forms/*|frontend/error_codes.ml|regression/test_error_codes.py)
-      add regression/test_refusal_catalogue.py ;;
-    tools/gen_highlighters.py|tools/keyword_categories.txt|tools/regen.py|regression/lexer_census.py|lsp/editors/vscode/syntaxes/*|website/src/theme/*|website/docs/syntax-reference.md|website/docs/book/22-keywords.md)
-      add regression/test_grammar_guard.py; add regression/test_gen_highlighters.py
-      add regression/test_website_surface.py; add regression/test_keyword_docs.py ;;
-    frontend/tycheck.ml|frontend/desugar.ml|frontend/dispatcher.ml)
-      add regression/test_project_diff.py; add regression/test_canonical_forms.py
-      add regression/test_projects.py
-      # the selfhost is pure bare-file: the mode/world rules bite it first
-      add regression/test_yon_selfhost.py; add regression/test_selfhost_emit.py
-      add regression/test_selfhost_fixpoint.py
-      # the equality of two dependent pairs: the ends of a path in them are read
-      add regression/test_dependent_pair_equality.py ;;
-    frontend/emit_mlir.ml|frontend/builtins.ml|frontend/reduce.ml|frontend/carrier.ml)
-      add regression/test_projects.py; add regression/test_llvm_ir.py
-      # the kernel runs the corpus too: where it stops agreeing with the binary, the
-      # ledger of the interpreter says so
-      add regression/test_interp.py ;;
-    frontend/functor_check.ml|frontend/functor_funs.ml|examples/*)
-      # a functor carries the fields of its source, so an example of the corpus starts
-      # computing where it did not: the kernel and the binary answer on the same program
-      add regression/test_interp.py; add regression/test_projects.py ;;
-    frontend/method_sugar.ml|frontend/project.ml|frontend/yoner_emit_mlir.ml)
-      add regression/test_project_diff.py; add regression/test_projects.py ;;
-    selfhost/*)
-      add regression/test_yon_selfhost.py; add regression/test_selfhost_differential.py
-      add regression/test_selfhost_fixpoint.py ;;
-    frontend/module_prefix.ml)
-      # the visibility of a module and the calls between Spaces: the projects of many files
-      add regression/test_oracle_checks.py; add regression/test_main_selftest.py
-      add regression/test_projects.py; add regression/test_project_diff.py
-      add regression/test_space_boundary.py; add regression/test_audit_probes.py
-      add regression/test_internal_house.py ;;
-    frontend/naturality_symcheck.ml)
-      # the squares of naturality: the laws of the proofs say no to a false one
-      add regression/test_oracle_checks.py; add regression/test_main_selftest.py
-      add regression/test_projects.py; add regression/test_proof_laws.py
-      add regression/test_audit_probes.py ;;
-    frontend/core_check.ml|frontend/core_wf.ml|frontend/ty_subst.ml|frontend/catt_r_yon.ml|frontend/sct.ml|frontend/cubical_bindings.ml|frontend/call_graph.ml|frontend/tyenv.ml|frontend/main.ml|frontend/test_*.ml)
-      # the certifiers and the checks of the kernel: their oracles (frontend/test_*.ml),
-      # the self-tests of main.exe, and the corpus they certify
-      add regression/test_oracle_checks.py; add regression/test_main_selftest.py
-      add regression/test_projects.py ;;
-    frontend/space_liveness.ml)
-      add regression/test_drop_check.py; add regression/test_projects.py ;;
-    frontend/algebra_check.ml|frontend/law_check.ml)
-      add regression/test_algebras.py; add regression/test_alg_hierarchy.py
-      add regression/test_heyting_algebra.py; add regression/test_projects.py ;;
-    mlir/*)
-      # the passes: their verifiers, the meaning of their rewrites, the code they lower to
-      add regression/test_mlir_passes.py; add regression/test_mlir_rewrite_semantics.py
-      add regression/test_llvm_ir.py; add regression/test_projects.py ;;
-    runtime/*)
-      add regression/test_runtime_units.py ;;
-    prelude/*)
-      add regression/test_projects.py ;;
-    website/docs/book/*)
-      add regression/test_syntax_triangle.py; add regression/test_website_surface.py ;;
-    website/*)
-      # the React pages and components have no compiler behind them: only this
-      # gate reads them
-      add regression/test_website_surface.py ;;
-    frontend/*)
-      add regression/test_canonical_forms.py; add regression/test_soundness_probes.py
-      add regression/test_refusal_catalogue.py; add regression/test_projects.py ;;
-    regression/gate.sh|regression/conftest.py)
-      # the gate itself: what it keeps of a step that fails is read by its test
-      add regression/test_gate_keeps_failures.py ;;
-    # a test touched runs itself, and a program of regression/programs/ runs the
-    # test that reads it; a test that is gone runs nothing
-    regression/test_*.py)
-      [ -f "$ROOT/$f" ] && add "$f" ;;
-    regression/programs/*)
-      t=$(printf '%s\n' "$f" | cut -d/ -f3)
-      [ -f "$ROOT/regression/$t.py" ] && add "regression/$t.py" ;;
-  esac
-done
-}
 
 # --- fast: the check of every commit -----------------------------------
 if [ "$TIER" = "fast" ]; then
@@ -365,8 +501,8 @@ if [ "$TIER" = "fast" ]; then
 
   say "fast: touched since HEAD: $(echo $TOUCHED | wc -w | tr -d ' ') file(s)"
   pick_tests $TOUCHED
-  # the fixpoint of the self-host, at every commit
-  add regression/test_selfhost_fixpoint.py
+  # the fixpoint of the self-host and the check of the map, at every commit
+  for t in $FIXED; do add "$t"; done
   say "fast: tests:$PICK"
   TF=$("$PYTEST" $PICK -q --basetemp "$PYTEST_TMP" -rfE -n "${YON_JOBS:-32}" --dist loadgroup -m "not bench and not serial" --skip-ledger "$ROOT/regression/SKIPS.txt" 2>&1); rc=$?
   echo "$TF" | grep -E "FAILED|passed|failed|UNDECLARED|STALE" | tail -12
