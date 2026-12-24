@@ -274,6 +274,14 @@ let rec is_pure_expr ?(arrows : string list = []) (env : env) (e : expr) : bool 
       is_pure_expr env c && is_pure_expr env t && is_pure_expr env el
   | ECall (name, args, _) when List.mem name arrows ->
       List.for_all (is_pure_expr env) args
+  (* the same, read off the scope instead of a list: a call whose head is a variable of an
+     arrow type is a call through a value, and the arrow it stands for is the hypothesis of
+     whoever passes it *)
+  | ECall (name, args, _)
+    when (match lookup_var env name with
+          | Some (TyArrow _ | TyPi _) -> true
+          | _ -> false) ->
+      List.for_all (is_pure_expr env) args
   | ECall (name, args, _) ->
       (match lookup_fun env name with
        | Some fs -> fs.fs_visits = [] && not (Hashtbl.mem impure_funs name)

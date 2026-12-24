@@ -107,9 +107,12 @@ let as_terms (f : unit -> 'a) : 'a =
     fun () -> Hashtbl.reset table; Hashtbl.iter (Hashtbl.replace table) kept in
   let arms_back = swap sum_ctor_registry (Hashtbl.create 1) in
   let injections_back = swap Surface_ast.return_inject_sites injections in
+  (* reading a term inside the reading of a term is still reading a term: what was true
+     before is given back, so an inner reading does not end the outer one *)
+  let was = !reading_terms in
   reading_terms := true;
   Fun.protect f ~finally:(fun () ->
-      reading_terms := false; arms_back (); injections_back ())
+      reading_terms := was; arms_back (); injections_back ())
 
 let arm_registered (arm : string) : bool =
   Hashtbl.fold (fun (_, a) _ acc -> acc || a = arm) sum_ctor_registry false
@@ -1042,9 +1045,19 @@ and desugar_expr (e0 : S.expr) : C.term =
       let (_, domains, codomain) = Hashtbl.find S.fun_value_sites (S.span_of loc) in
       let params = List.mapi (fun i t ->
           (Printf.sprintf "__at%d" (i + 1), S.solved_ty t)) domains in
-      lift_capturing_lambda "arg_lam" params
-        (S.ECall (x, List.map (fun (n, _) -> S.EVar (n, S.dummy_loc)) params, S.dummy_loc))
-        (S.solved_ty codomain) loc
+      let body = S.ECall (x, List.map (fun (n, _) -> S.EVar (n, S.dummy_loc)) params,
+                          S.dummy_loc) in
+      if !reading_terms
+         && List.for_all (fun (_, t) -> match S.solved_ty t with
+             | S.TyMetaVar _ | S.TyPrim "unknown" -> false | _ -> true) params
+      then
+        (* the component is that arrow, and a term the kernel reads holds it as the lambda it
+           is: lifted to a name it would be a constant with no body, and a call through it
+           would never meet the fun it stands for *)
+        curry_lam (List.map (fun (n, t) -> (n, desugar_ty (S.solved_ty t))) params)
+          (desugar_expr body)
+      else
+        lift_capturing_lambda "arg_lam" params body (S.solved_ty codomain) loc
   | S.EVar (x, _) -> C.Var x
   | S.EApp ((S.EField _ as f), args, _) ->
       (* e.f(x): the field read off the point is a local, applied as one *)
@@ -3179,8 +3192,10 @@ let with_saved_state (f : unit -> 'a) : 'a =
  * no Core term to normalize and treats the comparison conservatively). Used
  * by the definitional-equality endpoint conversion. *)
 let desugar_expr_pure (env : Tyenv.env) (e : S.expr) : C.term option =
+  (* what this returns is a term the kernel reads, so it is read as one: without the
+     encodings the code needs, and with every arrow held as the lambda it is *)
   with_saved_state (fun () ->
-    if Tyenv.is_pure_expr env e then Some (desugar_expr e) else None)
+    if Tyenv.is_pure_expr env e then Some (as_terms (fun () -> desugar_expr e)) else None)
 
 (* A bare point in a term the kernel reads is its arm: a name is a point iff it
  * is a nullary variant of a named sum and is not shadowed by a parameter or a

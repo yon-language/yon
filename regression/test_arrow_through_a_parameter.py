@@ -55,13 +55,13 @@ def test_an_uncertified_arrow_in_a_proof_is_refused(tmp_path):
     assert "a proof calls only proof funs and certified funs" in out, out
 
 
-@pytest.mark.xfail(strict=True,
-                   reason="a generic fun has no delta rule at a type: `after<X,P,Q>(f, same, x)` "
-                          "does not reduce, so the same square on a generic arrow - the faithful "
-                          "half of Yoneda - is not proved yet")
 def test_the_same_square_is_proved_on_a_generic_arrow(tmp_path):
-    """The square above, with the arrow quantified: this is the statement Yoneda asks for, and
-    the wall that is left is the genericity, not the parameter."""
+    """The square above with the arrow quantified: `after(f, same, x) = f(x)` for every f, which
+    is the statement Yoneda asks for - the component of the identity at an arrow is that arrow,
+    whatever the arrow is. Two things make it close. A call whose head is a variable of an arrow
+    type is a call through a value, so the right side is a term the kernel can read; and the
+    component of a generic fun, in a term the kernel reads, is the lambda it is, so the call
+    through it meets the fun it stands for."""
     _, r = _build(tmp_path, program(
         "test_arrow_through_a_parameter/test_the_same_square_is_proved_on_a_generic_arrow_1.yon"))
     assert r.returncode == 0, r.stdout + r.stderr
