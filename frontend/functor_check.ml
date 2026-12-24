@@ -13,8 +13,14 @@
  * What is left to certify is that the action on points commutes with the generators: the square
  *     F(g(a, b)) = F(g)(F(a), F(b))
  * decided on the bodies of the funs, field by field, by one normal form or by the solver. A false
- * square refuses the program with its counterexample; one that is not decided is refused too, unless
- * its law is declared an axiom (`is given`). *)
+ * square refuses the program with its counterexample, and one that is not decided is refused too: a
+ * law of a functor is proved, never assumed.
+ *
+ * A natural transformation between two functors is certified here for the same reason, and with the
+ * same machine: its square at the generator g,
+ *     eta(F(g(a, b))) = G(g)(eta(F(a)), eta(F(b)))
+ * is the image of g under G with every G(x) replaced by eta(F(x)). The component eta_A is the fun
+ * the clause names, found in the place F lands in at A. *)
 
 module S = Surface_ast
 module L = Law_check
@@ -55,6 +61,7 @@ type program = {
   homed : ((string * string) * S.fun_decl) list;   (* (house, name) *)
   loose : (string * S.fun_decl) list;
   functors : (string * S.functor_decl list) list;  (* the clauses of each, in order *)
+  nats : S.nat_transform_decl list;                (* the transformations, ends resolved below *)
 }
 
 let read (p : S.program) : program =
@@ -72,6 +79,7 @@ let read (p : S.program) : program =
     loose = List.filter_map (function
         | S.TopFun ({ S.fn_home = None; _ } as fd) -> Some (fd.S.fn_name, fd)
         | _ -> None) p;
+    nats = List.filter_map (function S.TopNatTransform nt -> Some nt | _ -> None) p;
     functors }
 
 (* The fun that realizes a generator: the one of its name in the place it returns, or in another
@@ -531,10 +539,136 @@ let certify (g : program) (f : functor_) (i : image) : unit =
          clauses the square rests on, or a `proof fun` of the statement"
         what why
 
+(* ─── The square of a natural transformation between two functors ──────────────────
+   eta : F => G is given by one component at each object, the fun the clause names, and what is
+   left to certify is that the components commute with the generators. The square at g is the
+   image of g under G with every G(x) replaced by eta(F(x)): nothing new is modelled, the machine
+   of the functor decides it. *)
+type nat_ = { nt : S.nat_transform_decl; source : functor_; target : functor_ }
+
+(* the component at an object of the source: the fun the clause names, found in the place the
+   functor lands in there *)
+let component (g : program) (n : nat_) (t : S.ty) (at : S.location) : string * S.ty =
+  let f = n.source in
+  let obj = match place_of t with
+    | Some o -> o
+    | None -> refuse at Error_codes.Type_check
+                "nat transform %s: %s is no object of the topos %s" n.nt.S.nt_name (shown t) f.w.tp in
+  let named = match List.assoc_opt obj n.nt.S.nt_via_bindings with
+    | Some fn -> fn
+    | None ->
+        refuse at Error_codes.Type_check
+          "nat transform %s gives no component at the object %s of %s: a transformation is given by one clause for each object, `for each %s by <fun>`"
+          n.nt.S.nt_name obj f.w.tp obj in
+  let home = match place_of (value_type f t at) with
+    | Some h -> h
+    | None -> refuse at Error_codes.Type_check
+                "nat transform %s: the clause of %s at %s gives no object of %s"
+                n.nt.S.nt_name f.name obj f.v.tp in
+  match List.assoc_opt (home, named) g.homed with
+  | Some fd ->
+      (* a component at A goes from F(A) to G(A): that is what makes it a component and not
+         just a fun of the place F lands in *)
+      let wanted = value_type n.target t at in
+      (match fd.S.fn_params, fd.S.fn_return with
+       | [ pm ], Some r when place_of pm.S.param_ty = Some home
+                             && place_of r = place_of wanted -> (home ^ "__" ^ named, r)
+       | ps, r ->
+           let arrow ps r = Printf.sprintf "(%s): %s"
+               (String.concat ", " (List.map shown ps))
+               (match r with Some r -> shown r | None -> "nothing") in
+           refuse at Error_codes.Type_check
+             "nat transform %s: the component at %s is %s %s, and a component goes from %s(%s) to %s(%s), %s"
+             n.nt.S.nt_name obj named
+             (arrow (List.map (fun (p : S.param) -> p.S.param_ty) ps) r)
+             n.source.name obj n.target.name obj
+             (arrow [ value_type n.source t at ] (Some wanted)))
+  | None ->
+      refuse at Error_codes.Type_check
+        "nat transform %s: the place %s has no fun %s: the component at %s is found in the place %s lands in"
+        n.nt.S.nt_name home named obj f.name
+
+(* every G(x) becomes eta(F(x)): the two functors share their ends, so x is a variable of the
+   square and its type says at which object the component is taken *)
+let through (g : program) (n : nat_) (vars : (string * S.ty) list) (e : S.expr) : S.expr =
+  let rec go = function
+    | S.ECall (name, [ S.EVar (x, lx) ], l) when name = n.target.name ->
+        let t = match List.assoc_opt x vars with
+          | Some t -> t
+          | None -> refuse l Error_codes.Type_check
+                      "nat transform %s: %s is no variable of the square at %s"
+                      n.nt.S.nt_name x n.target.name in
+        let (c, _) = component g n t l in
+        S.ECall (c, [ S.ECall (n.source.name, [ S.EVar (x, lx) ], l) ], l)
+    | S.ECall (name, args, l) -> S.ECall (name, List.map go args, l)
+    | S.EParen (a, l) -> S.EParen (go a, l)
+    | e -> e in
+  go e
+
+(* the square at one generator, and its verdict *)
+let naturality (g : program) (n : nat_) (op : S.operation_decl) (i : image) : unit =
+  let f = n.source in
+  let l = n.nt.S.nt_loc in
+  let vars = i.vars in
+  let ret = Option.value ~default:(S.TyPrim "unit") op.S.op_return in
+  let (at_end, result) = component g n ret l in
+  let (h, _) = realization g f.w op l in
+  let before =
+    S.ECall (at_end,
+             [ S.ECall (f.name,
+                        [ S.ECall (h ^ "__" ^ op.S.op_name,
+                                   List.map (fun (x, _) -> S.EVar (x, l)) vars, l) ], l) ], l) in
+  let after = through g n vars i.after in
+  let what =
+    Printf.sprintf "naturality of %s at the generator %s, %s(%s(\xe2\x80\xa6)) = %s(%s(\xe2\x80\xa6))"
+      n.nt.S.nt_name op.S.op_name n.nt.S.nt_name op.S.op_name op.S.op_name n.nt.S.nt_name in
+  match decide g vars result before after with
+  | L.Proven _ -> ()
+  | L.Refuted m -> refuse l Error_codes.Law_refuted "%s is refuted; counterexample: %s" what m
+  | L.Unknown why ->
+      refuse l Error_codes.Law_uncertified
+        "%s is not certified: %s. A naturality is proved, never assumed: give the components the funs the square needs, or a `proof fun` of the square"
+        what why
+
+(* [topos_of] reads an end of a functor: the name of a package, or of a world, whose generators are
+   those of its packages. *)
 (* [topos_of] reads an end of a functor: the name of a package, or of a world, whose generators are
    those of its packages. *)
 let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
   let g = read p in
+  (* the functor of a name, with its ends read: the transformations below stand on it *)
+  let functor_of (name : string) : functor_ option =
+    match List.assoc_opt name g.functors with
+    | None | Some [] -> None
+    | Some (first :: _ as clauses) ->
+        (match topos_of first.S.ft_from, topos_of first.S.ft_to with
+         | Some w, Some v -> Some { name; clauses; loc = first.S.ft_loc; w; v }
+         | _ -> None) in
+  let squares =
+    List.concat_map (fun (nt : S.nat_transform_decl) ->
+      try
+        match functor_of nt.S.nt_source_morph, functor_of nt.S.nt_target_morph with
+        (* between morphs: the squares are decided in law_check, on the reductions *)
+        | None, _ | _, None -> []
+        | Some source, Some target ->
+            if source.w.tp <> target.w.tp || source.v.tp <> target.v.tp then
+              refuse nt.S.nt_loc Error_codes.Type_check
+                "nat transform %s goes from %s (%s to %s) to %s (%s to %s): a transformation goes between two functors with the same ends"
+                nt.S.nt_name source.name source.w.tp source.v.tp target.name target.w.tp target.v.tp;
+            let n = { nt; source; target } in
+            List.iter (fun (obj, _) ->
+                if not (List.exists (fun (pd : S.place_decl) -> pd.S.pd_name = obj) source.w.objects) then
+                  refuse nt.S.nt_loc Error_codes.Type_check
+                    "nat transform %s has a clause for %s, and %s is no object of the topos %s: its objects are %s"
+                    nt.S.nt_name obj obj source.w.tp (list_objects source.w)) nt.S.nt_via_bindings;
+            let by_generator = images g target in
+            List.iter (fun (op : S.operation_decl) ->
+                match List.find_opt (fun i -> i.of_generator = op.S.op_name) by_generator with
+                | Some i -> naturality g n op i
+                | None -> ()) source.w.generators;
+            []
+      with Fault e -> [ e ]) g.nats in
+  squares @
   List.concat_map (fun (name, clauses) ->
     try
       let first = List.hd clauses in

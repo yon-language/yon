@@ -170,3 +170,70 @@ def test_a_functor_is_written_beside_its_topos(tmp_path):
     rc, out, _ = build(tmp_path, SUM, USD_ADD, "", entry)
     assert rc != 0
     assert "E4001" in out and "functor Spot is written in the place Entry: a functor belongs in the package file" in out, out
+
+
+# --- the square of a natural transformation between two functors -----------------
+#
+# eta : F => G is given by one component at each object, and what is certified is that the
+# components commute with the generators: eta(F(g(a, b))) = G(g)(eta(F(a)), eta(F(b))). Until
+# this was read, a transformation between two functors was accepted with no square decided.
+
+TRIPLED = "functor Triple(m: Money): Dollar from eur to usd { return Dollar \u27e8 cents m.cents * 3 \u27e9 }\n"
+DOLLAR_MORE = DOLLAR.rstrip("\n")[: -len("}")] + (
+    "  fun shift(d: Dollar): Dollar { return Dollar \u27e8 cents d.cents + 1 \u27e9 }\n"
+    "  fun same(d: Dollar): Dollar { return d }\n"
+    "  fun tag(d: Dollar): Money { return Money \u27e8 cents d.cents \u27e9 }\n}\n")
+
+
+def nat(component, name="Eta", src="Spot", tgt="Triple", obj="Money"):
+    return (f"nat transform {name} from {src} to {tgt} {{\n"
+            f"  for each {obj} by {component}\n}}\n")
+
+
+def build_nat(tmp_path, body, functor=None):
+    functor = functor if functor is not None else (DOUBLED % "") + TRIPLED
+    return build(tmp_path, SUM, USD_ADD, functor + body, ENTRY,
+                 {"usd/Dollar.yon": DOLLAR_MORE})
+
+
+def test_a_naturality_between_functors_holds(tmp_path):
+    """The identity on Dollar commutes with add: both sides are the sum of the images."""
+    rc, out, exe = build_nat(tmp_path, nat("same"))
+    assert rc == 0, out
+    assert subprocess.run([str(exe)]).returncode == 0
+
+
+def test_a_naturality_between_functors_is_refuted(tmp_path):
+    """A component that adds one: on a sum it adds one, on two summands it adds two. Before the
+    square was read, this program compiled."""
+    rc, out, _ = build_nat(tmp_path, nat("shift"))
+    assert rc != 0, out
+    assert "E2101" in out, out
+    assert "naturality of Eta at the generator add, Eta(add(\u2026)) = add(Eta(\u2026)) is refuted" in out, out
+    assert "counterexample: in the field cents" in out, out
+
+
+def test_a_clause_of_a_transformation_names_an_object_of_the_source(tmp_path):
+    """A clause for something that is no object of the source says nothing: refused, with the
+    objects the topos has."""
+    rc, out, _ = build_nat(tmp_path, nat("same", obj="Coin"))
+    assert rc != 0, out
+    assert "E2001" in out, out
+    assert ("nat transform Eta has a clause for Coin, and Coin is no object of the topos eur"
+            in out), out
+
+
+def test_a_transformation_gives_a_component_at_each_object(tmp_path):
+    """The generator add speaks of Money, so the square at add needs the component there: with no
+    clause at all the transformation decides nothing, and that is refused."""
+    rc, out, _ = build_nat(tmp_path, "nat transform Eta from Spot to Triple {\n}\n")
+    assert rc != 0, out
+    assert "E2001" in out, out
+    assert "nat transform Eta gives no component at the object Money of eur" in out, out
+
+
+def test_a_component_goes_from_the_image_of_one_functor_to_the_other(tmp_path):
+    """A fun of the right place is no component unless it goes from F(A) to G(A)."""
+    rc, out, _ = build_nat(tmp_path, nat("tag"))
+    assert rc != 0, out
+    assert "E2001" in out and "a component goes from Spot(Money) to Triple(Money)" in out, out

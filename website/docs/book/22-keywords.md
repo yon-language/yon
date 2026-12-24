@@ -436,7 +436,7 @@ A map between worlds that preserves the categorical structure; composable with `
 
 #### `nat`
 
-A natural transformation between two functors: `nat transform Eta from F to G { for each X by F }`, the clause naming how each component is built. The naturality square (η_Y ∘ F(f) = G(f) ∘ η_X) is its law, decided on the values the program computes with (a Number is an IEEE double, an Int64 a 64-bit integer): proven, it is reported; refuted, the counterexample rejects the program (E2101); neither, it is not certified and rejects the program (E2102). A naturality is proved, never assumed: nothing declares a nat transform an axiom, and `nat transform … is given` is refused (E1004). (Example `nat_transform_functor`.)
+A natural transformation between two functors: `nat transform Eta from F to G { for each X by F }`, the clause naming how each component is built. The naturality square (η_Y ∘ F(f) = G(f) ∘ η_X) is its law, decided on the values the program computes with (a Number is an IEEE double, an Int64 a 64-bit integer): proven, it is reported; refuted, the counterexample rejects the program (E2101); neither, it is not certified and rejects the program (E2102). A naturality is proved, never assumed: nothing declares a nat transform an axiom, and `nat transform … is given` is refused (E1004). Between two functors the square is read at each generator of the source, `η(F(g(a, b))) = G(g)(η(F(a)), η(F(b)))`: it is the image of `g` under `G` with every `G(x)` replaced by `η(F(x))`, and the component at an object is the fun the clause names, in the place `F` lands in, going from `F(A)` to `G(A)`. (Example `nat_transform_functor`.)
 
 #### `compose`
 
