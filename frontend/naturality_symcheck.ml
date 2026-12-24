@@ -1,38 +1,27 @@
 (* SPDX-License-Identifier: AGPL-3.0-only *)
 (* Copyright (c) 2026 Antonio Mennillo <antoniomennillo87@gmail.com> *)
-(* naturality_symcheck.ml — symbolic check of a naturality square.
+(* naturality_symcheck.ml — when two terms of a carrier are one term.
  *
- * A natural transformation eta between two functors F and G must satisfy a
- * coherence condition (the naturality square): for the chosen component this
- * amounts to
+ * Two questions the checker asks of a pair of expressions, and nothing else:
  *
- *     eta(F(x))  =  G(eta(x))
+ *   1. are they the same term (expr_equal), literals compared by the digits
+ *      that were written, so a value a double would round is not read as the
+ *      value a Int64 names;
+ *   2. are they the same element of the free commutative ring over their
+ *      opaque leaves (ring_equal), the normal form of a polynomial: this
+ *      closes distributivity and the collecting of like terms, and it is a
+ *      decision on that fragment. It decides identities between Int64 values
+ *      (Dispatcher.ty_term_equal), never a square between Number functions:
+ *      Number is an IEEE double, and a double is no ring.
  *
- * This file builds both sides symbolically as AST terms, normalizes them, and
- * checks whether they are equal. There are three layers of strength, applied
- * in order:
+ * The leaves are keyed by their canonical form (canonicalize below), which
+ * orders the operands of + and *, so x*2 and 2*x are one atom.
  *
- *   1. Reduction normalization: inline trivial function bodies, do constant
- *      folding, and simplify x+0 and x*1.
- *   2. Commutative canonicalization (canonicalize below): sort the operands of
- *      + and *, so 2*x and x*2 become the same term.
- *   3. The ring solver (ring_equal below) decides equality in Z/2^64 over the
- *      opaque leaves; it is used for identities between Int64 values
- *      (Dispatcher.ty_term_equal), never for these squares, which are between
- *      Number functions, and Number (f64) is not a ring.
- *
- * The result is "Proven" when the two sides are equal, "Inconclusive" when
- * they leave the fragments above (opaque reduction-clauses, recursion,
- * branches the normalizer cannot align). Inconclusive is NOT "Disproven":
- * disproving the square needs a concrete counterexample, or an escalation to
- * an SMT solver or Coq. This
- * file only decides positive symbolic equality. *)
+ * The square of a natural transformation is not decided here: it is decided
+ * where the arrow lives, by the machine of the functor (Functor_check), which
+ * reads the clause of each object and the fun that realizes each generator. *)
 
 module S = Surface_ast
-
-type sym_result =
-  | Proven           (* LHS == RHS after normalization *)
-  | Inconclusive of string  (* not decided, with a reason *)
 
 (* Alpha-equivalence: structural comparison up to variable renaming. For the
  * naturality check the free variables are the function parameters (usually
@@ -89,76 +78,6 @@ and same_digits ((la, sa) : S.literal * S.location) ((lb, sb) : S.literal * S.lo
   | Some da, Some db -> da = db
   | _ -> true
 
-(* A form the substitution does not model. Passing it through unchanged would
-   leave the parameter unsubstituted on both sides of a square, which could
-   then look alike: the square is not decided instead. *)
-exception Not_substitutable of string
-
-let rec subst_var (var_name : string) (replacement : S.expr) (e : S.expr) : S.expr =
-  let r = subst_var var_name replacement in
-  match e with
-  | S.EVar (n, _) when n = var_name -> replacement
-  | S.EVar _ | S.ELit _ -> e
-  | S.EField (obj, fld, loc) -> S.EField (r obj, fld, loc)
-  | S.ECall (n, args, loc) -> S.ECall (n, List.map r args, loc)
-  | S.EBinop (op, l, ri, loc) -> S.EBinop (op, r l, r ri, loc)
-  | S.EParen (inner, loc) -> S.EParen (r inner, loc)
-  | _ -> raise (Not_substitutable "a form other than arithmetic, fields and calls")
-
-let try_inline_fun (fun_idx : (string * S.fun_decl) list)
-                   (name : string) (args : S.expr list) : S.expr option =
-  match List.assoc_opt name fun_idx with
-  | None -> None
-  | Some fd ->
-      (match fd.S.fn_params, fd.S.fn_body with
-       | [{S.param_name = p; _}], [S.SReturn (body_expr, _)] ->
-           (match args with
-            | [arg] ->
-                Some (subst_var p arg body_expr)
-            | _ -> None)
-       | _ -> None)
-
-(* Constant folding + elementary algebra simplifications.
- * Rule:
- *   c1 OP c2 -> its value, where Int64 and Number agree on it (folds_alike)
- *   e - 0 -> e
- *   e * 1 -> e
- *   1 * e -> e
- * Iterated to a fixed point (normalize, below). *)
-(* The terms carry no type, and the two carriers compute apart: 7 / 2 is 3 at Int64 and 3.5 at
-   Number, and past 2^53 a double rounds where an Int64 does not. An operation is folded where both
-   give one value: an operand with a fraction is a Number; between integers, the operands and the
-   result are integers that a double names. *)
-let folds_alike (a : float) (b : float) (v : float) : bool =
-  not (Float.is_integer a && Float.is_integer b)
-  || List.for_all S.names_one_integer [a; b; v]
-
-let rec normalize_step (e : S.expr) : S.expr =
-  match e with
-  | S.EBinop (op, l, r, loc) ->
-      let l' = normalize_step l in
-      let r' = normalize_step r in
-      (match l', r' with
-       | S.ELit (S.LitNumber a, _), S.ELit (S.LitNumber b, _) ->
-           let v = (match op with
-             | S.OpAdd -> a +. b
-             | S.OpSub -> a -. b
-             | S.OpMul -> a *. b
-             | S.OpDiv when b <> 0.0 -> a /. b
-             | _ -> Float.nan) in
-           if Float.is_nan v || not (folds_alike a b v) then S.EBinop (op, l', r', loc)
-           else S.ELit (S.LitNumber v, loc)
-       (* only the identities that hold bit for bit on IEEE doubles: e - 0,
-          e * 1, 1 * e. Not e + 0 (-0 + 0 is +0) nor e * 0 (NaN * 0 is NaN,
-          -1 * 0 is -0). *)
-       | _, S.ELit (S.LitNumber 0.0, _) when op = S.OpSub -> l'
-       | _, S.ELit (S.LitNumber 1.0, _) when op = S.OpMul -> l'
-       | S.ELit (S.LitNumber 1.0, _), _ when op = S.OpMul -> r'
-       | _ -> S.EBinop (op, l', r', loc))
-  | S.EParen (inner, _) -> normalize_step inner
-  | S.ECall (n, args, loc) -> S.ECall (n, List.map normalize_step args, loc)
-  | S.EField (obj, fld, loc) -> S.EField (normalize_step obj, fld, loc)
-  | _ -> e
 
 (* A total order on expressions, used for commutative canonicalization. The
  * order is arbitrary but consistent: literal < var < field < call < binop;
@@ -231,49 +150,6 @@ let rec canonicalize (e : S.expr) : S.expr =
   | S.EField (obj, fld, loc) -> S.EField (canonicalize obj, fld, loc)
   | S.EParen (inner, _) -> canonicalize inner
   | _ -> e
-
-(* Inlining + folding up to a fixed point.
- * Strategy:
- *   1. normalize_step (folding)
- *   2. recursive inlining of the known wrappers
- *   3. repeat until the expr stops changing *)
-let rec inline_calls (fun_idx : (string * S.fun_decl) list) (e : S.expr) : S.expr =
-  match e with
-  | S.ECall (n, args, loc) ->
-      let args' = List.map (inline_calls fun_idx) args in
-      (match try_inline_fun fun_idx n args' with
-       | Some inlined -> inline_calls fun_idx inlined
-       | None -> S.ECall (n, args', loc))
-  | S.EBinop (op, l, r, loc) ->
-      S.EBinop (op, inline_calls fun_idx l, inline_calls fun_idx r, loc)
-  | S.EField (obj, fld, loc) -> S.EField (inline_calls fun_idx obj, fld, loc)
-  | S.EParen (inner, _) -> inline_calls fun_idx inner
-  | _ -> e
-
-(* The funs that may be unfolded: those outside every recursive component of
- * the graph of their calls (Call_graph). Unfolding along the arcs of a
- * condensation, which has no cycle, ends: each unfolding replaces a call by a
- * body whose calls are to funs strictly below it. A recursive fun stays a call,
- * opaque. So the iteration reaches its fixed point with no bound on the rounds:
- * the folding and the sorting of the operands never grow the term. *)
-let unfoldable (fun_idx : (string * S.fun_decl) list) : (string * S.fun_decl) list =
-  let names = List.map fst fun_idx in
-  let succ n = match List.assoc_opt n fun_idx with
-    | Some fd -> List.filter (fun g -> List.mem g names) (Call_graph.called_names fd)
-    | None -> [] in
-  let recursive = List.concat (List.filter (Call_graph.recursive succ)
-                                 (Call_graph.condensation names succ)) in
-  List.filter (fun (n, _) -> not (List.mem n recursive)) fun_idx
-
-let normalize (fun_idx : (string * S.fun_decl) list) (e : S.expr) : S.expr =
-  let fun_idx = unfoldable fun_idx in
-  let rec loop e =
-    let e' = inline_calls fun_idx e in
-    let e'' = normalize_step e' in
-    let e''' = canonicalize e'' in
-    if expr_equal e e''' then e''' else loop e'''
-  in
-  loop e
 
 (* ─── Ring solver: decide equality in a free commutative ring ───────────
  *
@@ -468,51 +344,3 @@ let ring_equal (l : S.expr) (r : S.expr) : bool option =
   match to_poly l, to_poly r with
   | Some pl, Some pr -> Some (poly_equal pl pr)
   | _ -> None
-
-
-let check (fun_idx : (string * S.fun_decl) list)
-          (eta_name : string)
-          (f_n_name : string)
-          (g_n_name : string)
-          (input_name : string) : sym_result =
-  let loc = S.dummy_loc in
-  let input_var = S.EVar (input_name, loc) in
-  (* LHS = η(F__N(input)) *)
-  let lhs = S.ECall (eta_name,
-              [S.ECall (f_n_name, [input_var], loc)], loc) in
-  (* RHS = G__N(η(input)) *)
-  let rhs = S.ECall (g_n_name,
-              [S.ECall (eta_name, [input_var], loc)], loc) in
-  match normalize fun_idx lhs, normalize fun_idx rhs with
-  | exception Not_substitutable form ->
-      Inconclusive ("the square contains " ^ form ^ ", outside the normalizer's fragment")
-  | lhs_norm, rhs_norm ->
-  if expr_equal lhs_norm rhs_norm then Proven
-  else
-    (* Syntactic normal forms differ. Before giving up, try to decide the
-       equality in the free commutative ring: this closes the cases where the
-       two sides differ only by distributivity or by collecting like terms
-       (x*(a+b) vs x*a + x*b, and similar). On the polynomial fragment this is
-       a decision procedure, so a positive answer is a real proof. *)
-    (* The squares are between Number functions, and Number (f64) is not a
-       ring: the ring solver would prove laws that are false on f64, so it
-       is not consulted here. *)
-    Inconclusive (
-      "post-normalization LHS and RHS are syntactically distinct; "
-      ^ "may still be semantically equal (commutativity, reduction-clauses, etc.)")
-
-(* Helper that returns the normalized LHS and RHS (before the syntactic
- * comparison), so a caller can pass them to an external SMT solver. *)
-let build_normalized_lhs_rhs
-    (fun_idx : (string * S.fun_decl) list)
-    (eta_name : string)
-    (f_n_name : string)
-    (g_n_name : string)
-    (input_name : string) : S.expr * S.expr =
-  let loc = S.dummy_loc in
-  let input_var = S.EVar (input_name, loc) in
-  let lhs = S.ECall (eta_name,
-              [S.ECall (f_n_name, [input_var], loc)], loc) in
-  let rhs = S.ECall (g_n_name,
-              [S.ECall (eta_name, [input_var], loc)], loc) in
-  (normalize fun_idx lhs, normalize fun_idx rhs)

@@ -418,28 +418,6 @@ let tail_diags (l : loaded) : Error_codes.t list =
           branch."))
     (Tail_position.check l.merged)
 
-(* The declared laws: a refuted one rejects the program with its
-   counterexample, and one that is not certified rejects it too. A naturality
-   is proved, never assumed: nothing declares it an axiom. *)
-let law_diags (l : loaded) : Error_codes.t list =
-  List.filter_map
-    (fun (sq : Law_check.square) ->
-       let nt = sq.Law_check.sq_nat in
-       let what = Printf.sprintf "naturality of %s at %s (via %s)"
-           nt.S.nt_name sq.Law_check.sq_morphism sq.Law_check.sq_object in
-       match sq.Law_check.sq_verdict with
-       | Law_check.Proven _ -> None
-       | Law_check.Refuted model ->
-           Some (Error_codes.make ~range:nt.S.nt_loc Error_codes.Law_refuted
-                   (Printf.sprintf "%s is refuted; counterexample: %s" what model))
-       | Law_check.Unknown why ->
-           Some (Error_codes.make ~range:nt.S.nt_loc Error_codes.Law_uncertified
-                   (Printf.sprintf
-                      "%s is not certified (%s). A naturality is proved: give the component \
-                       the fun the square needs, or a `proof fun` of the square"
-                      what why)))
-    (Law_check.check l.merged)
-
 (* The laws of each algebra, on each place that uses it: a refuted one
    rejects the program with its counterexample, one not decided is not
    certified and rejects it too. *)
@@ -623,7 +601,7 @@ let record_file_spaces (l : loaded) : unit =
 let check_all (l : loaded) : Error_codes.t list =
   record_file_spaces l;
   drop_diags l @ boundary_diags l @ union_arm_space_diags l @ topos_layout_diags l
-  @ file_layout_diags l @ entrypoint_diags l @ tail_diags l @ law_diags l @ algebra_law_diags l
+  @ file_layout_diags l @ entrypoint_diags l @ tail_diags l @ algebra_law_diags l
   @ functor_diags l
   @ unhandled_op_diags l
 

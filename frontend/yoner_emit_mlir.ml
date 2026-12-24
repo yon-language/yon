@@ -389,14 +389,6 @@ let main () =
   (* a proven law is part of the compilation's answer *)
   List.iter (fun (what, how) -> Printf.eprintf "%s: proven (%s)\n" what how)
     (List.rev !Functor_check.proven);
-  List.iter (fun (sq : Law_check.square) ->
-      match sq.Law_check.sq_verdict with
-      | Law_check.Proven how ->
-          Printf.eprintf "naturality of %s at %s (via %s): proven (%s)\n"
-            sq.Law_check.sq_nat.Surface_ast.nt_name sq.Law_check.sq_morphism
-            sq.Law_check.sq_object how
-      | _ -> ())
-    !Law_check.last;
   (* Automatic reclaim at last-use (the mechanism `drop X` is the checked
      assertion of): insert an SDrop for each Space at its global last use in the
      entry's main. Runs AFTER check_drops (the inserted drops are legal by
