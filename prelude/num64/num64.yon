@@ -31,7 +31,7 @@ topos where {
    * of its name in the place it returns. The reciprocal of zero does not
    * exist, so `reciprocal` goes into the coproduct of Number with
    * DomainError, as the fun that realizes it. */
-  morphism negate(n: Int64): Int64
+  morphism negate(n: Int64) on error Overflow: Int64
   morphism negate(n: Number): Number
   morphism reciprocal(n: Number) on error DomainError: Number
 

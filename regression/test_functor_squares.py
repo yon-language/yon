@@ -278,15 +278,17 @@ def test_the_image_of_a_generator_is_found_by_its_name_and_its_domain(tmp_path):
     """negate of Int64 and negate of Number each reach their own arrow of the target.
 
     Before, the image was the first morphism of that name, so the generator of Number was taken
-    to the arrow of IntA and refused for an arrow it never asked for. Now the four total squares
-    are decided, and what is left is the partial generator alone: the square of `reciprocal` goes
-    through the coproduct with DomainError, which no functor says where to send."""
+    to the arrow of IntA and refused for an arrow it never asked for: the refusal said so, and
+    that message is what must not come back. What is left is the partial generators, whose
+    squares go through the coproduct with their error place, and the first of them is refused by
+    the arrow it is - name and domain - not by the name alone."""
     rc, out = out_of_num64(tmp_path)
     assert rc != 0, out
-    assert "reciprocal" in out, out
-    # the two negates are not named: their images were found, and their squares certified
-    assert "negate" not in out, out
-    assert "(IntA): IntA" not in out, out
+    # the image was found: no generator is read against an arrow of another domain
+    assert "takes the generator" not in out, out
+    # the square that is left is the partial one, and it says which arrow it is
+    assert "on the generator negate (Int64): Int64" in out, out
+    assert "is not certified" in out, out
 
 
 def test_two_morphisms_of_one_name_and_one_domain_are_refused(tmp_path):

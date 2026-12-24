@@ -27,11 +27,16 @@ place Int64 carried by i64 uses algebra Additive, Multiplicative {
   fun signum(n: Int64): Int64 { return if n > 0 then 1 else if n < 0 then 0 - 1 else 0 }
 
   /* negate is the inverse of the additive group, a generator of the site,
-   * realized by this fun. It carries no law: on Int64 it is neither
-   * involutive (the negation of the minimum overflows) nor additive (the
-   * sum past the maximum overflows). Its laws hold on Word64, the ring that
-   * wraps. */
-  fun negate(n: Int64): Int64 { return 0 - n }
+   * realized by this fun. The negation of the least Int64 leaves the range -
+   * there is no 2^63 here - so the arrow is partial, and its partiality is in
+   * its signature. Where it is defined its two laws hold - the involution and the
+   * additivity - and they are not written here: an equation between two arrows
+   * needs the object its arrow is defined on, and that object has no name yet.
+   * A law written and not proven is a lie, so nothing is written. */
+  fun negate(n: Int64) on error Overflow: Int64 {
+    return if n == min_value then Overflow ⟨ message "negate of the least Int64" ⟩
+           else 0 - n
+  }
 
   /* ─── Comparison ─────────────────────────────────────────── [T] ─── */
 

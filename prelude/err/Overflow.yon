@@ -1,0 +1,6 @@
+/* Overflow — an arithmetic that leaves the range of its type: the negation of
+ * the least Int64, a sum past the greatest. It is not a DomainError: the
+ * operand is in the domain of the operation, and it is the result that has no
+ * room. A different failure is a different mono under Error. `message`
+ * arrives by composition through the mono — nothing to redeclare. */
+place Overflow { this < Error }

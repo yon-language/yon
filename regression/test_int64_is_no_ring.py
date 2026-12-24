@@ -74,11 +74,14 @@ def test_a_law_of_negate_is_refuted_on_int64(tmp_path, law, body):
 
 
 def test_the_prelude_states_no_refuted_law_of_negate():
-    """negate is a generator of the site, realized by the fun of its name: no law stands on it."""
+    """negate is a generator of the site, realized by the fun of its name: no law stands on it.
+
+    The arrow is partial - the negation of the least Int64 leaves the range - so the error is in
+    the signature of the generator and of the fun alike."""
     pkg = (ROOT / "prelude" / "num64" / "num64.yon").read_text()
-    assert "morphism negate(n: Int64): Int64" in pkg, pkg
+    assert "morphism negate(n: Int64) on error Overflow: Int64" in pkg, pkg
     src = (ROOT / "prelude" / "num64" / "Int64.yon").read_text()
-    assert "fun negate(n: Int64): Int64" in src, src
+    assert "fun negate(n: Int64) on error Overflow: Int64" in src, src
     for text in (pkg, src):
         for line in text.splitlines():
             bare = line.strip()
