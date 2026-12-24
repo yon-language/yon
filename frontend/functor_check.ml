@@ -273,7 +273,7 @@ let rec same (c : context) (t : S.ty) (a : S.expr) (b : S.expr) : L.verdict =
            match abstracted c m [ a; b ] with
            | [ a; b ], vars, exact ->
                let st = { S.ls_quants = List.map (fun x -> (S.Forall, x, t)) vars;
-                          ls_body = a; ls_given = false } in
+                          ls_body = a } in
                (match Algebra_check.decide_machine m st (S.EBinop (S.OpEq, a, b, S.dummy_loc)) with
                 | L.Refuted _ when not exact -> L.Unknown "it depends on a fun whose value is not modelled"
                 | v -> v)
@@ -522,17 +522,14 @@ let certify (g : program) (f : functor_) (i : image) : unit =
     | Some (l, _) -> Printf.sprintf "law %s of functor %s" l f.name
     | None -> Printf.sprintf "functor %s on the generator %s, %s(%s(\xe2\x80\xa6)) = %s(%s(\xe2\x80\xa6))"
                 f.name i.of_generator f.name i.of_generator i.of_generator f.name in
-  let given = match i.law with Some (_, st) -> st.S.ls_given | None -> false in
   match decide g i.vars i.result i.before i.after with
-  | L.Proven _ ->
-      if given then refuse f.loc Error_codes.Type_check
-          "%s is declared `is given`, but the certification decides it: remove `is given`" what
+  | L.Proven _ -> ()
   | L.Refuted m -> refuse f.loc Error_codes.Law_refuted "%s is refuted; counterexample: %s" what m
   | L.Unknown why ->
-      if not given then
-        refuse f.loc Error_codes.Law_uncertified
-          "%s is not certified: %s. If it holds, state it as a law of the functor and declare it an axiom, `is given`"
-          what why
+      refuse f.loc Error_codes.Law_uncertified
+        "%s is not certified: %s. A law of a functor is proved, never assumed: write the \
+         clauses the square rests on, or a `proof fun` of the statement"
+        what why
 
 (* [topos_of] reads an end of a functor: the name of a package, or of a world, whose generators are
    those of its packages. *)

@@ -4358,7 +4358,7 @@ and check_cells env ctx (pd : place_decl) : unit tc_result =
   List.fold_left (fun acc m ->
       let* () = acc in
       match m with
-      | FoLaw (name, Some st) when not st.ls_given ->
+      | FoLaw (name, Some st) ->
           (match Hit_env.cell_ends st.ls_body with
            | None -> err pd.pd_loc (Printf.sprintf
                "law %s of %s: a law of a place with arms is a cell: its statement is \
@@ -7103,7 +7103,7 @@ let arm_name_clashes (p : program) : type_error list =
       | TopPlace pd ->
           List.filter_map (function
             | FoOp o -> Some (pd.pd_name, o.op_name, o.op_loc)
-            | FoLaw (l, Some st) when pd.pd_arms <> [] && not st.ls_given ->
+            | FoLaw (l, Some _) when pd.pd_arms <> [] ->
                 Some (pd.pd_name, l, pd.pd_loc)
             | _ -> None) pd.pd_members
       | TopMorph mp -> sited mp.mp_name mp.mp_loc
@@ -7127,7 +7127,7 @@ let arm_name_clashes (p : program) : type_error list =
                        pd.pd_name v.v_name v.v_name pd.pd_name }
           | None -> None) pd.pd_arms
         @ List.filter_map (function
-            | FoLaw (l, Some st) when not st.ls_given ->
+            | FoLaw (l, Some _) ->
                 (match List.filter (fun (h, n, _) -> h = pd.pd_name && n = l) homed with
                  | _ :: _ :: _ ->
                      Some { err_loc = pd.pd_loc; err_code = Error_codes.Arm_name_clash;
@@ -7295,12 +7295,47 @@ let reserved_names (p : program) : type_error list =
    of a user file has a body written in Yon. *)
 let given_outside_prelude (p : program) : type_error list =
   List.filter_map (function
-    | TopFun fd when fd.fn_given && not (in_prelude_file fd.fn_loc) ->
+    | TopFun fd when fd.fn_given && not (Surface_ast.is_axiom_fun fd)
+                     && not (in_prelude_file fd.fn_loc) ->
         Some { err_loc = fd.fn_loc; err_code = Error_codes.Given_outside_prelude;
                err_msg = Printf.sprintf
                  "fun %s is given: the primitives of the runtime are declared \
                   in the prelude only. Write its body in Yon, or call the \
                   library's function."
+                 (Str.global_replace (Str.regexp_string "__") "." fd.fn_name) }
+    | _ -> None) p
+
+(* `axiom fun` states what nothing proves, and the language proves what it holds: it stands
+   only in the house of the raw word, the one that declares the word of a value and the value
+   of a word as primitives of the runtime (CLAUDE.md: SystemOs and the raw memory of a heap).
+   The house is read off the program, never from a list of names: a place is that house when
+   it declares both `word_of` and `value_of` given. Anywhere else the axiom is E2027. *)
+let house_of (name : string) : string option =
+  let n = String.length name in
+  let rec go i =
+    if i + 1 >= n then None
+    else if name.[i] = '_' && name.[i + 1] = '_' then Some (String.sub name 0 i)
+    else go (i + 1) in
+  go 0
+
+let houses_of_the_raw_word (p : program) : string list =
+  let given = List.filter_map (function
+      | TopFun fd when fd.fn_given -> Some fd.fn_name
+      | _ -> None) p in
+  List.filter_map (fun n -> match house_of n with
+      | Some h when n = h ^ "__word_of" && List.mem (h ^ "__value_of") given -> Some h
+      | _ -> None) given
+
+let axiom_outside_raw_word (p : program) : type_error list =
+  let houses = houses_of_the_raw_word p in
+  List.filter_map (function
+    | TopFun fd when Surface_ast.is_axiom_fun fd
+                     && not (match house_of fd.fn_name with
+                             | Some h -> List.mem h houses
+                             | None -> false) ->
+        Some { err_loc = fd.fn_loc; err_code = Error_codes.Axiom_outside_raw_word;
+               err_msg = Printf.sprintf
+                 "axiom fun %s stands outside the house of the raw word: an axiom is what                   nothing proves, and only the word of a value and the value of a word are                   taken for granted. Prove it with a proof fun, or take it as a hypothesis,                   a refined parameter `{ x : A where P }`"
                  (Str.global_replace (Str.regexp_string "__") "." fd.fn_name) }
     | _ -> None) p
 
@@ -7831,43 +7866,6 @@ and check_place_decl (env : Tyenv.env) (ctx : Reduce.ctx) (pd : place_decl) : un
        | FoLaw (_, None) ->
            (* a law named only: its certification is the algebra's *)
            ok ()
-       | FoLaw (name, Some st) when st.ls_given
-                                    && Hashtbl.mem Surface_ast.algebra_places pd.pd_name ->
-           err pd.pd_loc (Printf.sprintf
-             "law %s of the algebra %s is given: a law of an algebra is certified on \
-              each model; `is given` declares an axiom of a place that is not an algebra, \
-              about faces the certification cannot read" name pd.pd_name)
-       | FoLaw (name, Some st) when st.ls_given ->
-           (* an axiom about given faces: it is declared, never certified;
-              its variables range over every type, so each is a type of its
-              own, abstract (the statement is parametric in it) *)
-           let env' = Tyenv.add_vars env
-               (List.map (fun (_, x, t) -> (x, resolve_tparams pd.pd_type_params t)) st.ls_quants) in
-           (* a name in the statement is a fun of the house first *)
-           let rec qualify e = match e with
-             | ECall (f, args, l) ->
-                 let f' = if Tyenv.lookup_fun env (pd.pd_name ^ "__" ^ f) <> None
-                          then pd.pd_name ^ "__" ^ f else f in
-                 ECall (f', List.map qualify args, l)
-             | EBinop (o, a, b, l) -> EBinop (o, qualify a, qualify b, l)
-             | EParen (a, l) -> EParen (qualify a, l)
-             | ENot (a, l) -> ENot (qualify a, l)
-             | EEscape (a, l) -> EEscape (qualify a, l)
-             | EIfThenElse (c, a, b, l) -> EIfThenElse (qualify c, qualify a, qualify b, l)
-             | e -> e in
-           let saved_house = !Surface_ast.open_house in
-           let saved_home = !current_home in
-           Surface_ast.open_house := Some pd.pd_name;
-           current_home := Some pd.pd_name;
-           let r = infer env' ctx (qualify st.ls_body) in
-           Surface_ast.open_house := saved_house;
-           current_home := saved_home;
-           let* t = r in
-           if Dispatcher.type_equal env ctx t (TyPrim "boolean")
-              || Dispatcher.type_equal env ctx t (TyPrim "proposition") then ok ()
-           else err pd.pd_loc (Printf.sprintf
-             "the statement of law %s of %s is a %s; a law states a proposition"
-             name pd.pd_name (Tyenv.ty_to_string t))
        | FoLaw (name, Some st) ->
            (* the statement of a law: its variables range over the carrier,
               the place itself, and it is a proposition *)
@@ -8237,6 +8235,21 @@ and check_type_well_formed (env : Tyenv.env) (t : ty) (loc : location) : unit tc
    check_program's main loop so the user sees every problem at once. Any
    semantic rule (expected_ret, coproduct, effects) MUST land in BOTH — or
    better, be factored into a shared helper like error_sum_of. *)
+(* ─── `axiom fun`: the statement is a type, and nothing is wired ────────
+   An axiom has no body to check and no primitive to find: what is checked is
+   that its statement is a type at all, under its parameters. Where it may
+   stand is E2027, read off the program before this point. *)
+and check_axiom_fun (env : Tyenv.env) (ctx : Reduce.ctx)
+    (fn : fun_decl) : unit tc_result =
+  let rebind_ty = Ty_subst.rigid_type_params fn.fn_type_params in
+  let env' = Tyenv.add_vars env
+      (List.map (fun p -> (p.param_name, rebind_ty p.param_ty)) fn.fn_params) in
+  match fn.fn_return with
+  | None ->
+      err fn.fn_loc (Printf.sprintf
+        "axiom fun %s states nothing: its statement is its return type" fn.fn_name)
+  | Some ret -> ignore ctx; check_type_well_formed env' (rebind_ty ret) fn.fn_loc
+
 (* ─── `is given`: the check that makes the declaration a fact ───────────
    The body is axiomatic, so there is nothing to type-check inside — and
    everything to check outside: the wired implementation must really
@@ -8412,7 +8425,8 @@ and check_fun_decl_at_home (env : Tyenv.env) (ctx : Reduce.ctx) (fn : fun_decl)
     : unit tc_result =
   in_fun_body := true;
   Fun.protect ~finally:(fun () -> in_fun_body := false) @@ fun () ->
-  if fn.fn_given then check_given_fun env ctx fn else
+  if Surface_ast.is_axiom_fun fn then check_axiom_fun env ctx fn
+  else if fn.fn_given then check_given_fun env ctx fn else
   (* Step 1: rebind TyUser -> TyVar wherever the parser produced TyUser
    * for an identifier that's actually a declared type parameter. This
    * gives a clean view: TyVar means "generic, unifies with anything",
@@ -8537,9 +8551,11 @@ and check_fun_decl_accum_at_home (env : Tyenv.env) (ctx : Reduce.ctx)
     (fn : fun_decl) : type_error list =
   in_fun_body := true;
   Fun.protect ~finally:(fun () -> in_fun_body := false) @@ fun () ->
-  (* `is given`: no body to accumulate, but the external check holds here
-     as in the fail-fast twin (every semantic rule lives in both). *)
-  if fn.fn_given then
+  (* `is given` and `axiom fun`: no body to accumulate, but the external check holds
+     here as in the fail-fast twin (every semantic rule lives in both). *)
+  if Surface_ast.is_axiom_fun fn then
+    (match check_axiom_fun env ctx fn with Ok () -> [] | Error e -> [e])
+  else if fn.fn_given then
     (match check_given_fun env ctx fn with Ok () -> [] | Error e -> [e])
   else
   (* Re-do the same logic but always accumulating. *)
@@ -9770,7 +9786,7 @@ let check_program (p : program) : check_result =
         cr_errors = [e] }
   | Ok p ->
   match library_name_collisions p @ reserved_names p @ positivity_errors p @ given_outside_prelude p
-        @ arm_name_clashes p @ masked_ctors p with
+        @ axiom_outside_raw_word p @ arm_name_clashes p @ masked_ctors p with
   | _ :: _ as errs ->
       { cr_env = Tyenv.with_builtins Tyenv.empty; cr_errors = errs }
   | [] ->
@@ -9779,6 +9795,12 @@ let check_program (p : program) : check_result =
      top-level names and the passes below stay on unique names. A no-op when no
      name is shared. *)
   let p = Method_sugar.qualify_homes p in   (* the house gives the name *)
+  (* an axiom is named by its house too: the base of a program reads FnvHeap.retract,
+     not a bare retract that two houses would share *)
+  List.iter (function
+    | TopFun fd when Surface_ast.is_axiom_fun fd ->
+        Hashtbl.replace Surface_ast.axiom_funs (Surface_ast.proof_site fd) fd.fn_name
+    | _ -> ()) p;
   collect_local_returns p;
   Hashtbl.reset internal_homes;
   current_home := None;

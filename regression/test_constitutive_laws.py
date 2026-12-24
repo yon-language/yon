@@ -119,10 +119,13 @@ def test_a_cell_has_a_name_in_the_house(tmp_path):
              "E2005", "giro")
 
 
-def test_a_law_with_is_given_is_an_axiom_and_no_cell(tmp_path):
-    ok = {"Ax": program("test_constitutive_laws/test_a_law_with_is_given_is_an_axiom_and_no_cell_1.yon"),
-          "Uso": _uso(program("test_constitutive_laws/test_a_law_with_is_given_is_an_axiom_and_no_cell_2.yon"))}
-    assert _exit(tmp_path, program("test_constitutive_laws/test_a_law_with_is_given_is_an_axiom_and_no_cell_3.yon"), ok) == 42
+def test_a_law_is_not_declared_an_axiom(tmp_path):
+    """`is given` on a law is gone: a law is proved, and what nothing proves is an `axiom fun`,
+    in the house of the raw word alone."""
+    bad = {"Ax": program("test_constitutive_laws/test_a_law_is_not_declared_an_axiom_1.yon"),
+           "Uso": _uso(program("test_constitutive_laws/test_a_law_is_not_declared_an_axiom_2.yon"))}
+    _refused(tmp_path, program("test_constitutive_laws/test_a_law_is_not_declared_an_axiom_3.yon"), bad,
+             "E1004", "law assioma has no `is given`", "state it with an `axiom fun`")
 
 
 def test_a_path_arm_comes_back_as_a_law(tmp_path):

@@ -10,7 +10,7 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
-195 entries: 111 with their proof, 81 with a draft or a
+195 entries: 113 with their proof, 79 with a draft or a
 proof to write, 3 that wait for the form that takes their place.
 
 ## A. Forms that are gone (grammar, E1003)
@@ -1380,7 +1380,6 @@ error[E1003]: a path applied with @ is written in parentheses before an operator
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`); book 05-functions-and-effects, «Modifiers.»
 - draft: `regression/refusals/drafts/function/dev_constraint_given`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E1004]: a `constraint fun` has a body: `is given` is refused
@@ -1396,7 +1395,6 @@ error[E1004]: a `constraint fun` has a body: `is given` is refused
 
 - book: book 18-the-project, «Proofs in a project»
 - draft: `regression/refusals/drafts/function/dev_proof_given`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E1004]: a `proof fun` has a body: `is given` is refused
@@ -1412,7 +1410,6 @@ error[E1004]: a `proof fun` has a body: `is given` is refused
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`)
 - draft: `regression/refusals/drafts/function/dev_internal_constraint`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E1004]: a `constraint fun` is not internal
@@ -1428,7 +1425,6 @@ error[E1004]: a `constraint fun` is not internal
 
 - book: PROPOSAL: no page of the book says it (`constraint fun`)
 - draft: `regression/refusals/drafts/function/dev_proof_constraint`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E1004]: a fun is a proof or a constraint, not both
@@ -1443,8 +1439,8 @@ error[E1004]: a fun is a proof or a constraint, not both
 ### NO-074 `law-given` · E1004 · grammar
 
 - book: book 06-worlds-and-places, «Certified laws: the algebra you declare is the algebra you get»
+- proof: `regression/canonical_forms/algebra/dev_law_given`
 - draft: `regression/refusals/drafts/algebra/dev_law_given`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E1004]: a law has no `is given`
@@ -1452,15 +1448,14 @@ error[E1004]: a law has no `is given`
    |
  4 |   law commutative ∀a : Pair ∀b : Pair, a + b = b + a is given
    |                                                      ^^^^^^^^
-   = why: an axiom is what is not checked; a law of an algebra is judged
-   = write: (the line goes; the axiom of the heap is written in the type of its handle)
+   = why: `is given` is the hook to the native, a fun or a carrier; a law is proved
+   = write: (the line goes; what nothing proves is an `axiom fun`, in the house of the raw word)
 ```
 
 ### NO-075 `carried-given` · E1004 · grammar
 
 - book: book 06-worlds-and-places, «Sub-objects»
 - draft: `regression/refusals/drafts/fusion/dev_carried_given`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E1004]: `carried by` takes no `is given`
@@ -1475,8 +1470,8 @@ error[E1004]: `carried by` takes no `is given`
 ### NO-148 `nat-given` · E1004 · grammar
 
 - book: book 07-arrows, «One level up: between worlds»
+- proof: `regression/canonical_forms/nat_transform/dev_nat_given`
 - draft: `regression/refusals/drafts/nat_transform/dev_nat_given`
-- state: the code is registered and no step produces it yet
 
 ```
 error[E1004]: a nat transform has no `is given`
@@ -1484,7 +1479,7 @@ error[E1004]: a nat transform has no `is given`
    |
  5 | nat transform Eta from F to G is given {
    |                               ^^^^^^^^
-   = why: a nat transform is given by its component at each object
+   = why: a naturality is proved: its component at each object is the fun the square needs
    = write: nat transform Eta from F to G {
 ```
 

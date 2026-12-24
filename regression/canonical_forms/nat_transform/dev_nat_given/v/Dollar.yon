@@ -1,0 +1,3 @@
+place Dollar { cents Int64
+  fun twice(d: Dollar): Dollar { return Dollar ⟨ cents d.cents * 2 ⟩ }
+}

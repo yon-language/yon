@@ -67,6 +67,9 @@ CORPUS_ROOTS = [
 # is deliberately NOT here: it lives in the corpus (`identity<T>`, `first<A, B>`),
 # enforced by test_leg2_generic_declaration_compiles_and_runs.
 KEYWORD_ALLOWLIST = {
+    "axiom",   # stands only in the house of the raw word, prelude/heap/{Fnv,Leech}Heap.yon,
+               # compiled by every example; in a user file it is E2027, and a refused
+               # fixture does not count: canonical_forms/algebra/dev_law_given is its sibling
     "El",      # kernel decode type; no surface syntax, exercised by the test_el oracle
     "plam",    # the old spelling of walk, refused: canonical_forms/variant/dev_old_plam
     "hit",     # a form of the kernel, refused on the surface: canonical_forms/variant/dev_old_hit

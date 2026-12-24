@@ -189,3 +189,14 @@ def test_a_path_between_paths_is_certified(tmp_path):
     assert rc == 0, err[-800:]
     certified, _ = _kernel_names(err)
     assert "quadrato" in certified, err[-800:]
+
+
+def test_the_base_of_a_program_names_every_axiom():
+    """A certification is never read without its base: the kernel names the axioms the
+    program rests on, and today they are the retract of the word, one per heap."""
+    rc, err = _compile(ROOT / "examples" / "cx_univalence_distinct")
+    assert rc == 0, err[-800:]
+    base = [line.split(": ", 1)[1].strip()
+            for line in err.splitlines() if line.startswith("[core-wf] axioms of the base: ")]
+    assert base, err[-800:]
+    assert base[-1] == "FnvHeap.retract, LeechHeap.retract", base

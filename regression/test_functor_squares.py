@@ -96,9 +96,9 @@ NO = {
     "a false law": (
         SUM, USD_JOIN, DOUBLED % law("∀a : Money ∀b : Money, Spot(add(a, b)) = less(Spot(a), Spot(b))"),
         "E2101", "law sum of functor Spot is refuted; counterexample: in the field cents"),
-    "an axiom that is decided": (
+    "a law declared an axiom": (
         SUM, USD_JOIN, DOUBLED % law("∀a : Money ∀b : Money, Spot(add(a, b)) = join(Spot(a), Spot(b)) is given"),
-        "E2001", "the certification decides it: remove `is given`"),
+        "E1004", "law sum has no `is given`"),
     "a variable of the source outside F": (
         SUM, USD_JOIN, DOUBLED % law("∀a : Money ∀b : Money, Spot(add(a, b)) = join(a, Spot(b))"),
         "E2001", "a is a point of eur, and outside Spot( ) the law speaks of usd: write Spot(a)"),

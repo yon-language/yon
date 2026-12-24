@@ -47,6 +47,12 @@ Marks a function as part of how its owner is built, not of what it offers. Insid
 
 Marks a function as a proof of the statement its type writes: `proof fun plus_zero(n: Nat): plus(n, zero) = n { ... }`. A proof fun terminates (the termination check certifies it), is never `is given`, uses no `while` or `forever`, and calls only proof funs and funs the termination check certifies; it is checked and has no run time, so code that runs does not call it, while naming it in `f <=> g by eta, eps` is allowed, because the compiler checks the laws and at run time the equivalence is its two funs. Inside a proof, the value of a proof fun is a proof of its statement: `plus_zero(m) through one_more`. It comes after `internal` when both are written: `internal proof fun`. A refusal has code E2010.
 
+#### `axiom`
+
+`axiom fun retract<V>(x: V): value_of(word_of(x)) = x` — what nothing proves. The statement is the return type, as in a `proof fun`, the quantifier of a law is the parameter, and there is no body: an axiom is assumed, so there is nothing to check inside and no primitive to wire. It is not `is given`, which hooks a fun or a carrier to the native: the native gives values, an axiom gives a fact.
+
+An axiom stands only in the house of the raw word, the place that declares the word of a value and the value of a word (`FnvHeap`, `LeechHeap`); anywhere else it is E2027, which says to prove it with a `proof fun` or to take it as a hypothesis, a refined parameter `{ x : A where P }`. The kernel names every axiom a program rests on, so a certification is never read without its base.
+
 #### `is given`
 
 `fun f(x: T): U is given` — the body is axiomatic: the compiler realizes it, the language declares its face. It is Java's `native`, and it is the brother of `is <prim>`: that one says the *carrier* is a leaf of the recursion, this one says the *body* is.
@@ -399,7 +405,7 @@ place Entry {
 
 #### `law`
 
-States a law of an algebra over its carrier, with the symbols of logic: `law commutative ∀a : P ∀b : P, a + b = b + a`. It is certified on each model: refuted is E2101, not decided is E2102. In the body of a place with `this >`, a law without `is given` is constitutive: it is a cell of the place, as in `place S1 { this > base  law loop base = base }`. Outside an algebra, a law may end in `is given`: an axiom, declared and never certified, which adds no cell even in a place with `this >`.
+States a law of an algebra over its carrier, with the symbols of logic: `law commutative ∀a : P ∀b : P, a + b = b + a`. It is certified on each model: refuted is E2101, not decided is E2102. In the body of a place with `this >`, a law is constitutive: it is a cell of the place, as in `place S1 { this > base  law loop base = base }`. A law is proved, never assumed: `law … is given` is refused (E1004), and what nothing proves is an `axiom fun`.
 
 #### `fold`
 
@@ -430,7 +436,7 @@ A map between worlds that preserves the categorical structure; composable with `
 
 #### `nat`
 
-A natural transformation between two functors: `nat transform Eta from F to G { for each X by F }`, the clause naming how each component is built. The naturality square (η_Y ∘ F(f) = G(f) ∘ η_X) is its law, decided on the values the program computes with (a Number is an IEEE double, an Int64 a 64-bit integer): proven, it is reported; refuted, the counterexample rejects the program (E2101); neither, it is not certified and rejects the program (E2102) unless the transformation is declared an axiom, `nat transform Eta from F to G is given { … }`. (Example `nat_transform_functor`.)
+A natural transformation between two functors: `nat transform Eta from F to G { for each X by F }`, the clause naming how each component is built. The naturality square (η_Y ∘ F(f) = G(f) ∘ η_X) is its law, decided on the values the program computes with (a Number is an IEEE double, an Int64 a 64-bit integer): proven, it is reported; refuted, the counterexample rejects the program (E2101); neither, it is not certified and rejects the program (E2102). A naturality is proved, never assumed: nothing declares a nat transform an axiom, and `nat transform … is given` is refused (E1004). (Example `nat_transform_functor`.)
 
 #### `compose`
 

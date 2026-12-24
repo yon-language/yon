@@ -22,6 +22,13 @@
      message writes the form to use instead. *)
   let form_gone msg = raise (Error_codes.Refused (Error_codes.Form_gone, msg))
 
+  (* A clause the declaration does not take: the refusal carries its own code,
+     and the message says what to write instead. *)
+  let head_refused msg = raise (Error_codes.Refused (Error_codes.Head_refused, msg))
+
+  let given_gone what name = head_refused (Printf.sprintf
+    "%s %s has no `is given`: `is given` is the hook to the native, a fun or a carrier, and an axiom is what nothing proves. Prove it with a `proof fun`, or state it with an `axiom fun` in the house of the raw word" what name)
+
   let mapping_verb v = Printf.sprintf
     "`%s` is not a clause of a move: a clause is written one way, `field to field by f`" v
   let view_gone () =
@@ -139,6 +146,9 @@
     List.map fst tparams
 
   (* `proof fun`: the mark is kept by the site of the declaration. *)
+  let mark_axiom (fd : fun_decl) : fun_decl =
+    Hashtbl.replace Surface_ast.axiom_funs (Surface_ast.proof_site fd) fd.fn_name; fd
+
   let mark_proof (proof : bool) (fd : fun_decl) : fun_decl =
     if proof then Hashtbl.replace Surface_ast.proof_funs (Surface_ast.proof_site fd) ();
     fd
@@ -223,7 +233,7 @@
 %token GEOM_MORPHISM PULL PUSH
 %token FUNCTOR
 %token IMPORT
-%token INTERNAL PROOF
+%token INTERNAL PROOF AXIOM
 %token CARRIED
 %token LAW
 %token USES
@@ -616,14 +626,14 @@ morph_item:
  * is a two-word contextual phrase, not a reserved keyword pair: `nat`
  * and `transform` stay free as user identifiers. *)
 nat_transform_decl:
-  (* `is given`: the naturality is declared an axiom, accepted without a
-     proof — as `is given` on a fun declares its body. *)
+  | NAT IDENT name = IDENT FROM IDENT TO IDENT IS_GIVEN
+    LBRACE list(nat_transform_binding) RBRACE
+    { given_gone "nat transform" name }
   | NAT kind = IDENT name = IDENT FROM src = IDENT TO tgt = IDENT
-    given = boption(IS_GIVEN)
     LBRACE bindings = list(nat_transform_binding) RBRACE
     { if kind <> "transform" then
         failwith ("expected 'nat transform' declaration, got 'nat " ^ kind ^ "'");
-      { nt_name = name; nt_given = given; nt_on_error = None;
+      { nt_name = name; nt_on_error = None;
         nt_source_morph = src;
         nt_target_morph = tgt;
         nt_components = [];
@@ -917,14 +927,18 @@ place_member_no_on_error:
   | od = operation_decl                   { PbiMember (FoOp od) }
   | LAW l = IDENT                         { PbiMember (FoLaw (l, None)) }
   /* no quantifier: the statement follows the name, to the end of the line */
-  | LAW l = IDENT LAW_STATEMENT body = expr g = boption(IS_GIVEN)
+  | LAW l = IDENT LAW_STATEMENT expr IS_GIVEN      { given_gone "law" l }
+  | LAW l = IDENT law_quantifiers COMMA expr IS_GIVEN { given_gone "law" l }
+  | LAW l = IDENT LAW_STATEMENT body = expr
     { match body with
       | EParen _ -> failwith (Printf.sprintf
           "law %s: the statement follows the name without parentheses: they only group" l)
-      | _ -> PbiMember (FoLaw (l, Some { ls_quants = []; ls_body = body; ls_given = g })) }
-  | LAW l = IDENT q = law_quantifiers COMMA body = expr g = boption(IS_GIVEN)
-    { PbiMember (FoLaw (l, Some { ls_quants = q; ls_body = body; ls_given = g })) }
-  /* the quantifier without its type is the old form: refused, the new one shown */
+      | _ -> PbiMember (FoLaw (l, Some { ls_quants = []; ls_body = body })) }
+  | LAW l = IDENT q = law_quantifiers COMMA body = expr
+    { PbiMember (FoLaw (l, Some { ls_quants = q; ls_body = body })) }
+  /* the quantifier without its type is the old form: refused, the new one shown.
+     The old `is given` is read here too, so the motive is the quantifier and not a
+     bare syntax error. */
   | LAW l = IDENT q = quantifiers LPAREN expr RPAREN boption(IS_GIVEN)
     { untyped_quantifier l q }
   | LAW l = IDENT q = quantifiers COMMA expr boption(IS_GIVEN)
@@ -1039,8 +1053,10 @@ functor_decl:
 
 (* where a generator of the source goes; a law with no statement promises what a functor already is *)
 functor_law:
-  | LAW name = IDENT q = law_quantifiers COMMA body = expr g = boption(IS_GIVEN)
-    { (name, { ls_quants = q; ls_body = body; ls_given = g }) }
+  | LAW name = IDENT law_quantifiers COMMA expr IS_GIVEN
+    { given_gone "law" name }
+  | LAW name = IDENT q = law_quantifiers COMMA body = expr
+    { (name, { ls_quants = q; ls_body = body }) }
   | LAW name = IDENT
     { form_gone (Printf.sprintf
         "`law %s` on a functor states nothing: a functor is given on the objects and the generators of its source, and so it keeps identities and composition"
@@ -1349,6 +1365,19 @@ ident_list:
 /* ─── Function declaration ──────────────────────────────────────────── */
 
 fun_decl:
+  (* `axiom fun` — what nothing proves: the statement is the return type and
+     there is no body. The quantifier of the old law is the parameter, as in a
+     `proof fun`; the checker admits it in the house of the raw word alone and
+     names it in the axioms a program rests on. *)
+  | AXIOM FUN name = IDENT
+    tparams = type_params_opt
+    LPAREN params = param_list RPAREN
+    ret = return_type_decl
+    { mark_axiom { fn_name = name;
+        fn_type_params = bound_params tparams (mk_loc $startpos $endpos);
+        fn_params = params; fn_return = Some ret; fn_on_error = None;
+        fn_visits = []; fn_internal = false; fn_given = true; fn_home = None;
+        fn_body = []; fn_loc = mk_loc $startpos $endpos } }
   (* `is given` — the axiomatic body (Java's `native`): the signature lives
      nel linguaggio, la realizzazione è cablata nel compilatore. Il tycheck
      verifica che esista davvero. Niente graffe: un corpo vuoto direbbe

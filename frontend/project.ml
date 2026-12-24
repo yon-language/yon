@@ -419,8 +419,8 @@ let tail_diags (l : loaded) : Error_codes.t list =
     (Tail_position.check l.merged)
 
 (* The declared laws: a refuted one rejects the program with its
-   counterexample; one neither proven nor declared an axiom (`is given`) is
-   not certified, and rejects it too. *)
+   counterexample, and one that is not certified rejects it too. A naturality
+   is proved, never assumed: nothing declares it an axiom. *)
 let law_diags (l : loaded) : Error_codes.t list =
   List.filter_map
     (fun (sq : Law_check.square) ->
@@ -432,13 +432,12 @@ let law_diags (l : loaded) : Error_codes.t list =
        | Law_check.Refuted model ->
            Some (Error_codes.make ~range:nt.S.nt_loc Error_codes.Law_refuted
                    (Printf.sprintf "%s is refuted; counterexample: %s" what model))
-       | Law_check.Unknown why when not nt.S.nt_given ->
+       | Law_check.Unknown why ->
            Some (Error_codes.make ~range:nt.S.nt_loc Error_codes.Law_uncertified
                    (Printf.sprintf
-                      "%s is not certified (%s). If it holds, declare it an axiom: \
-                       `nat transform %s from %s to %s is given { ... }`"
-                      what why nt.S.nt_name nt.S.nt_source_morph nt.S.nt_target_morph))
-       | Law_check.Unknown _ -> None)
+                      "%s is not certified (%s). A naturality is proved: give the component \
+                       the fun the square needs, or a `proof fun` of the square"
+                      what why)))
     (Law_check.check l.merged)
 
 (* The laws of each algebra, on each place that uses it: a refuted one

@@ -1,0 +1,4 @@
+place Tools {
+  fun one: Number { return 1 }
+  axiom fun same(a: Number, b: Number): a = b
+}

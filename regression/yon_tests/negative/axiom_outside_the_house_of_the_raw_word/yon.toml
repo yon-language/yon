@@ -1,0 +1,8 @@
+[package]
+name = "assioma"
+
+[world.W]
+objects = ["Tools"]
+
+[runtime]
+backend = "memory"

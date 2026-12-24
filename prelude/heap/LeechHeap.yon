@@ -42,8 +42,9 @@ internal place LeechHeap<V> carried by i64 {
   internal fun value_of<T>(w: Word64): T is given
 
   /* the word of a value gives the value back: every type is a retract of
-     the word */
-  law retract ∀x : V, value_of(word_of(x)) = x is given
+     the word. Nothing proves it: it is the one axiom of the base, and the
+     kernel names it in the list a program rests on. */
+  axiom fun retract<V>(x: V): value_of(word_of(x)) = x
 
   /* ─── Putting and reading ────────────────────────────────── [T] ─── */
 

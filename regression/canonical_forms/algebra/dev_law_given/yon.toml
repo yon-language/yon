@@ -1,0 +1,8 @@
+[package]
+name = "dev_law_given"
+
+[world.W]
+objects = ["Pair"]
+
+[runtime]
+backend = "memory"

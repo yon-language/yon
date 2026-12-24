@@ -526,13 +526,11 @@ let canonical_law (carrier : string) (law : string) : S.law_statement option =
   match law with
   | "commutative" ->
       Some { S.ls_quants = all ["a"; "b"];
-             ls_body = S.EBinop (S.OpEq, op (v "a") (v "b"), op (v "b") (v "a"), l);
-             ls_given = false }
+             ls_body = S.EBinop (S.OpEq, op (v "a") (v "b"), op (v "b") (v "a"), l) }
   | "associative" ->
       Some { S.ls_quants = all ["a"; "b"; "c"];
              ls_body = S.EBinop (S.OpEq, op (op (v "a") (v "b")) (v "c"),
-                                 op (v "a") (op (v "b") (v "c")), l);
-             ls_given = false }
+                                 op (v "a") (op (v "b") (v "c")), l) }
   | _ -> None
 
 let read_symbols (ops : S.operation_decl list) (e : S.expr) : S.expr =

@@ -148,6 +148,15 @@ PAIRS = {
                   no=["fixture:" + NEG + "name_of_the_runtime"]),
     "E2026": Pair("E2026", "Scatola.vuota is internal to Scatola", yes=["twin:E2026"],
                   no=["fixture:" + NEG + "internal_fun_outside_its_house"]),
+    # the accepting half is the house of the raw word itself: the axiom of the retract stands
+    # in the prelude's heaps, and the kernel names it in the base of every program
+    # a law of an algebra stands when it is proved; the word `is given` on it is refused
+    "E1004": Pair("E1004", "has no `is given`",
+                  yes=["canon:regression/canonical_forms/algebra/model.expect"],
+                  no=["canon:regression/canonical_forms/algebra/dev_law_given.expect"]),
+    "E2027": Pair("E2027", "stands outside the house of the raw word",
+                  yes=["py:regression/test_core_wf_proofs.py::test_the_base_of_a_program_names_every_axiom"],
+                  no=["fixture:" + NEG + "axiom_outside_the_house_of_the_raw_word"]),
     "E4002": Pair("E4002", "ENTRYPOINT ERROR", yes=["canon:regression/canonical_forms/entrypoint/canonical.expect"],
                   no=["canon:regression/canonical_forms/entrypoint/dev_b.expect"]),
     "Catt_r_yon.factor_through": Pair("", "", site="frontend/catt_r_yon.ml",
@@ -193,7 +202,7 @@ UNCOVERED = {
     "E2009": "produced by a prelude with a heap fun only (OUTSIDE_THE_FIXTURES of test_error_codes.py)",
     "E3003": "the accepting half (a union whose arms live in one Space) is not written",
     # codes registered with no producer (NO_PRODUCER of test_error_codes.py): no "no" yet
-    "E1004": "no producer", "E2014": "no producer", "E2015": "no producer", "E2016": "no producer",
+    "E2014": "no producer", "E2015": "no producer", "E2016": "no producer",
     "E2017": "no producer", "E2018": "no producer",
     "E2022": "no producer", "E2024": "no producer",
     "E4003": "no constructor site",

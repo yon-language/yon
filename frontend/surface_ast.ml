@@ -715,7 +715,6 @@ type quantifier = Forall | Exists
 type law_statement = {
   ls_quants : (quantifier * string * ty) list;
   ls_body : expr;
-  ls_given : bool;   (* `is given`: an axiom, declared and never certified *)
 }
 
 type operation_decl = {
@@ -1028,7 +1027,6 @@ type morph_item_kind =
  * into another morph (both with the same source and target). *)
 type nat_transform_decl = {
   nt_name : string;
-  nt_given : bool;               (* `is given`: the naturality is an axiom *)
   nt_on_error : string option;   (* `on error E`: T + E, the arrow stone *)
   nt_source_morph : string;
   nt_target_morph : string;
@@ -1301,6 +1299,15 @@ let proof_funs : (string * int * int, unit) Hashtbl.t = Hashtbl.create 64
 let proof_site (fd : fun_decl) = (fd.fn_loc.file, fd.fn_loc.start_line, fd.fn_loc.start_col)
 let is_proof_fun (fd : fun_decl) = Hashtbl.mem proof_funs (proof_site fd)
 
+(* The funs declared `axiom fun`, by the site of their declaration, each with its name. An axiom
+   fun states what nothing proves: the statement is its return type, there is no body, and the
+   house it stands in is the raw word's. The names are what a program rests on, and the kernel
+   certifies it with that list. *)
+let axiom_funs : (string * int * int, string) Hashtbl.t = Hashtbl.create 8
+let is_axiom_fun (fd : fun_decl) = Hashtbl.mem axiom_funs (proof_site fd)
+let axiom_names () =
+  List.sort_uniq compare (Hashtbl.fold (fun _ n acc -> n :: acc) axiom_funs [])
+
 (* The sites where a method on a list is that fun of the prelude. *)
 let list_method_sites : (string * int * int * int, string) Hashtbl.t = Hashtbl.create 16
 
@@ -1489,6 +1496,6 @@ let reset_parse_tables () =
   Hashtbl.reset mut_sites; Hashtbl.reset fun_bounds; Hashtbl.reset bare_nullary_decls;
   Hashtbl.reset internal_carrier_sites; Hashtbl.reset arrow_written_in;
   Hashtbl.reset carrier_headers; Hashtbl.reset algebra_written; Hashtbl.reset place_algebras;
-  Hashtbl.reset proof_funs; Hashtbl.reset arrow_home_sites; Hashtbl.reset carrier_models;
+  Hashtbl.reset proof_funs; Hashtbl.reset axiom_funs; Hashtbl.reset arrow_home_sites; Hashtbl.reset carrier_models;
   Hashtbl.reset lifted_lambdas;
   Hashtbl.reset algebra_places; Hashtbl.reset place_term_params

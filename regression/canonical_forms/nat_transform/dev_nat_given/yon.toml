@@ -1,0 +1,13 @@
+[package]
+name = "dev_nat_given"
+
+[world.W]
+objects = ["Money"]
+spaces  = ["w"]
+
+[world.V]
+objects = ["Dollar"]
+spaces  = ["v"]
+
+[runtime]
+backend = "memory"

@@ -1797,9 +1797,9 @@ def test_a_square_is_decided_on_the_values_of_its_carrier(tmp_path, square):
         assert _clean_rejection(r.returncode, out, 'E2101', 'is refuted') and "[E2101]" in out, out
 
 
-def test_an_uncertified_square_is_refused_unless_given(tmp_path):
-    """A square outside the modelled fragment is not certified: refused, and
-    accepted when the transformation is declared an axiom."""
+def test_an_uncertified_square_is_refused_and_no_word_assumes_it(tmp_path):
+    """A square outside the modelled fragment is not certified: refused, and no word declares it
+    an axiom — `is given` on a nat transform is gone, so writing it is refused in its turn."""
     fa, ga = "(stay b).start", "b"
     d1, d2 = tmp_path / "plain", tmp_path / "given"
     d1.mkdir(); d2.mkdir()
@@ -1809,7 +1809,8 @@ def test_an_uncertified_square_is_refused_unless_given(tmp_path):
     r2 = subprocess.run([str(ROOT / "toolchain" / "yonc"),
                          str(_square_project(d2, "Number", fa, ga, given=True)),
                          "-o", str(d2 / "out")], capture_output=True, text=True, timeout=120)
-    assert r2.returncode == 0, r2.stderr
+    out2 = r2.stdout + r2.stderr
+    assert _clean_rejection(r2.returncode, out2, 'E1004', 'nat transform Eta has no `is given`'), out2
 
 
 def test_a_naturality_verdict_reaches_whoever_compiles(tmp_path):
@@ -2797,6 +2798,32 @@ def test_is_given_outside_the_prelude_is_refused(tmp_path):
     rc, out = _compile(proj, tmp_path / "exe")
     assert _clean_rejection(rc, out, 'E2007', 'prelude only') and "[E2007]" in out, out
     assert "fun Tools.f is given" in out and "prelude only" in out, out
+
+
+def test_an_axiom_outside_the_house_of_the_raw_word_is_refused(tmp_path):
+    # an axiom is what nothing proves, and only the word of a value and the value of a word
+    # are taken for granted: elsewhere the statement is proved or assumed as a hypothesis
+    proj = _one_place_project(
+        tmp_path, "Tools",
+        program("test_audit_probes/test_an_axiom_outside_the_house_of_the_raw_word_is_refused_1.yon"),
+        program("test_audit_probes/test_an_axiom_outside_the_house_of_the_raw_word_is_refused_2.yon"))
+    rc, out = _compile(proj, tmp_path / "exe")
+    assert _clean_rejection(rc, out, 'E2027', 'house of the raw word') and "[E2027]" in out, out
+    assert "axiom fun Tools.same stands outside the house of the raw word" in out, out
+    assert "Prove it with a proof fun, or take it as a hypothesis" in out, out
+
+
+def test_the_house_of_the_raw_word_is_not_faked_in_a_user_file(tmp_path):
+    # the house that carries an axiom is the one declaring the word of a value and the value
+    # of a word: a user file cannot become that house, because those primitives of the runtime
+    # are declared in the prelude only. Without this, the axiom would travel with its house.
+    proj = _one_place_project(
+        tmp_path, "Tools",
+        program("test_audit_probes/test_the_house_of_the_raw_word_is_not_faked_in_a_user_file_1.yon"),
+        program("test_audit_probes/test_the_house_of_the_raw_word_is_not_faked_in_a_user_file_2.yon"))
+    rc, out = _compile(proj, tmp_path / "exe")
+    assert _clean_rejection(rc, out, 'E2007', 'prelude only') and "[E2007]" in out, out
+    assert "fun Tools.word_of is given" in out and "fun Tools.value_of is given" in out, out
 
 
 def test_a_library_place_is_extended_with_this_under(tmp_path):

@@ -22,6 +22,7 @@
 word	absent	constant
 word	algebra	word
 word	as	word
+word	axiom	storage
 word	back	hott
 word	by	word
 word	carried	word

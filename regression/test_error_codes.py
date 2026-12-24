@@ -45,7 +45,6 @@ EMIT = ROOT / "frontend" / "_build" / "default" / "yoner_emit_mlir.exe"
 NO_PRODUCER = {
     # The codes of the catalogue of refusals (notes/yonmd/catalogo-no.md), registered
     # before their producers: each leaves this list in the step that produces it.
-    "E1004": "Head_refused: produced by the refusals of a clause a declaration does not take",
     "E2014": "Stream_read_twice: produced when the second read of a Stream is refused (ROADMAP B10.17 (af))",
     "E2015": "Name_rebound: produced when the checker refuses a name bound again",
     "E2016": "Constraint_refuted: produced with the constraint funs",

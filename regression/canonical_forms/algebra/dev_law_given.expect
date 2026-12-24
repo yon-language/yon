@@ -1,0 +1,7 @@
+status: reject_clean
+exit: 1
+code: E1004
+match: law commutative has no `is given`
+note: |
+  `is given` is the hook to the native, a fun or a carrier. A law is proved, and what
+  nothing proves is an `axiom fun`, in the house of the raw word alone.

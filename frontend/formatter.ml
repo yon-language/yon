@@ -418,7 +418,10 @@ let fmt_fun (f : fmt) (fn : fun_decl) : unit =
        && Hashtbl.mem Surface_ast.bare_nullary_decls
             (fn.fn_loc.file, fn.fn_loc.start_line, fn.fn_loc.start_col)
     then "" else "(" ^ params ^ ")" in
-  if fn.fn_given then
+  if Surface_ast.is_axiom_fun fn then
+    (* `axiom fun`: the statement is the return type, and nothing follows it *)
+    line f (Printf.sprintf "axiom fun %s%s%s%s" fn.fn_name tps dom ret)
+  else if fn.fn_given then
     (* `is given`: no body to print — the signature and the word *)
     line f (Printf.sprintf "%sfun %s%s%s%s%s%s is given"
               prefix fn.fn_name tps dom oerr ret visits)
@@ -483,9 +486,8 @@ let fmt_law (l : string) (st : law_statement) : string =
   let q = String.concat " " (List.map (fun (k, x, t) ->
       (match k with Forall -> "\xe2\x88\x80" | Exists -> "\xe2\x88\x83") ^ x ^ " : " ^ fmt_ty t)
       st.ls_quants) in
-  Printf.sprintf "law %s %s%s%s" l q
+  Printf.sprintf "law %s %s%s" l q
     ((if st.ls_quants = [] then "" else ", ") ^ fmt_statement st.ls_body)
-    (if st.ls_given then " is given" else "")
 
 let fmt_place ?(close = true) (f : fmt) (pd : place_decl) : unit =
   (* `internal place P carried by C` / `place P carried by C` *)
@@ -578,9 +580,8 @@ let fmt_functor (f : fmt) (ft : functor_decl) : unit =
 
 let fmt_nat_transform (f : fmt) (nt : nat_transform_decl) : unit =
   (* the surface keyword is two words, `nat transform`, not `nat_transform`. *)
-  line f (Printf.sprintf "nat transform %s from %s to %s%s {"
-            nt.nt_name nt.nt_source_morph nt.nt_target_morph
-            (if nt.nt_given then " is given" else ""));
+  line f (Printf.sprintf "nat transform %s from %s to %s {"
+            nt.nt_name nt.nt_source_morph nt.nt_target_morph);
   f.indent <- f.indent + 1;
   List.iter (fun (obj, tgt) ->
     line f (Printf.sprintf "for each %s by %s" obj tgt)
@@ -795,7 +796,7 @@ let top_names (prog : program) : string list =
     | TopWorld wd -> Some ("world:" ^ wd.wd_name)
     | TopFunctor ft -> Some ("functor:" ^ ft.ft_fun.fn_name)
     | TopNatTransform nt ->
-        Some ("nat:" ^ nt.nt_name ^ (if nt.nt_given then ":given" else ""))
+        Some ("nat:" ^ nt.nt_name)
     | TopSpace sd -> Some ("space:" ^ sd.sd_name)
     | TopMove mv -> Some ("move:" ^ mv.mv_name)
     | TopTopos td -> Some ("topos:" ^ td.tp_name)

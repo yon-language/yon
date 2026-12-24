@@ -643,9 +643,16 @@ let main () =
      well-formed program always passes. *)
   (match Core_wf.certify_program desugared with
    | Ok r ->
-       if (try Sys.getenv "YON_CORE_WF" = "1" with Not_found -> false) then
+       if (try Sys.getenv "YON_CORE_WF" = "1" with Not_found -> false) then begin
          Printf.eprintf "[core-wf] %d dependent types certified, %d skipped (out of fragment)\n"
            r.Core_wf.certified r.Core_wf.skipped;
+         (* the base: what the certification rests on and no proof reaches *)
+         Printf.eprintf "[core-wf] axioms of the base: %s\n"
+           (match r.Core_wf.axioms with
+            | [] -> "none"
+            | xs -> String.concat ", "
+                      (List.map (Str.global_replace (Str.regexp_string "__") ".") xs))
+       end;
        if r.Core_wf.proofs_refuted <> [] then begin
          List.iter (fun (name, _) ->
            Printf.eprintf "%s\n" (Error_codes.to_cli (Error_codes.make Error_codes.Proof_rule

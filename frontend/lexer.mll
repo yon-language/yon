@@ -23,6 +23,9 @@
       "internal", INTERNAL;
       (* `proof fun`: the fun is a proof of the statement its type writes *)
       "proof", PROOF;
+      (* `axiom fun`: the statement its type writes is assumed, in the house of
+         the raw word alone *)
+      "axiom", AXIOM;
       "place", PLACE;
       (* `this` heads the coproduct clause of a block place: `this > A :U B`
          names the arms (sub-objects) that this place is the sum of. *)

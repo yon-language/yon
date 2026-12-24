@@ -144,7 +144,7 @@ let qualify_arms ?(house_fun = fun (_ : string) -> false)
 (* A place with arms and laws is a computad: the arms are its 0-cells, a law a cell. *)
 let signature_of_place ?house_fun (pd : place_decl) : hit_signature option =
   let cells = List.filter_map (function
-      | FoLaw (name, Some st) when not st.ls_given ->
+      | FoLaw (name, Some st) ->
           (match cell_ends st.ls_body with
            | Some (premise, left, right) ->
                let own = qualify_arms ?house_fun pd (List.map (fun (_, x, _) -> x) st.ls_quants) in

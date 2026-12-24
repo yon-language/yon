@@ -1,0 +1,5 @@
+place Tools {
+  fun word_of<V>(x: V): Int64 is given
+  fun value_of<V>(w: Int64): V is given
+  axiom fun same(a: Number, b: Number): a = b
+}

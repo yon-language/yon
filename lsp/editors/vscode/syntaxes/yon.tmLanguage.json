@@ -59,7 +59,7 @@
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",
           "name": "storage.type.yon",
-          "match": "\\b(cell|fun|functor|geomorph|import|internal|morph|morphism|move|nat|operation|place|proof|prop|reduction|space|this|topos)\\b"
+          "match": "\\b(axiom|cell|fun|functor|geomorph|import|internal|morph|morphism|move|nat|operation|place|proof|prop|reduction|space|this|topos)\\b"
         },
         {
           "comment": "generated from regression/GRAMMAR.tokens, do not edit (python3 tools/gen_highlighters.py)",

@@ -245,9 +245,9 @@ def test_a_law_of_an_algebra_is_not_given(tmp_path):
     r = subprocess.run([str(YONC), str(proj), "-o", str(tmp_path / "exe")],
                        capture_output=True, text=True, timeout=300)
     out = r.stdout + r.stderr
-    assert r.returncode != 0 and "E2001" in out, out
-    assert ("law commutative of the algebra Plus is given: a law of an algebra is "
-            "certified on each model") in out, out
+    assert r.returncode != 0 and "E1004" in out, out
+    assert "law commutative has no `is given`" in out, out
+    assert "Prove it with a `proof fun`, or state it with an `axiom fun`" in out, out
 
 
 def test_an_import_does_not_take_a_name_of_the_heaps_house(tmp_path):

@@ -1,0 +1,7 @@
+topos where {
+}
+functor F(m: Money): Dollar from w to v { return Dollar ⟨ cents m.cents ⟩ }
+functor G(m: Money): Dollar from w to v { return Dollar ⟨ cents m.cents * 2 ⟩ }
+nat transform Eta from F to G is given {
+  for each Money by twice
+}

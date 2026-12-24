@@ -27,6 +27,7 @@ let tok_name = function
   | Parser.IMPORT -> "IMPORT"
   | Parser.INTERNAL -> "INTERNAL"
   | Parser.PROOF -> "PROOF"
+  | Parser.AXIOM -> "AXIOM"
   | Parser.LAW -> "LAW"
   | Parser.USES -> "USES"
   | Parser.ALGEBRA -> "ALGEBRA"

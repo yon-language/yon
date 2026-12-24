@@ -61,7 +61,9 @@ morph_item ::= IDENT IDENT LPAREN param_list RPAREN return_type_decl? LBRACE
              | IDENT MORPHISM_KW IDENT VIA_KW IDENT
              | LAW IDENT
 
-nat_transform_decl ::= NAT IDENT IDENT FROM IDENT TO IDENT IS_GIVEN? LBRACE
+nat_transform_decl ::= NAT IDENT IDENT FROM IDENT TO IDENT IS_GIVEN LBRACE
+                       nat_transform_binding* RBRACE
+                     | NAT IDENT IDENT FROM IDENT TO IDENT LBRACE
                        nat_transform_binding* RBRACE
 
 nat_transform_binding ::= FOR EACH IDENT BY IDENT
@@ -139,8 +141,10 @@ place_member_no_on_error ::= field_or_cell
                            | variant_clause
                            | operation_decl
                            | LAW IDENT
-                           | LAW IDENT LAW_STATEMENT expr IS_GIVEN?
-                           | LAW IDENT law_quantifiers COMMA expr IS_GIVEN?
+                           | LAW IDENT LAW_STATEMENT expr IS_GIVEN
+                           | LAW IDENT law_quantifiers COMMA expr IS_GIVEN
+                           | LAW IDENT LAW_STATEMENT expr
+                           | LAW IDENT law_quantifiers COMMA expr
                            | LAW IDENT quantifiers LPAREN expr RPAREN
                              IS_GIVEN?
                            | LAW IDENT quantifiers COMMA expr IS_GIVEN?
@@ -184,7 +188,8 @@ functor_decl ::= FUNCTOR IDENT LPAREN param_list RPAREN return_type_decl FROM
                | FUNCTOR IDENT LPAREN param_list RPAREN FROM IDENT TO IDENT
                  functor_law* LBRACE
 
-functor_law ::= LAW IDENT law_quantifiers COMMA expr IS_GIVEN?
+functor_law ::= LAW IDENT law_quantifiers COMMA expr IS_GIVEN
+              | LAW IDENT law_quantifiers COMMA expr
               | LAW IDENT
 
 standalone_op ::= operation_decl
@@ -293,7 +298,9 @@ field_path ::= IDENT (DOT IDENT)*
 
 ident_list ::= IDENT (COMMA IDENT)*
 
-fun_decl ::= INTERNAL? PROOF? FUN IDENT type_params_opt LPAREN param_list
+fun_decl ::= AXIOM FUN IDENT type_params_opt LPAREN param_list RPAREN
+             return_type_decl
+           | INTERNAL? PROOF? FUN IDENT type_params_opt LPAREN param_list
              RPAREN on_error_clause? return_type_decl? visits_clause IS_GIVEN
            | INTERNAL? PROOF? FUN IDENT type_params_opt return_type_decl?
              visits_clause IS_GIVEN

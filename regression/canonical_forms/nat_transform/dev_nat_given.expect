@@ -1,0 +1,7 @@
+status: reject_clean
+exit: 1
+code: E1004
+match: nat transform Eta has no `is given`
+note: |
+  A naturality is proved, never assumed: the component at each object is the fun the square
+  needs. Nothing declares a nat transform an axiom.

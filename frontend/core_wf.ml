@@ -31,6 +31,9 @@ open Ast
 let prim_codes = [ "number"; "money"; "text"; "boolean"; "unit" ]
 
 type report = { certified : int; skipped : int; bodies_checked : int; bodies_skipped : int;
+                (* the axioms the program rests on: what nothing proves, named one by one, so a
+                   certification is never read without its base *)
+                axioms : string list;
                 proofs_certified : string list;
                 proofs_skipped : (string * string) list;
                 (* the proofs whose body the kernel finds does not prove the statement:
@@ -333,6 +336,7 @@ let certify_program (dr : Desugar.desugar_result) : (report, string) result =
 
   if !errs = [] then
     Ok { certified = !certn; skipped = !skipn;
+         axioms = Surface_ast.axiom_names ();
          bodies_checked = !bchk; bodies_skipped = !bskip;
          proofs_certified = List.rev !proofs_ok;
          proofs_skipped = List.rev !proofs_skip;
