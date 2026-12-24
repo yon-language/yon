@@ -5000,9 +5000,21 @@ and check_node (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) (expected : ty) :
           if Dispatcher.type_equal env ctx annotated dom then
             k (Tyenv.add_var env pn dom)
           else
+            (* The annotation of a lambda parameter is read as a place, and the expected type
+               comes from the signature, where a type parameter is a variable: written the same,
+               they are not the same type here, and a refusal that printed both would say
+               `expected X, got X`. The parameter of a generic fun is left unwritten: its type
+               is the one the signature gives. *)
+            let same_name =
+              List.exists (fun v -> annotated = TyUser v) (Ty_subst.type_vars dom) in
             err (location_of_expr e)
-              (Printf.sprintf "lambda parameter %s: expected %s, got %s"
-                 pn (Tyenv.ty_to_string dom) (Tyenv.ty_to_string annotated))
+              (if same_name then
+                 Printf.sprintf
+                   "lambda parameter %s: %s is the type parameter of the fun this lambda is written in, and an annotation names a place: leave it out, the signature gives the type"
+                   pn (Tyenv.ty_to_string dom)
+               else
+                 Printf.sprintf "lambda parameter %s: expected %s, got %s"
+                   pn (Tyenv.ty_to_string dom) (Tyenv.ty_to_string annotated))
         else
           let u = Ty_subst.lambda_unknown pn lam_loc in
           let was = Tyenv.ty_to_string u in

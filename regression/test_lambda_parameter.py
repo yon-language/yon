@@ -92,3 +92,28 @@ def test_a_block_body_is_a_lambda_too(tmp_path):
 
 def test_an_annotated_parameter_needs_no_use(tmp_path):
     _exits(tmp_path, program("test_lambda_parameter/test_an_annotated_parameter_needs_no_use_1.yon"), 42)
+
+
+# ─── a lambda inside a generic fun ────────────────────────────────────────────
+# The post-composition of two arrows - what the Yoneda embedding does to an arrow - is a fun
+# whose parameters are funs, and whose body is a lambda: its parameter's type is the type
+# parameter of the fun it is written in. Unannotated it is read from the signature and the
+# program runs. Annotated it is refused, because the annotation names a place and the signature
+# carries a variable, and the refusal says which of the two it is and what to write.
+
+def test_the_arrow_of_a_generic_fun_composes_unannotated(tmp_path):
+    """twice after inc, at 20, is 42: the composite is a value and it is applied."""
+    _exits(tmp_path, program(
+        "test_lambda_parameter/test_the_arrow_of_a_generic_fun_composes_unannotated_1.yon"), 42)
+
+
+def test_an_annotation_that_names_the_funs_type_parameter_is_refused(tmp_path):
+    """The refusal used to print `expected X, got X`, which says nothing. It now says that X is
+    the type parameter of the fun the lambda is written in, and that the annotation goes."""
+    _, r = _build(tmp_path, program(
+        "test_lambda_parameter/test_an_annotation_that_names_the_funs_type_parameter_is_refused_1.yon"))
+    out = r.stdout + r.stderr
+    assert r.returncode != 0 and "E2001" in out, out
+    assert "X is the type parameter of the fun this lambda is written in" in out, out
+    assert "leave it out, the signature gives the type" in out, out
+    assert "expected X, got X" not in out, out

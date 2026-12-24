@@ -1,0 +1,7 @@
+  fun after<X, P, Q>(f: P -> Q, g: X -> P): X -> Q { return fun (x: X) => f(g(x)) }
+  fun twice(n: Number): Number { return n * 2 }
+  fun inc(n: Number): Number { return n + 1 }
+  fun main: Number {
+    h := after(twice, inc)
+    return h(20)
+  }
