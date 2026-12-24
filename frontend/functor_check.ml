@@ -547,13 +547,18 @@ let image_by_name (g : program) (f : functor_) (op : S.operation_decl) : image =
         before = S.ECall (f.name, [ S.ECall (h ^ "__" ^ n, List.map var vars, l) ], l);
         after = S.ECall (k ^ "__" ^ n, List.map (fun v -> S.ECall (f.name, [ var v ], l)) vars, l) }
 
+(* An image stands for one arrow, so it is found by the name and the domain of that arrow: the
+   variables of the square are the domain, in the order the generator gives them. Found by the
+   name alone, the image of one of two homonymous generators would be read against the square of
+   the other. *)
+let image_of_arrow (op : S.operation_decl) (i : image) : bool =
+  i.of_generator = op.S.op_name && List.map (fun (_, t) -> place_of t) i.vars = domain_of op
+
 let images (g : program) (f : functor_) : image list =
   let laws = List.concat_map (fun (ft : S.functor_decl) ->
       List.map (fun (l, st) -> (l, st, ft.S.ft_loc)) ft.S.ft_laws) f.clauses in
   let by_law = List.map (image_of_law g f) laws in
-  (* a law speaks of one arrow: its name and the domain its quantifiers give *)
-  let of_arrow (op : S.operation_decl) (i : image) =
-    i.of_generator = op.S.op_name && List.map (fun (_, t) -> place_of t) i.vars = domain_of op in
+  let of_arrow = image_of_arrow in
   List.iter (fun (op : S.operation_decl) ->
     match List.filter (of_arrow op) by_law with
     | _ :: { law = Some (l, _); _ } :: _ ->
@@ -662,9 +667,15 @@ let naturality (g : program) (n : nat_) (op : S.operation_decl) (i : image) : un
                         [ S.ECall (h ^ "__" ^ op.S.op_name,
                                    List.map (fun (x, _) -> S.EVar (x, l)) vars, l) ], l) ], l) in
   let after = through g n vars i.after in
+  (* with two generators of one name, the square says which arrow it is: the name alone is
+     no arrow *)
+  let which =
+    if List.length (List.filter (fun (o : S.operation_decl) -> o.S.op_name = op.S.op_name)
+                      f.w.generators) > 1
+    then " " ^ arrow_of op else "" in
   let what =
-    Printf.sprintf "naturality of %s at the generator %s, %s(%s(\xe2\x80\xa6)) = %s(%s(\xe2\x80\xa6))"
-      n.nt.S.nt_name op.S.op_name n.nt.S.nt_name op.S.op_name op.S.op_name n.nt.S.nt_name in
+    Printf.sprintf "naturality of %s at the generator %s%s, %s(%s(\xe2\x80\xa6)) = %s(%s(\xe2\x80\xa6))"
+      n.nt.S.nt_name op.S.op_name which n.nt.S.nt_name op.S.op_name op.S.op_name n.nt.S.nt_name in
   match decide g vars result before after with
   | L.Proven _ -> ()
   | L.Refuted m -> refuse l Error_codes.Law_refuted "%s is refuted; counterexample: %s" what m
@@ -706,7 +717,7 @@ let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
                     nt.S.nt_name obj obj source.w.tp (list_objects source.w)) nt.S.nt_via_bindings;
             let by_generator = images g target in
             List.iter (fun (op : S.operation_decl) ->
-                match List.find_opt (fun i -> i.of_generator = op.S.op_name) by_generator with
+                match List.find_opt (image_of_arrow op) by_generator with
                 | Some i -> naturality g n op i
                 | None -> ()) source.w.generators;
             []

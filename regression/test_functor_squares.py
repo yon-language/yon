@@ -299,3 +299,66 @@ def test_two_morphisms_of_one_name_and_one_domain_are_refused(tmp_path):
     assert "E2001" in out, out
     assert ("the topos w has two morphisms negate of the domain IntA: an arrow is its name "
             "and its domain") in out, out
+
+# ─── Two generators of one name, and one square of the two is false ───────────
+#
+# The square of a transformation looked its generator's image up by name alone: of two
+# homonymous generators the second was read against the image of the first, so a false square
+# at the second was never decided. An image stands for an arrow, and an arrow is its name and
+# its domain - here the two `add` differ by arity, and their images land in two places, so
+# reading one for the other cannot be mistaken for the right square.
+
+A_COIN = """place Coin {
+  cents Int64
+  fun add(c: Coin): Coin { return Coin \u27e8 cents c.cents + 1 \u27e9 }
+}
+"""
+A_CENT = """place Cent {
+  cents Int64
+  fun add(d: Cent): Cent { return Cent \u27e8 cents d.cents + 2 \u27e9 }
+  fun same(d: Cent): Cent { return d }
+  fun shift(d: Cent): Cent { return Cent \u27e8 cents d.cents + 1 \u27e9 }
+  fun twice(d: Cent): Cent { return Cent \u27e8 cents d.cents * 2 \u27e9 }
+}
+"""
+TWO_ADDS = ("topos where {\n  morphism add(a: Money, b: Money): Money\n"
+            "  morphism add(c: Coin): Coin\n}\n")
+USD_TWO = ("topos where {\n  morphism add(a: Dollar, b: Dollar): Dollar\n"
+           "  morphism add(d: Cent): Cent\n}\n")
+SPOT_TWO = (DOUBLED % "") + "functor Spot(c: Coin): Cent from eur to usd { return Cent \u27e8 cents c.cents * 2 \u27e9 }\n"
+TRIPLE_TWO = TRIPLED + "functor Triple(c: Coin): Cent from eur to usd { return Cent \u27e8 cents c.cents * 2 \u27e9 }\n"
+
+
+def build_two_adds(tmp_path, at_money, at_coin):
+    """Two generators named add, one of Money and one of Coin, landing in two places of usd."""
+    nt = (f"nat transform Eta from Spot to Triple {{\n"
+          f"  for each Money by {at_money}\n  for each Coin by {at_coin}\n}}\n")
+    eur = TWO_ADDS + SPOT_TWO + TRIPLE_TWO + nt
+    return build(tmp_path, eur, USD_TWO, "", ENTRY,
+                 {"usd/Dollar.yon": DOLLAR_MORE, "eur/Coin.yon": A_COIN, "usd/Cent.yon": A_CENT,
+                  "yon.toml": TOML.replace('objects = ["Money"]', 'objects = ["Money", "Coin"]')
+                                  .replace('objects = ["Dollar"]', 'objects = ["Dollar", "Cent"]')})
+
+
+def test_two_generators_of_one_name_each_have_their_own_square(tmp_path):
+    """Both squares hold: the identity of either place commutes with the add that lands there.
+
+    Triple doubles on Coin as Spot does, so the component at Coin is the identity of Cent."""
+    rc, out, exe = build_two_adds(tmp_path, "same", "same")
+    assert rc == 0, out
+    assert subprocess.run([str(exe)]).returncode == 0
+
+
+def test_the_false_square_of_the_second_of_two_homonyms_is_refuted(tmp_path):
+    """The component at Money commutes with its add, the one at Coin does not: doubling a coin
+    before adding one is not adding one before doubling, so only the second square is false.
+
+    Found by the name alone, the generator add of Coin was read against the image of the generator
+    add of Money. The refusal names the arrow with its domain, because the name alone is no
+    arrow."""
+    rc, out, _ = build_two_adds(tmp_path, "same", "twice")
+    assert rc != 0, out
+    assert "E2101" in out, out
+    assert ("naturality of Eta at the generator add (Coin): Coin, "
+            "Eta(add(\u2026)) = add(Eta(\u2026)) is refuted") in out, out
+    assert "counterexample: in the field cents" in out, out
