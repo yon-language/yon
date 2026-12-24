@@ -78,8 +78,11 @@ def test_what_has_no_lowering_is_refused_by_the_checker(tmp_path, use, words):
     ("take(1, 1)", "take"), ("sum_take(1, 3)", "sum_take"), ("iterate(1, 0)", "iterate")],
     ids=["take", "sum_take", "iterate"])
 def test_an_operation_of_the_streams_is_named_with_its_house(tmp_path, call, name):
+    """The bare name is no arrow: the refusal says which houses hold it, and to write one."""
     _refused(tmp_path, f"  fun main: Number {{ return {call} }}\n",
-             f"unknown function or operation: {name}")
+             f"{name} is in")
+    _refused(tmp_path, f"  fun main: Number {{ return {call} }}\n",
+             f"Stream.{name}")
 
 
 def test_a_result_nobody_writes_is_that_of_the_body(tmp_path):

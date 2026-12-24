@@ -2651,6 +2651,32 @@ let type_of_point (env : Tyenv.env) (arm : string) (c : string) (loc : location)
   | [] -> TyUser c
   | ps -> TyApp (c, List.map (fun v -> Ty_subst.call_unknown arm v loc) ps)
 
+(* An arrow is its name and its domain. A bare name that no fun of the program carries may still be
+   the arrow of one or more houses: there the call wants the house, and the refusal says which. *)
+let houses_of_arrow (env : Tyenv.env) (name : string) : string list =
+  let sfx = "__" ^ name in
+  let n = String.length sfx in
+  List.sort_uniq compare
+    (List.filter_map (fun ((k : string), _) ->
+         let lk = String.length k in
+         if lk > n && String.sub k (lk - n) n = sfx then
+           let house = String.sub k 0 (lk - n) in
+           if house <> "" && house.[0] <> '_' then Some house else None
+         else None)
+       env.Tyenv.funs)
+
+let in_the_houses (name : string) (houses : string list) : string =
+  let arrows = List.map (fun h -> h ^ "." ^ name) houses in
+  match arrows with
+  | [ one ] ->
+      Printf.sprintf
+        "%s is in the house %s: an arrow is its name and its domain, so write %s"
+        name (List.hd houses) one
+  | _ ->
+      Printf.sprintf
+        "%s is in %d houses, %s: an arrow is its name and its domain, so write the house"
+        name (List.length arrows) (String.concat ", " arrows)
+
 let rec infer (env : Tyenv.env) (ctx : Reduce.ctx) (e : expr) : ty tc_result =
   let before = !Surface_ast.bind_count in
   let r = Result.map deref_lambda_unknown (infer_node env ctx e) in
@@ -5780,7 +5806,13 @@ and check_call (env : Tyenv.env) (ctx : Reduce.ctx)
                               err loc (Printf.sprintf
                                 "Stream.%s was renamed: the channel family lives under Wire (use Wire.%s). Stream is the sequence: map, filter, fold." op op)
                           | _ ->
-                              err loc (Printf.sprintf "unknown function or operation: %s" name))))
+                              (* An arrow is its name and its domain: the name may be the arrow of
+                                 one or more houses, and then it is the house that is missing, not
+                                 the arrow. *)
+                              (match houses_of_arrow env name with
+                               | [] ->
+                                   err loc (Printf.sprintf "unknown function or operation: %s" name)
+                               | houses -> err loc (in_the_houses name houses)))))
            | many ->
                err loc
                  (Printf.sprintf

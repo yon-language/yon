@@ -105,7 +105,23 @@ def test_method_absent_for_receiver_type_is_rejected(tmp_path, method):
     rc, out = _reject(tmp_path, {"Square": SQUARE, "Circle": CIRCLE_RADIUS, "Tri": TRI}, main)
     assert rc != 0, f"t.{method}() on a Tri compiled: dispatched to another place's method"
     assert "TYPE ERROR [E2001]" in out, out
-    assert f"unknown function or operation: {method}" in out, out
+    # the arrow is not unknown: it is the arrow of other houses, and the refusal names them
+    assert f"{method} is in" in out and "an arrow is its name and its domain" in out, out
+    assert (f"Square.{method}" in out or f"Circle.{method}" in out), out
+
+
+def test_a_bare_arrow_of_two_houses_names_them(tmp_path):
+    """A bare call whose argument picks no receiver is refused by the houses the name is in.
+
+    `area(5)` names no house, and 5 is no point of a place, so nothing indexes the arrow: the
+    refusal says where area lives instead of calling it unknown."""
+    main = program("test_method_overload/test_a_bare_arrow_of_two_houses_names_them_1.yon")
+    rc, out = _reject(tmp_path, {"Square": SQUARE, "Circle": CIRCLE}, main)
+    assert rc != 0, "area(5) with no house compiled"
+    assert "TYPE ERROR [E2001]" in out, out
+    assert ("area is in 2 houses, Circle.area, Square.area: an arrow is its name and its "
+            "domain, so write the house") in out, out
+    assert "unknown function or operation" not in out, out
 
 
 def test_unique_method_dispatches_on_its_own_receiver(tmp_path):
