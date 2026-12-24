@@ -384,3 +384,41 @@ def test_the_square_of_one_of_two_homonyms_names_its_arrow(tmp_path):
     assert ("functor Wrong on the generator add (Coin): Coin, Wrong(add(\u2026)) = add(Wrong(\u2026)) "
             "is refuted") in out, out
 
+
+
+# ─── the quotient: modelled where the arrow has a value, nowhere else ──────────
+
+BY_ONE = ("functor Spot(m: Money): Dollar from eur to usd "
+          "{ return Dollar \u27e8 cents m.cents / 1 \u27e9 }\n")
+SIX_HALVED = ("functor Spot(m: Money): Dollar from eur to usd "
+              "{ return Dollar \u27e8 cents m.cents * 6 / 2 \u27e9 }\n")
+BY_ITSELF = ("functor Spot(m: Money): Dollar from eur to usd "
+             "{ return Dollar \u27e8 cents m.cents / m.cents \u27e9 }\n")
+
+
+def test_a_square_over_a_quotient_by_a_literal_is_certified(tmp_path):
+    """The divisor is a literal that is not zero, so the quotient has a value at every point
+    and the decider does its arithmetic: (a + b) / 1 is a / 1 + b / 1, and the square is
+    certified. The two sides are not one term."""
+    rc, out, exe = build(tmp_path, SUM, USD_ADD, BY_ONE, ENTRY.replace("42", "21"))
+    assert rc == 0, out
+    assert subprocess.run([str(exe)]).returncode == 0
+
+
+def test_a_square_over_a_quotient_of_a_product_that_wraps_is_refuted(tmp_path):
+    """Six sixths of a sum is not the sum of the sixths once the product has left the range:
+    the decider reads the quotient and finds the point where the two sides differ."""
+    rc, out, _ = build(tmp_path, SUM, USD_ADD, SIX_HALVED, ENTRY.replace("42", "63"))
+    assert rc != 0, out
+    assert "E2101" in out, out
+    assert "is refuted" in out and "in the field cents" in out, out
+
+
+def test_a_square_over_a_quotient_by_a_variable_is_not_certified(tmp_path):
+    """Dividing by the field itself has no value where the field is zero, so no square over
+    it is certified: the arrow is partial, and a law of a partial arrow is not proven by a
+    decider that would read it as total."""
+    rc, out, _ = build(tmp_path, SUM, USD_ADD, BY_ITSELF, ENTRY.replace("42", "1"))
+    assert rc != 0, out
+    assert "E2102" in out, out
+    assert "is not certified" in out and "outside the machine fragment" in out, out

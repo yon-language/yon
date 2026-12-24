@@ -207,6 +207,20 @@ let machine_name = function
 let text_literal (s : string) : string =
   "\"" ^ String.concat "\"\"" (String.split_on_char '"' s) ^ "\""
 
+(* A division has a value only where the divisor has one: the quotient of a machine is
+   modelled where the divisor is a literal that is not zero - and on the words, where the
+   pair is not the least over minus one, which leaves the range. Everywhere else the
+   divisor can be zero, where the arrow reaches no value, and the term is not modelled. *)
+let total_divisor (m : machine) (b : S.expr) : bool =
+  let rec lit = function
+    | S.EParen (a, _) -> lit a
+    | S.ELit (S.LitNumber n, loc) -> S.int64_of_literal n loc
+    | _ -> None in
+  match m, lit b with
+  | Word, Some k -> not (Int64.equal k 0L) && not (Int64.equal k (-1L))
+  | Double, Some k -> not (Int64.equal k 0L)
+  | _ -> false
+
 let rec to_term (m : machine) (e : S.expr) : string =
   let t = to_term m in
   match m, e with
@@ -222,9 +236,16 @@ let rec to_term (m : machine) (e : S.expr) : string =
   | Word, S.EBinop (S.OpAdd, a, b, _) -> Printf.sprintf "(bvadd %s %s)" (t a) (t b)
   | Word, S.EBinop (S.OpSub, a, b, _) -> Printf.sprintf "(bvsub %s %s)" (t a) (t b)
   | Word, S.EBinop (S.OpMul, a, b, _) -> Printf.sprintf "(bvmul %s %s)" (t a) (t b)
+  (* The quotient is modelled only where the arrow is total: a divisor that is a literal
+     other than zero, and not the pair that leaves the range. Where it is partial the term
+     is not modelled, so nothing is certified of a point the machine refuses. *)
+  | Word, S.EBinop (S.OpDiv, a, b, _) when total_divisor Word b ->
+      Printf.sprintf "(bvsdiv %s %s)" (t a) (t b)
   | Double, S.EBinop (S.OpAdd, a, b, _) -> Printf.sprintf "(fp.add RNE %s %s)" (t a) (t b)
   | Double, S.EBinop (S.OpSub, a, b, _) -> Printf.sprintf "(fp.sub RNE %s %s)" (t a) (t b)
   | Double, S.EBinop (S.OpMul, a, b, _) -> Printf.sprintf "(fp.mul RNE %s %s)" (t a) (t b)
+  | Double, S.EBinop (S.OpDiv, a, b, _) when total_divisor Double b ->
+      Printf.sprintf "(fp.div RNE %s %s)" (t a) (t b)
   | Characters, S.ELit (S.LitString s, _) -> text_literal s
   | Characters, S.ECall ("__text_concat", [a; b], _) -> Printf.sprintf "(str.++ %s %s)" (t a) (t b)
   | _, S.EIfThenElse (c, a, b, _) -> Printf.sprintf "(ite %s %s %s)" (to_prop m c) (t a) (t b)
@@ -295,6 +316,13 @@ let rec mterm (env : (string * mvalue) list) (e : S.expr) : mvalue =
        | S.OpAdd, D x, D y -> D (x +. y)
        | S.OpSub, D x, D y -> D (x -. y)
        | S.OpMul, D x, D y -> D (x *. y)
+       (* at a point the model knows both sides, so the quotient is modelled exactly where
+          it has a value: not by zero, and not the least over minus one *)
+       | S.OpDiv, W x, W y
+         when not (Int64.equal y 0L)
+              && not (Int64.equal x Int64.min_int && Int64.equal y (-1L)) ->
+           W (Int64.div x y)
+       | S.OpDiv, D x, D y when y <> 0.0 -> D (x /. y)
        | _ -> raise (Not_modelled "a term outside the machine fragment"))
   | S.EIfThenElse (c, a, b, _) -> if mprop env c then t a else t b
   | _ -> raise (Not_modelled "a term outside the machine fragment")
