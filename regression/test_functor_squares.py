@@ -362,3 +362,23 @@ def test_the_false_square_of_the_second_of_two_homonyms_is_refuted(tmp_path):
     assert ("naturality of Eta at the generator add (Coin): Coin, "
             "Eta(add(\u2026)) = add(Eta(\u2026)) is refuted") in out, out
     assert "counterexample: in the field cents" in out, out
+
+def test_the_square_of_one_of_two_homonyms_names_its_arrow(tmp_path):
+    """A functor whose square at the Coin add is false: the refusal says which add it is.
+
+    Spot triples a coin and the add of Cent adds two, so tripling after adding one is not
+    adding two after tripling. With two generators named add, the name alone would not say
+    where the square broke."""
+    off = ("functor Wrong(m: Money): Dollar from eur to usd { return Dollar \u27e8 cents m.cents * 3 \u27e9 }\n"
+           "functor Wrong(c: Coin): Cent from eur to usd { return Cent \u27e8 cents c.cents * 3 \u27e9 }\n")
+    eur = TWO_ADDS + off
+    rc, out, _ = build(tmp_path, eur, USD_TWO, "", ENTRY,
+                       {"usd/Dollar.yon": DOLLAR_MORE, "eur/Coin.yon": A_COIN, "usd/Cent.yon": A_CENT,
+                        "yon.toml": TOML.replace('objects = ["Money"]', 'objects = ["Money", "Coin"]')
+                                        .replace('objects = ["Dollar"]', 'objects = ["Dollar", "Cent"]'),
+                        "Entry.yon": ENTRY.replace("Spot", "Wrong").replace("42", "63")})
+    assert rc != 0, out
+    assert "E2101" in out, out
+    assert ("functor Wrong on the generator add (Coin): Coin, Wrong(add(\u2026)) = add(Wrong(\u2026)) "
+            "is refuted") in out, out
+

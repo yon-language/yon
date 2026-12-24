@@ -554,6 +554,9 @@ let image_by_name (g : program) (f : functor_) (op : S.operation_decl) : image =
 let image_of_arrow (op : S.operation_decl) (i : image) : bool =
   i.of_generator = op.S.op_name && List.map (fun (_, t) -> place_of t) i.vars = domain_of op
 
+(* the same, read from the image: which generator it stands for *)
+let image_of_arrow_i (i : image) (op : S.operation_decl) : bool = image_of_arrow op i
+
 let images (g : program) (f : functor_) : image list =
   let laws = List.concat_map (fun (ft : S.functor_decl) ->
       List.map (fun (l, st) -> (l, st, ft.S.ft_loc)) ft.S.ft_laws) f.clauses in
@@ -574,10 +577,20 @@ let images (g : program) (f : functor_) : image list =
     | None -> image_by_name g f op) f.w.generators
 
 let certify (g : program) (f : functor_) (i : image) : unit =
+  (* with two generators of one name the square says which arrow it is, as the image of a
+     generator and the square of a transformation do: the name alone is no arrow *)
+  let which =
+    match List.filter (fun (o : S.operation_decl) -> o.S.op_name = i.of_generator)
+            f.w.generators with
+    | _ :: _ :: _ ->
+        (match List.find_opt (image_of_arrow_i i) f.w.generators with
+         | Some op -> " " ^ arrow_of op
+         | None -> "")
+    | _ -> "" in
   let what = match i.law with
     | Some (l, _) -> Printf.sprintf "law %s of functor %s" l f.name
-    | None -> Printf.sprintf "functor %s on the generator %s, %s(%s(\xe2\x80\xa6)) = %s(%s(\xe2\x80\xa6))"
-                f.name i.of_generator f.name i.of_generator i.of_generator f.name in
+    | None -> Printf.sprintf "functor %s on the generator %s%s, %s(%s(\xe2\x80\xa6)) = %s(%s(\xe2\x80\xa6))"
+                f.name i.of_generator which f.name i.of_generator i.of_generator f.name in
   match decide g i.vars i.result i.before i.after with
   | L.Proven _ -> ()
   | L.Refuted m -> refuse f.loc Error_codes.Law_refuted "%s is refuted; counterexample: %s" what m
