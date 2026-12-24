@@ -2,38 +2,22 @@
 (* Copyright (c) 2026 Antonio Mennillo <antoniomennillo87@gmail.com> *)
 (* naturality_smtcheck.ml
  *
- * SMT-backed verification of a naturality square via Z3. Given LHS and RHS
- * (already inlined by the symbolic checker, over one variable `input`), Z3 is
- * asked whether some input makes them differ:
- *
- *   (assert (not (= <LHS> <RHS>)))   (check-sat)
- *
- *   unsat   -> the sides agree on every input: proven
- *   sat     -> an input where they differ: refuted, with Z3's model
- *   unknown -> not decided
+ * The bridge to Z3: a value as the bits SMT-LIB names it by, and the run of z3
+ * on a program written by whoever asks the question. The question itself - the
+ * two sides, the negated equality, the reading of the answer - belongs to the
+ * checker that asks it, because the square of a functor and the law of an
+ * algebra are not one question with one shape; this file is what they share.
  *
  * The values are the ones the program computes with, never an idealization:
- *   - Number is an IEEE double, (_ FloatingPoint 11 53), with +, -, *, /
- *     rounded to nearest-even, as the runtime computes them;
- *   - Int64 is a 64-bit two's-complement integer, (_ BitVec 64), with +, -, *
- *     wrapping; division is left out (it is not total);
- * and two values are the same iff they have the same bits: SMT-LIB `=`,
- * the identity the runtime uses (NaN is one value, +0 and -0 are two). A
- * constant is given by its exact bits, never by a decimal rendering. *)
+ *   - Number is an IEEE double, (_ FloatingPoint 11 53);
+ *   - Int64 is a 64-bit two's-complement integer, (_ BitVec 64);
+ * and two values are the same iff they have the same bits: SMT-LIB `=`, the
+ * identity the runtime uses (NaN is one value, +0 and -0 are two). A constant
+ * is given by its exact bits, never by a decimal rendering. *)
 
 module S = Surface_ast
 
 type carrier = F64 | I64
-
-type smt_result =
-  | Smt_proven                    (* Z3 returns unsat on LHS != RHS *)
-  | Smt_disproven of string       (* Z3 returns sat; the string is the counterexample model *)
-  | Smt_unknown of string         (* Z3 timeout or does not decide *)
-  | Smt_unsupported of string     (* expr not translatable to SMT *)
-
-let sort = function
-  | F64 -> "(_ FloatingPoint 11 53)"
-  | I64 -> "(_ BitVec 64)"
 
 let bits (n : Int64.t) (width : int) (from : int) : string =
   String.init width (fun i ->
@@ -49,42 +33,6 @@ let literal (carrier : carrier) (f : float) (loc : S.location) : string option =
               (bits (Int64.shift_left b 12) 52 64))
   | I64 ->
       Option.map (fun n -> Printf.sprintf "#b%s" (bits n 64 64)) (S.int64_of_literal f loc)
-
-let rec to_smt (carrier : carrier) (vars : (string, unit) Hashtbl.t) (e : S.expr)
-    : string option =
-  match e with
-  | S.ELit (S.LitNumber n, loc) -> literal carrier n loc
-  | S.EVar (name, _) ->
-      Hashtbl.replace vars name ();
-      Some name
-  | S.EParen (inner, _) -> to_smt carrier vars inner
-  | S.EBinop (op, l, r, _) ->
-      let smt_op = match carrier, op with
-        | F64, S.OpAdd -> Some "fp.add RNE" | F64, S.OpSub -> Some "fp.sub RNE"
-        | F64, S.OpMul -> Some "fp.mul RNE" | F64, S.OpDiv -> Some "fp.div RNE"
-        | I64, S.OpAdd -> Some "bvadd" | I64, S.OpSub -> Some "bvsub"
-        | I64, S.OpMul -> Some "bvmul"
-        | _ -> None in
-      (match smt_op, to_smt carrier vars l, to_smt carrier vars r with
-       | Some o, Some ls, Some rs -> Some (Printf.sprintf "(%s %s %s)" o ls rs)
-       | _ -> None)
-  | _ -> None
-
-(* The SMT-LIB program: the variables at their sort, the negated equality,
-   check-sat, the model. *)
-let make_smt_program (carrier : carrier) (lhs : S.expr) (rhs : S.expr) : string option =
-  let vars = Hashtbl.create 4 in
-  match to_smt carrier vars lhs, to_smt carrier vars rhs with
-  | Some lhs_smt, Some rhs_smt ->
-      let decls = Hashtbl.fold
-        (fun name () acc ->
-          Printf.sprintf "(declare-const %s %s)\n" name (sort carrier) :: acc)
-        vars [] in
-      Some ((match carrier with F64 -> "(set-logic QF_FP)\n" | I64 -> "(set-logic QF_BV)\n")
-            ^ String.concat "" decls
-            ^ Printf.sprintf "(assert (not (= %s %s)))\n" lhs_smt rhs_smt
-            ^ "(check-sat)\n(get-model)\n")
-  | _ -> None
 
 (* Run z3 with the formula on stdin, return stdout. 5s timeout. *)
 let run_z3 (smt_program : string) : (string, string) result =
@@ -109,30 +57,3 @@ let run_z3 (smt_program : string) : (string, string) result =
     Error (Printf.sprintf "z3 exit %d: %s" rc output)
   else
     Ok output
-
-(* Parse z3 output: the first line is "sat", "unsat", or "unknown". *)
-let parse_z3_result (output : string) : smt_result =
-  let lines = String.split_on_char '\n' output in
-  let first = match lines with
-    | l :: _ -> String.trim l
-    | [] -> "" in
-  match first with
-  | "unsat" -> Smt_proven
-  | "sat" ->
-      (* Extract the model (the lines after "sat") *)
-      let model_lines = match lines with
-        | _ :: rest -> rest
-        | [] -> [] in
-      let model = String.concat " " model_lines in
-      Smt_disproven (String.trim model)
-  | "unknown" -> Smt_unknown "z3 returned unknown"
-  | _ -> Smt_unknown (Printf.sprintf "z3 output: %s" first)
-
-(* MAIN entry point: given LHS and RHS, decide via Z3. *)
-let check ~(carrier : carrier) (lhs : S.expr) (rhs : S.expr) : smt_result =
-  match make_smt_program carrier lhs rhs with
-  | None -> Smt_unsupported "expr contains constructs outside the SMT arithmetic subset"
-  | Some program ->
-      (match run_z3 program with
-       | Error msg -> Smt_unknown ("z3 invocation failed: " ^ msg)
-       | Ok output -> parse_z3_result output)
