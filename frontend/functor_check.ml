@@ -686,8 +686,6 @@ let naturality (g : program) (n : nat_) (op : S.operation_decl) (i : image) : un
 
 (* [topos_of] reads an end of a functor: the name of a package, or of a world, whose generators are
    those of its packages. *)
-(* [topos_of] reads an end of a functor: the name of a package, or of a world, whose generators are
-   those of its packages. *)
 let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
   let g = read p in
   (* the functor of a name, with its ends read: the transformations below stand on it *)
