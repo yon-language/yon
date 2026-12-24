@@ -280,6 +280,9 @@ for f in "$@"; do
       add regression/test_syntax_triangle.py; add regression/test_canonical_forms.py
       add regression/test_grammar_guard.py; add regression/test_gen_highlighters.py
       add regression/test_website_surface.py; add regression/test_keyword_docs.py
+      # the names a fun binds are read here (bound_here, walk_scoped_block): a fun of
+      # the program never changes what a variable of the same name does
+      add regression/test_names_in_their_scope.py
       # the formatter is the most demanding gate (round-trip + idempotence
       # + 100% corpus coverage)
       add regression/test_formatter.py
