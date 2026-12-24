@@ -4,9 +4,15 @@
  * this directory (the compiler counts them): among them Boolean (two
  * points) and Unit (one point, the terminal object).
  *
- * No generators declared: `and`, `or` and `not` are primitive operators of
- * the language; their declared face is an algebra, attached by
- * `operation … uses algebra` on a place, and none is declared. Boolean is a Heyting algebra with two values;
- * `proposition`, the subobject classifier, is a distinct type with three. */
+ * No generators declared, and the reason is categorial: an arrow of a site is
+ * a generator when nothing else gives it, and every arrow of this one is
+ * given. `and`, `or` and `not` are primitive operators of the language; their
+ * declared face is an algebra, attached by `operation … uses algebra` on a
+ * place. Boolean is a Heyting algebra with two values; `proposition`, the
+ * subobject classifier, is a distinct type with three. The topology of the
+ * double negation, j = ¬¬ : Ω → Ω, is no generator either, for the same
+ * reason: the negation gives it, and that it is a topology - it keeps the top,
+ * it is idempotent, it keeps the meet - is three laws of the Heyting algebra,
+ * proved on the three truth values (prelude/alg/Heyting.yon). */
 topos where {
 }

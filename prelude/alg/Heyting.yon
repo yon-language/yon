@@ -3,7 +3,16 @@
  * meet with a is below b), the negation ¬(a → absent), the top present and
  * the bottom absent. Its laws are those of a Heyting algebra, certified on the
  * three truth values; the excluded middle is not one of them (unknown ∨
- * ¬unknown is unknown). */
+ * ¬unknown is unknown).
+ *
+ * The last three laws say that the double negation is a Lawvere-Tierney
+ * topology on this algebra: it keeps the top, it is idempotent, and it keeps
+ * the meet. They are laws of the Heyting algebra and not of a structure of
+ * their own, because ¬¬ is no new arrow: the negation gives it. A generator is
+ * an arrow nothing else gives, and the topology of the double negation is
+ * given. Its sheaves are the subobjects where it is the identity - the
+ * propositions for which the excluded middle holds - and that is what makes it
+ * the bridge to classical logic inside an intuitionistic one. */
 place Heyting carried by proposition is algebra {
   operation meet(a: Heyting, b: Heyting): Heyting as "∧"
   operation join(a: Heyting, b: Heyting): Heyting as "∨"
@@ -24,4 +33,7 @@ place Heyting carried by proposition is algebra {
   law implication_below ∀a : Heyting ∀b : Heyting, (b ∧ (a → b)) = b
   law implication_distributes ∀a : Heyting ∀b : Heyting ∀c : Heyting, (a → (b ∧ c)) = ((a → b) ∧ (a → c))
   law negation ∀a : Heyting, (¬a) = (a → bottom)
+  law double_negation_keeps_the_top (¬¬top) = top
+  law double_negation_is_idempotent ∀a : Heyting, (¬¬(¬¬a)) = (¬¬a)
+  law double_negation_keeps_the_meet ∀a : Heyting ∀b : Heyting, (¬¬(a ∧ b)) = ((¬¬a) ∧ (¬¬b))
 }

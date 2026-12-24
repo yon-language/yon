@@ -258,7 +258,8 @@ T_PRELUDE="regression/test_fnv_heap.py regression/test_leech_heap.py
   regression/test_list_ops.py regression/test_text_concat.py
   regression/test_word64.py regression/test_boolean_and_omega.py
   regression/test_magma_laws.py regression/test_int64_is_no_ring.py
-  regression/test_succ_pred_on_int64.py regression/test_number_functions_oracle.py"
+  regression/test_succ_pred_on_int64.py regression/test_number_functions_oracle.py
+  regression/test_double_negation_is_a_topology.py"
 
 # The map from a touched file to its tests, read by tier 1, by `fast` and by `map`.
 # A file of frontend/ the map does not name takes the reserve set: the forms,
@@ -347,6 +348,7 @@ for f in "$@"; do
     frontend/algebra_check.ml|frontend/law_check.ml)
       add regression/test_algebras.py; add regression/test_alg_hierarchy.py
       add regression/test_heyting_algebra.py; add regression/test_projects.py
+      add regression/test_double_negation_is_a_topology.py
       # the same machine decides the laws of a presentation and the squares of a functor
       add regression/test_magma_laws.py; add regression/test_boolean_and_omega.py
       add regression/test_constitutive_laws.py; add regression/test_functor_squares.py
