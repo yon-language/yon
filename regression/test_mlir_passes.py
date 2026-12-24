@@ -303,7 +303,7 @@ REWRITES = [
             (r"topos\.heyt_or", True),  # consumer rewired, still present
         ],
         # The collapse itself is reported only on stderr; assert the tally.
-        "collassate 1",
+        "collapsed 1",
         id="structural-value-numbering",
     ),
     pytest.param(
