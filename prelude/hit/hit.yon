@@ -1,5 +1,14 @@
 /* hit — the higher inductive types: places with arms and laws. A place of this kind is a
  * computad: its arms are the 0-cells, each law a cell, of the order its ends say. The
- * kernel reads them from here. */
+ * kernel reads them from here.
+ *
+ * No generators, and the reason is categorial: in a computad the arrows are the cells, and
+ * a cell is declared in the place it belongs to, with the arms it joins - `loop` in S1,
+ * `surf` in S2, `merid` in Suspension, `squash` in PropTrunc. A generator of this site would
+ * have to be an arrow between two of these places, and the one the mathematics gives is the
+ * suspension, ΣS1 ≃ S2 and ΣS0 ≃ S1: an equivalence, not a generator, and one that is proven
+ * by the eliminator of Suspension, which is not written. Five of the seven places are generic
+ * besides - Quotient, Suspension, PropTrunc, SetTrunc and Pushout take their arguments, only
+ * S1 and S2 stand alone - and a `morphism` takes no type parameter. */
 topos Hit where {
 }

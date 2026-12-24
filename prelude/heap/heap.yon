@@ -3,6 +3,20 @@
  * The two heaps every Space owns, the handlers of allocation. FnvHeap gives a
  * value its identity by content, LeechHeap by point. Each lives in a Region
  * and is the only code that reads and writes its words: that is what makes
- * the code here heap code, which allocates nothing. */
+ * the code here heap code, which allocates nothing.
+ *
+ * No generators, and the reason is categorial. The two places are generic in
+ * the value they keep, `FnvHeap<V>` and `LeechHeap<V>`, and both are internal:
+ * so each of their arrows - `put`, `value`, `word`, `length` - is a family of
+ * arrows, one for every V, natural in V, and not an arrow between two objects
+ * of this site. A `morphism` names an arrow between places and takes no type
+ * parameter: there is nothing here it could name. What is left beneath those
+ * families is the word, and the word is given by the machine, not by Yon.
+ *
+ * What those families say is that V is a retract of the heap that keeps it,
+ * natural in V: `value(put(x))` gives x back. It rests on the one axiom of the
+ * word, `value_of(word_of(x)) = x`, written in each of the two places, because
+ * a law belongs where the arrows it relates are - and the arrows of a heap are
+ * in the heap. */
 topos where {
 }
