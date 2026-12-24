@@ -1,6 +1,6 @@
 topos Bank where {
   
-  morphism tag(s: State): Number
-  morphism lift(s: State): Number
+  morphism tag(s: State): State
+  morphism lift(s: State): State
   prop is_overdrawn(s: State) := s.balance < 0
 }

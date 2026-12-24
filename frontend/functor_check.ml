@@ -709,6 +709,22 @@ let naturality (g : program) (n : nat_) (op : S.operation_decl) (i : image) : un
 let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
   proven := [];
   let g = read p in
+  (* A generator is a declaration, and the fun of its name in the place it returns is what makes
+     it an arrow: without that fun the topos names an arrow that is not there. The reading is the
+     same one a functor does of its source, and it is done here for every topos, because a site
+     whose generators nobody realized would be a site only as long as no functor left it. *)
+  let unrealized =
+    List.concat_map (function
+      | S.TopTopos td ->
+          (* the objects are read the way a functor reads its ends: the nameless form writes
+             none, and the package's directory gives them *)
+          (match topos_of td.S.tp_name with
+           | None -> []
+           | Some w ->
+               List.filter_map (fun (op : S.operation_decl) ->
+                   try ignore (realization g w op op.S.op_loc); None
+                   with Fault e -> Some e) w.generators)
+      | _ -> []) p in
   (* the functor of a name, with its ends read: the transformations below stand on it *)
   let functor_of (name : string) : functor_ option =
     match List.assoc_opt name g.functors with
@@ -741,7 +757,7 @@ let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
                 | None -> ()) source.w.generators;
             []
       with Fault e -> [ e ]) g.nats in
-  squares @
+  unrealized @ squares @
   List.concat_map (fun (name, clauses) ->
     try
       let first = List.hd clauses in

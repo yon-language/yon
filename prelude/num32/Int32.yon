@@ -48,4 +48,11 @@ place Int32 carried by i32 {
   fun widen_i32_i64(n: Int32): Int64 {
     return if n < 0 then 0 - widen_pos(0 - n) else widen_pos(n)
   }
+
+  /* ─── The site's generators, implemented ─────────────────────────────
+   * num32.yon declares `morphism plus/mul`; the funs of those names realize
+   * them, as Int64 does for num64. A generator with no fun is a name the
+   * topos gives to an arrow that is not there. */
+  fun plus(a: Int32, b: Int32): Int32 { return a + b }
+  fun mul(a: Int32, b: Int32): Int32  { return a * b }
 }

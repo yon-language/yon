@@ -435,3 +435,87 @@ def test_a_transformation_between_things_that_are_no_functors_is_refused(tmp_pat
     assert "E2001" in out, out
     assert ("nat transform Eta goes to NoSuchThing, and NoSuchThing is no functor" in out), out
     assert "a transformation goes between two functors" in out, out
+
+
+# ─── a generator is realized, or it is no arrow ───────────────────────────────
+# `morphism` declares an arrow of the site and the fun of its name, in the place it returns, is
+# what makes it one. A functor leaving the topos reads that fun to find the image of the
+# generator; with no functor around, nobody used to read it, and a site could name arrows that
+# were not there. The reading is now done for every topos, functor or no functor.
+
+SITE_TOML = """[package]
+name = "site"
+
+[world.W]
+objects = ["Count"]
+spaces  = ["w"]
+
+[runtime]
+backend = "memory"
+"""
+COUNT = """place Count {
+  n Int64
+  fun plus(a: Count, b: Count): Count { return Count \u27e8 n a.n + b.n \u27e9 }
+}
+"""
+SITE_ENTRY = "place Entry {\n  fun main: Number { return 0 }\n}\n"
+
+
+def a_site(tmp_path, topos, count=COUNT):
+    """A project with one topos and no functor at all: only the generators are read."""
+    root = tmp_path / "site"
+    (root / "w").mkdir(parents=True)
+    (root / "yon.toml").write_text(SITE_TOML)
+    (root / "Entry.yon").write_text(SITE_ENTRY)
+    (root / "w" / "Count.yon").write_text(count)
+    (root / "w" / "Topos.yon").write_text(topos)
+    r = subprocess.run([str(YONC), str(root), "-o", str(tmp_path / "bin")],
+                       capture_output=True, text=True)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_a_generator_with_a_fun_is_an_arrow_of_the_site(tmp_path):
+    """The fun of the generator's name, in the place it returns, realizes it."""
+    rc, out = a_site(tmp_path, "topos where {\n  morphism plus(a: Count, b: Count): Count\n}\n")
+    assert rc == 0, out
+
+
+def test_a_generator_no_fun_realizes_is_refused_with_no_functor_in_sight(tmp_path):
+    """A name the place does not give is refused where it is written, and the refusal says
+    which fun to write and where."""
+    rc, out = a_site(tmp_path, "topos where {\n  morphism twice(a: Count): Count\n}\n")
+    assert rc != 0, out
+    assert "E2001" in out, out
+    assert "the generator twice of the topos w has no fun" in out, out
+    assert "write fun twice in the place it returns, Count" in out, out
+
+
+def test_a_generator_over_a_type_that_is_no_place_is_refused(tmp_path):
+    """A parameter over a name that is no place of the topos leaves the generator with no fun
+    to realize it: the arrow it declares has no domain either."""
+    rc, out = a_site(tmp_path, "topos where {\n  morphism keep(x: Tally): Count\n}\n")
+    assert rc != 0, out
+    assert "E2001" in out, out
+    assert "the generator keep of the topos w has no fun" in out, out
+
+
+def test_the_generators_of_num32_are_realized_in_int32(tmp_path):
+    """The prelude is read by the same rule: num32 declares plus and mul, and the funs of
+    those names in Int32 realize them, as Int64 does for num64. The program computes with
+    them, so the arrows are not only declared."""
+    entry = ("place Entry {\n"
+             "  fun sum(a: Int32, b: Int32): Int64 "
+             "{ return Int32.widen_i32_i64(Int32.plus(a, b)) }\n"
+             "  fun product(a: Int32, b: Int32): Int64 "
+             "{ return Int32.widen_i32_i64(Int32.mul(a, b)) }\n"
+             "  fun main: Number { return if sum(2, 3) == 5 && product(2, 3) == 6 "
+             "then 42 else 0 }\n"
+             "}\n")
+    root = tmp_path / "num32"
+    root.mkdir(parents=True)
+    (root / "yon.toml").write_text('[package]\nname = "n32"\n\n[runtime]\nbackend = "memory"\n')
+    (root / "Entry.yon").write_text(entry)
+    exe = tmp_path / "bin"
+    r = subprocess.run([str(YONC), str(root), "-o", str(exe)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert subprocess.run([str(exe)], capture_output=True, text=True).returncode == 42
