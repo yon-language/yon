@@ -1,0 +1,5 @@
+place Entry {
+  fun main: Number {
+    return if Int64.plus(4611686018427387904, 4611686018427387904) < 0 then 1 else 0
+  }
+}

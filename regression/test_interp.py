@@ -39,6 +39,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from yon_programs import program
 
 ROOT = Path(__file__).resolve().parent.parent
 EXAMPLES = ROOT / "examples"
@@ -169,3 +170,43 @@ def test_ledger_matches_ran_set():
     assert not missing and not stale, (
         f"{LEDGER.name} out of sync with baseline_exitcodes.txt:\n"
         f"  RAN without a row: {missing}\n  rows that are not RAN: {stale}")
+
+
+# ─── The overflow of Int64: the one case the corpus does not carry ──────────
+#
+# `+ - *` on Int64 leave their range into an overflow, which the binary refuses. The kernel
+# must not answer there: a value where the machine refuses to run is the worst disagreement
+# there is, and for a while it was the kernel's answer (it read Int64 as the ring that wraps,
+# which is Word64, and handed back the wrapped sum). The corpus has no example that overflows,
+# so the agreement is pinned here.
+
+YONC = ROOT / "toolchain" / "yonc"
+OVERFLOW_WORDS = "an Int64 operation leaves [-2^63, 2^63)"
+
+
+def _overflow_project(tmp_path):
+    root = tmp_path / "ovf"
+    root.mkdir()
+    (root / "yon.toml").write_text('[package]\nname = "ovf"\n\n[runtime]\nbackend = "memory"\n')
+    (root / "Entry.yon").write_text(program("test_interp/an_overflow_of_int64_1.yon"))
+    return root
+
+
+@pytest.mark.skipif(not EVR.exists() or not YONC.exists(), reason="the frontend is not built")
+def test_an_overflow_of_int64_is_refused_by_the_binary_and_answered_by_nobody(tmp_path):
+    """The sum of 2^62 with itself: the binary refuses it, the kernel reaches no value.
+
+    The two agree on the only terms they can: the machine stops with the overflow in its words,
+    and the kernel neither reduces the sum nor pretends it has one, so it punts and says so."""
+    root = _overflow_project(tmp_path)
+    exe = tmp_path / "ovf.exe"
+    c = subprocess.run([str(YONC), str(root), "-o", str(exe)], capture_output=True, text=True,
+                       timeout=300)
+    assert c.returncode == 0, c.stdout + c.stderr
+    native = subprocess.run([str(exe)], capture_output=True, text=True, timeout=120)
+    assert native.returncode == 3, native.stdout + native.stderr
+    assert OVERFLOW_WORDS in native.stdout + native.stderr, native.stdout + native.stderr
+
+    (kind, val), detail = _interpret(root)
+    assert kind == "self-report", f"the kernel answered {val} where the binary refuses\n{detail}"
+    assert val == "punt", detail

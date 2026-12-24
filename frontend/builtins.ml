@@ -141,13 +141,39 @@ let rec try_eval_binop (op : string) (a : term) (b : term) : term option =
     | Some x, Some y -> Some (encode_bool (f x y))
     | _ -> None
   in
-  (* Int64 is the ring Z/2^64: the operations wrap, as the instructions of the machine
-     do, and division truncates toward zero (arith.divsi/remsi). The interpreter and the
-     binary must never disagree. *)
+  (* Int64 is not a ring that wraps - that one is Word64. A sum, a difference or a
+     product that leaves [-2^63, 2^63) is an overflow: the binary refuses it, so the
+     kernel hands back no value either. The two must never disagree, and the kernel
+     inventing the wrapped result would be the worst kind of disagreement: a value
+     where the machine refuses to run. Division truncates toward zero
+     (arith.divsi/remsi), and by zero it is stuck, as on a Number. *)
   let with_i64 f =
     match decode_i64 a, decode_i64 b with
-    | Some x, Some y -> Some (encode_i64 (f x y))
+    | Some x, Some y -> (match f x y with Some r -> Some (encode_i64 r) | None -> None)
     | _ -> None
+  in
+  (* The sign tells: a sum of two of one sign that lands on the other has left the
+     range, and so has a difference of two of different signs that lands on the side
+     of the subtrahend. A product is read back by its own division. *)
+  let add_exact x y =
+    let r = Int64.add x y in
+    if (Int64.compare x 0L > 0 && Int64.compare y 0L > 0 && Int64.compare r 0L < 0)
+       || (Int64.compare x 0L < 0 && Int64.compare y 0L < 0 && Int64.compare r 0L >= 0)
+    then None else Some r
+  in
+  let sub_exact x y =
+    let r = Int64.sub x y in
+    if (Int64.compare x 0L >= 0 && Int64.compare y 0L < 0 && Int64.compare r 0L < 0)
+       || (Int64.compare x 0L < 0 && Int64.compare y 0L > 0 && Int64.compare r 0L > 0)
+    then None else Some r
+  in
+  let mul_exact x y =
+    if Int64.equal x 0L || Int64.equal y 0L then Some 0L
+    else if Int64.equal x (-1L) then (if Int64.equal y Int64.min_int then None else Some (Int64.neg y))
+    else if Int64.equal y (-1L) then (if Int64.equal x Int64.min_int then None else Some (Int64.neg x))
+    else
+      let r = Int64.mul x y in
+      if Int64.equal (Int64.div r y) x then Some r else None
   in
   let with_i64_to_bool f =
     match decode_i64 a, decode_i64 b with
@@ -155,12 +181,14 @@ let rec try_eval_binop (op : string) (a : term) (b : term) : term option =
     | _ -> None
   in
   match op with
-  | "__i64_add" -> with_i64 Int64.add
-  | "__i64_sub" -> with_i64 Int64.sub
-  | "__i64_mul" -> with_i64 Int64.mul
+  | "__i64_add" -> with_i64 add_exact
+  | "__i64_sub" -> with_i64 sub_exact
+  | "__i64_mul" -> with_i64 mul_exact
   | "__i64_div" ->
       (match decode_i64 a, decode_i64 b with
        | Some _, Some 0L -> None   (* division by zero: stuck, as on a Number *)
+       (* the one quotient that leaves the range: -2^63 / -1 *)
+       | Some x, Some (-1L) when Int64.equal x Int64.min_int -> None
        | Some x, Some y -> Some (encode_i64 (Int64.div x y))
        | _ -> None)
   | "__i64_mod" ->
