@@ -1,8 +1,7 @@
 place Entry {
-  morph LiftEU from Account to AccountEU {
-    on object(s: Account): AccountEU {
-      return AccountEU ⟨ balance s.balance ⟩
-    }
+  fun keep(x: Number): Number { return x }
+  move LiftEU from Account to AccountEU {
+    balance to balance by keep
   }
   fun main: Number { return 0 }
 }

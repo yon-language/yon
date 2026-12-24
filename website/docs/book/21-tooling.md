@@ -77,7 +77,7 @@ editor as you type. The rules are syntactic:
 
 - `W1001` a function referenced nowhere in the program. Note the criterion:
   *referenced nowhere*, not *unreachable from `main`*. In Yon a Space's functions
-  are its interface, called across Spaces (a subscriber calls a producer, a morph
+  are its interface, called across Spaces (a subscriber calls a producer, a functor
   maps an object), not from a single entry point, so "reachable from `main`" would
   wrongly call a live producer dead.
 - `W1002` a `:=` binding never read afterwards; `W1003` a parameter never used. A

@@ -5,7 +5,7 @@ sidebar_position: 7
 ---
 
 import ProjectStructure from '@site/src/components/ProjectStructure';
-import GeomorphAdjunction from '@site/src/components/GeomorphAdjunction';
+import GeometricMorphism from '@site/src/components/GeometricMorphism';
 
 # Arrows
 
@@ -27,7 +27,6 @@ does the job, and the type checker holds you to it.
 | `fun` of a place | a place → values | observe a place, read-only | read an order's total |
 | `move … from P to Q` | place → place | carry content across places (and Spaces) | send an order to the kitchen |
 | `reduction … of P` | a place's operations → a value | interpret operations (a handler) | tally the courses |
-| `geomorph … from P to Q` | site → site | an adjoint pair between two sites | link the dining room and the kitchen |
 | `functor … from W to V` | world → world | translate a whole context | convert one bank's world into another's |
 | `nat transform … from F to G` | functor → functor | relate two translations | the gap between two exchange rates |
 
@@ -216,39 +215,25 @@ lambda you hand to `fold`: it captures its enclosing locals freely, at any
 depth, and while it stays in the room it may even hold a cell. The rule is not
 about the kind of arrow but about what crosses: only what is *mobile* leaves.
 
-## `geomorph`: an adjoint pair between two sites
+## A pair of functors: the two ways between two sites
 
 A move sends one order across, one way. But the `sala` and the `cucina` are not
 just two places with a courier between them; they are two *views of the same
 service*, and what an order is on one side has a counterpart on the other. That
-correspondence is a **geomorph**, a geometric morphism between the two sites. It
-is not one arrow but a pair, `pull` and `push`, that carry each side to the
-other. `cucina/Line.yon`:
+correspondence is a **geometric morphism**: not one arrow but a pair, the inverse
+image f\* and the direct image f\_\*, that carry each side to the other.
 
-<!-- yon-gate: fragment
-place Order {
-  table Number
-  total Number
-}
-place Ticket {
-  total Number
-}
--->
-```yon
-geomorph Line from Order to Ticket {
-  pull(t: Ticket): Order { o := t  return o }
-  push(o: Order): Ticket { t := o  return t }
-}
-```
+Yon has no word for the pair, and that is the point. A geometric morphism *is* two
+functors, one each way, so it is written as two functors — and what makes them a
+geometric morphism, the adjunction f\* ⊣ f\_\* and the exactness of f\*, is something
+to prove about them, not a clause to write. A word that declared the pair would be a
+word that promises what nothing checks.
 
-<GeomorphAdjunction />
+<GeometricMorphism />
 
-`push` sends an order to its ticket; `pull` brings a ticket back to its order.
-In a geometric morphism the inverse image (`pull`) is left adjoint to the direct
-image (`push`), and that they preserve limits is something to prove, not a clause to write.
-The geomorph declares that pair; the compiler does not yet check that the two
-components are adjoint. Where a move is a courier, a geomorph is a translation
-between two whole contexts.
+Where a move is a courier, the pair is a translation between two whole contexts. The
+two functors go between two *toposes*, so the next section is where they can be
+written: a restaurant has one world, a bank has two.
 
 ## One level up: between worlds
 

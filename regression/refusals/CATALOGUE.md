@@ -10,7 +10,7 @@ form is written, the page of the book, and its refusal proofs: folders of
 not refuse the form yet. The state: a code that no step produces yet is in `NO_PRODUCER` of
 `regression/test_error_codes.py`.
 
-195 entries: 113 with their proof, 79 with a draft or a
+195 entries: 114 with their proof, 78 with a draft or a
 proof to write, 3 that wait for the form that takes their place.
 
 ## A. Forms that are gone (grammar, E1003)
@@ -499,11 +499,11 @@ error[E1003]: functor Identity has no return type: a functor has the head of a f
 ### NO-036 `morph` · E1003 · grammar
 
 - book: book 07-arrows, «One level up: between worlds»
-- draft: `regression/refusals/drafts/move/dev_morph`
+- proof: `regression/canonical_forms/move/dev_morph`
 
 ```
 error[E1003]: `morph` is not a word of Yon
-  --> AccountEU.yon:2:3
+  --> Entry.yon:2:3
    |
  2 |   morph LiftEU from Account to AccountEU {
    |   ^^^^^
@@ -542,19 +542,19 @@ error[E1003]: `.fold(…)` is not a method of Yon
    = write: t := List.fold_left(xs, 0, fun(a: Number, v: Number) => a)
 ```
 
-### NO-039 `exact-push` · E1003 · grammar
+### NO-039 `geomorph` · E1003 · grammar
 
-- book: book 07-arrows, «`geomorph`: an adjoint pair between two sites»
-- proof: `regression/canonical_forms/geomorph/dev_exact_push`
+- book: book 07-arrows, «One level up: between worlds»
+- proof: `regression/canonical_forms/functor/dev_geomorph`
 
 ```
-error[E1003]: `exact` is not a clause of a geomorph
-  --> Account.yon:3:5
+error[E1003]: `geomorph` is not a word of Yon
+  --> Entry.yon:2:3
    |
- 3 |     exact push
-   |     ^^^^^
-   = why: that push and pull are exact is proven, not written
-   = write: (the line goes; push and pull stay)
+ 2 |   geomorph Points from Shop to Site {
+   |   ^^^^^^^^
+   = why: a geometric morphism is a pair of functors, one each way, and the adjunction between them is proven, not written
+   = write: the two functors, one each way, in Topos.yon
 ```
 
 ### NO-040 `maps-to` · E1003 · grammar

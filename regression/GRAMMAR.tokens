@@ -24,8 +24,7 @@ TOKEN	MUT
 TOKEN	LARROW
 TOKEN	SPACE
 TOKEN	CELL
-TOKEN	GEOM_MORPHISM
-TOKEN	PULL
+TOKEN	GEOM_MORPHISM	refused=by every production of parser.mly
 TOKEN	PUSH
 TOKEN	FUNCTOR
 TOKEN	IMPORT
@@ -42,10 +41,8 @@ TOKEN	FOLD
 TOKEN	TOPOS_KW
 TOKEN	MORPHISM_KW
 TOKEN	PROP_KW
-TOKEN	MORPH_KW
-TOKEN	VIA_KW
+TOKEN	MORPH_KW	refused=by every production of parser.mly
 TOKEN	NAT
-TOKEN	EXACT_KW	refused=by every production of parser.mly
 TOKEN	OF
 TOKEN	IN
 TOKEN	TO
@@ -205,8 +202,7 @@ KEYWORD	view	VIEW	refused=by every production of parser.mly
 KEYWORD	reduction	REDUCTION
 KEYWORD	operation	OPERATION
 KEYWORD	cell	CELL
-KEYWORD	geomorph	GEOM_MORPHISM
-KEYWORD	pull	PULL
+KEYWORD	geomorph	GEOM_MORPHISM	refused=by every production of parser.mly
 KEYWORD	push	PUSH
 KEYWORD	over	OVER	refused=by every production of parser.mly
 KEYWORD	functor	FUNCTOR
@@ -218,9 +214,7 @@ KEYWORD	topos	TOPOS_KW
 KEYWORD	morphism	MORPHISM_KW
 KEYWORD	prop	PROP_KW
 KEYWORD	each	EACH
-KEYWORD	morph	MORPH_KW
-KEYWORD	via	VIA_KW
-KEYWORD	exact	EXACT_KW	refused=by every production of parser.mly
+KEYWORD	morph	MORPH_KW	refused=by every production of parser.mly
 KEYWORD	error	ERROR_KW	refused=by every production of parser.mly
 KEYWORD	mut	MUT
 KEYWORD	of	OF

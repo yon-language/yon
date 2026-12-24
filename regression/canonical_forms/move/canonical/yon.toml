@@ -1,5 +1,5 @@
 [package]
-name = "kw_morph"
+name = "kw_move"
 
 [world.Shop]
 objects = ["X"]

@@ -132,16 +132,17 @@ place Text carried by text uses algebra Monoid {
     return lower_step(s, Text.length(s) - 1, "")
   }
 
-  /* ─── The endomorphism, declared as such ─────────────────────────────
-   * Reverse carries a true law: it is an involution. The others stay
-   * `fun` — take/skip/index_of preserve no interesting structure, and
-   * calling them morph would be noise. The arrows are encouraged, not
-   * mandatory. */
-
-  morph Reverse from Text to Text {
-    on object(s: Text): Text { return reverse(s) }
-    law involutive        /* reverse(reverse(s)) == s */
-  }
+  /* ─── Reverse stays a fun ────────────────────────────────────────────
+   * It is an involution, and on concat an antihomomorphism: a
+   * contravariant functor Txt -> Txt^op, whose image of the one generator
+   * is concat with its arguments swapped. The functor is not written, and
+   * the reason is not the ontology but the proof: reverse is a recursion
+   * over the indices of a native string, and nothing decides the square of
+   * a generator by induction on Text, which carries no eliminator. Written
+   * as a functor its law would be refused as uncertified, and declared
+   * without the law it would carry no guarantee at all. It is written in
+   * Topos.yon why the arrow is contravariant; a fun with the law of the
+   * place says what can be said today. */
 
   /* ─── Toward the numbers — the incoming arrow ────────────────── [E] ───
    * `parse` is Text -> Number: the container appears as the source,

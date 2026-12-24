@@ -1,5 +1,5 @@
 [package]
-name = "dev_exact_push"
+name = "dev_geomorph"
 
 [runtime]
 backend = "memory"

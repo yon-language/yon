@@ -234,7 +234,7 @@ datum is a number small enough to be its own meaning, or it is flattened to
 bytes and reconstructed in the receiver's heap. The narrow door stays narrow;
 the wide door copies. This is the same hermeticity ladder as everywhere else:
 *inside* a binary a crossing goes through a declared arrow (a `move`,
-a `geomorph`); *between* binaries it is the kernel's process isolation.
+a `functor`); *between* binaries it is the kernel's process isolation.
 `internal` functions are on neither door.
 
 ## What crosses a Space

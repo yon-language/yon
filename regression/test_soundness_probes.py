@@ -326,17 +326,27 @@ def test_two_integers_with_one_double_are_two_ends(tmp_path, carrier, left, righ
     assert _clean_rejection(rc, out, "E2001", f"type mismatch: expected Id_{carrier}"), out
 
 
+_SQUARE_TOML = ('\n[world.A]\nobjects = ["A"]\nspaces = ["a"]\n'
+                '\n[world.B]\nobjects = ["B"]\nspaces = ["b"]\n')
+
+
 def _square(tmp_path, left, right):
-    """The naturality of the identity between two arrows on Int64."""
-    entry = ("place Entry {\n"
-             f"  fun fa(input: Int64): Int64 {{ return {left} }}\n"
-             f"  fun ga(input: Int64): Int64 {{ return {right} }}\n"
-             "  fun eta(input: Int64): Int64 { return input }\n"
-             "  morph F from A to B { on morphism step via fa }\n"
-             "  morph G from A to B { on morphism step via ga }\n"
-             "  nat transform Eta from F to G { for each step by eta }\n"
-             "  fun main: Number { return 0 }\n}\n")
-    return _compile(_project(tmp_path, entry), tmp_path / "out")
+    """The square of a functor between two topos of one generator each.
+
+    The arithmetic is the realization of `step`: the decider has to say whether the two sides
+    are the same function of the field, `left` where the generator starts and `right` where it
+    arrives. The functor carries the field over untouched, so the square is exactly the two."""
+    entry = "place Entry {\n  fun main: Number { return 0 }\n}\n"
+    files = {
+        "a/A.yon": ("place A {\n  v Int64\n"
+                    f"  fun step(x: A): A {{ return A \u27e8 v {left.replace('input', 'x.v')} \u27e9 }}\n}}\n"),
+        "b/B.yon": ("place B {\n  v Int64\n"
+                    f"  fun step(y: B): B {{ return B \u27e8 v {right.replace('input', 'y.v')} \u27e9 }}\n}}\n"),
+        "a/Topos.yon": ("topos where {\n  morphism step(x: A): A\n}\n\n"
+                        "functor Keep(x: A): B from a to b { return B \u27e8 v x.v \u27e9 }\n"),
+        "b/Topos.yon": "topos where {\n  morphism step(y: B): B\n}\n",
+    }
+    return _compile(_project(tmp_path, entry, _SQUARE_TOML, files), tmp_path / "out")
 
 
 def _monoid(tmp_path, shift, unit):
@@ -357,7 +367,8 @@ def test_a_square_past_2_53_is_certified(tmp_path):
 @pytest.mark.parametrize("right", [f"input + {_BIG}", f"{_BIG} + input"])
 def test_a_square_between_two_integers_with_one_double_is_refuted(tmp_path, right):
     rc, out = _square(tmp_path, f"input + {_NEXT}", right)
-    assert _clean_rejection(rc, out, "E2101", "naturality of Eta", "is refuted"), out
+    assert _clean_rejection(rc, out, "E2101", "functor Keep on the generator step",
+                            "is refuted"), out
 
 
 @pytest.mark.parametrize("left,right", [("input + 6 / 2", "input + 3"), ("input + 2 * 3", "input + 6")])
@@ -367,14 +378,15 @@ def test_a_square_folds_the_constants_on_which_the_carriers_agree(tmp_path, left
 
 
 @pytest.mark.parametrize("left,right,code,verdict", [
-    # 7 / 2 is 3 at Int64: the sum is input + 6
-    ("input + 7 / 2 * 2", "input + 7", "E2102", "is not certified"),
+    # 7 / 2 is 3 at Int64, so the sum is input + 6: the decider reads the quotient and
+    # refutes, where a double would have folded 7 / 2 * 2 back to 7
+    ("input + 7 / 2 * 2", "input + 7", "E2101", "is refuted"),
     # 2^53 + 1 is 2^53 as a double
     (f"input + ({_BIG} + 1)", f"input + {_BIG}", "E2101", "is refuted"),
 ])
 def test_a_square_on_int64_does_not_fold_as_a_double(tmp_path, left, right, code, verdict):
     rc, out = _square(tmp_path, left, right)
-    assert _clean_rejection(rc, out, code, "naturality of Eta", verdict), out
+    assert _clean_rejection(rc, out, code, "functor Keep on the generator step", verdict), out
 
 
 def test_a_law_past_2_53_is_certified(tmp_path):

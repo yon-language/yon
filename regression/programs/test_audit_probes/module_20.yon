@@ -1,1 +1,5 @@
-place AccountEU { balance Number }
+place AccountEU {
+  balance Number
+  fun deposit(x: AccountEU): AccountEU { return AccountEU ⟨ balance x.balance + 1 ⟩ }
+  fun double(x: AccountEU): AccountEU { return AccountEU ⟨ balance x.balance * 2 ⟩ }
+}

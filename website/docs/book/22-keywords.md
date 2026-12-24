@@ -480,29 +480,10 @@ place Entry {
 
 #### `morph`
 
-A single functor between topoi: `morph F from A to B { }` with the two-word contextual aspects `on object` and `on morphism ... via ...`.
-
-#### `via`
-
-In `on morphism op via op2`: names the operation that realizes the map.
-
-<CodeWindow file="kw_morph/"
-            run="yonc kw_morph/ -o morph && ./morph; echo $?"
-            out={["0"]}>
-{`// shop/Account.yon
-place Account { balance Number }
-// shop/AccountEU.yon
-place AccountEU { balance Number }
-// Entry.yon
-place Entry {
-  morph LiftEU from Account to AccountEU {
-    on object(s: Account): AccountEU {
-      return AccountEU ⟨ balance s.balance ⟩
-    }
-  }
-  fun main: Number { return 0 }
-}`}
-</CodeWindow>
+Refused (E1003). Between topoi an arrow is a `functor`, with one clause for each object;
+between the places of one topos it is a fun of the place it returns. The clauses go with the
+word: `on object` was the head of the functor, which a functor carries itself, and
+`on morphism g via h` was a law of the functor, which is now written as a `law`.
 
 #### `each`
 
@@ -566,42 +547,14 @@ topos where {
 
 #### `geomorph`
 
-The geometric morphism between worlds: the adjoint pair `pull` (inverse image, f*) and `push` (direct image). No clause states that they are exact: f* is left exact by definition, and an exactness of f_* is something to prove.
-
-#### `pull`
-
-Inside a geomorph: the inverse image, the left adjoint.
+Refused (E1003), and with it `pull` and `exact`. A geometric morphism is a pair of functors,
+one each way, and the adjunction f\* ⊣ f\_\* between them is proven, not written: write the two
+functors, or the funs between the places.
 
 #### `push`
 
-Inside a geomorph: the direct image, the right adjoint.
-
-#### `exact`
-
-Refused (E1003) in `exact push`: that push and pull are exact is proven, not written.
-
-<CodeWindow file="kw_geomorph_full/"
-            run="yonc kw_geomorph_full/ -o geomorph_full && ./geomorph_full; echo $?"
-            out={["0"]}>
-{`// shop/Account.yon
-place Account { balance Number }
-// shop/AccountEU.yon
-place AccountEU { balance Number }
-// Entry.yon
-place Entry {
-  geomorph Lift from Account to AccountEU {
-    pull(a: AccountEU): Account {
-      tmp := a
-      return tmp
-    }
-    push(a: Account): AccountEU {
-      tmp := a
-      return tmp
-    }
-  }
-  fun main: Number { return 0 }
-}`}
-</CodeWindow>
+A name, not a word of a form: `Vec.push(v, x)` adds at the end. The lexer still gives it its own
+token, so a call written `obj.push(args)` is read as the method it is.
 
 #### `over`
 
@@ -633,7 +586,7 @@ Not a declaration: an error is a place under `Error`, and `this < Error` says so
 
 #### `from`
 
-The source of a move, morph, geomorph or import.
+The source of a move, a functor, a transformation or an import.
 
 #### `by`
 

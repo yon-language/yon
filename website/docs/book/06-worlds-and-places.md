@@ -177,8 +177,8 @@ A world is a category, and categories compose the way categories do: products,
 coproducts, quotients, sub-objects. That structure is mathematics, not a surface
 dialect. Yon gives you no world-algebra to *write* a composite world by hand.
 Instead you declare worlds in `yon.toml` and act on and between them with
-**arrows**: a `functor` translates one world into another, a `geomorph` relocates
-the site by an adjoint pair (`pull`, `push`), and `this <` carves a sub-object. The categorical
+**arrows**: a `functor` translates one world into another, a pair of functors one
+each way relocates the site, and `this <` carves a sub-object. The categorical
 operations live in the arrows, where the compiler can check their laws, which is
 exactly where chapter 7 picks them up.
 

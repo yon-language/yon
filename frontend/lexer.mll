@@ -51,7 +51,6 @@
          exact by definition). `over X` builds the slice category — objects
          equipped with a chosen map down to X. *)
       "geomorph", GEOM_MORPHISM;
-      "pull", PULL;
       "push", PUSH;
       "over", OVER;
 
@@ -89,13 +88,11 @@
       "prop", PROP_KW;
       "each", EACH;             (* `for each X by Y` inside a nat transform *)
       "morph", MORPH_KW;
-      "via", VIA_KW;
 
       (* A geometric morphism between topoi is an adjoint pair of functors:
          pull (f^*, inverse image, the left adjoint) and push (f_*, direct
          image, the right adjoint). `exact push` declares f_* exact; f^* is
          left exact by definition, so `exact` is only said of push. *)
-      "exact", EXACT_KW;
 
       (* `error E { ... }` is gone: it is read so that the parser refuses it
          with the form that replaced it. An error is a place under Error,

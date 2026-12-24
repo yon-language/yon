@@ -1,0 +1,3 @@
+topos B where {
+  morphism deposit(x: AccountEU): AccountEU
+}

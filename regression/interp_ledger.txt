@@ -19,7 +19,6 @@
 
 INCOMPLETE bound_monoid punt
 AGREE      c_cell
-AGREE      c_morph_on_morphism
 AGREE      c_place_projection
 AGREE      c_prop_abstract
 AGREE      c_topos_at_space
@@ -46,9 +45,6 @@ AGREE      extends_subsumption
 AGREE      forcing_demo
 AGREE      functor_toplevel
 INCOMPLETE generics_basic punt
-AGREE      geom_morphism_body
-AGREE      geom_morphism_cell
-AGREE      geom_morphism_inspect
 AGREE      handle_lambda_capture
 AGREE      handle_lambdas
 INCOMPLETE hermetic_scope refused
@@ -64,14 +60,12 @@ AGREE      kw_algebra
 AGREE      kw_carried
 INCOMPLETE kw_clear punt
 INCOMPLETE kw_escape punt
-AGREE      kw_geomorph_full
 INCOMPLETE kw_given punt
 AGREE      kw_heyting
 AGREE      kw_hott
 AGREE      kw_id_sugar
 AGREE      kw_is_literal
 INCOMPLETE kw_list_here refused
-AGREE      kw_morph
 AGREE      kw_move_by
 AGREE      kw_paths
 AGREE      kw_patterns

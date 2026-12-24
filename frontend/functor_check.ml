@@ -38,6 +38,13 @@ exception Not_modelled of string
 
 let refuse at code fmt = Printf.ksprintf (fun words -> raise (Fault { at; code; words })) fmt
 
+(* The squares last certified, for the driver to report them: what a law is decided to be
+   is part of the compilation's answer, and a certificate that nobody reads is no answer.
+   Written here, read once the program is accepted. *)
+let proven : (string * string) list ref = ref []
+
+let certified what how = proven := (what, how) :: !proven
+
 (* ─── types and funs ─────────────────────────────────────────────────── *)
 
 let place_of = Functor_funs.place_of
@@ -592,7 +599,7 @@ let certify (g : program) (f : functor_) (i : image) : unit =
     | None -> Printf.sprintf "functor %s on the generator %s%s, %s(%s(\xe2\x80\xa6)) = %s(%s(\xe2\x80\xa6))"
                 f.name i.of_generator which f.name i.of_generator i.of_generator f.name in
   match decide g i.vars i.result i.before i.after with
-  | L.Proven _ -> ()
+  | L.Proven how -> certified what how
   | L.Refuted m -> refuse f.loc Error_codes.Law_refuted "%s is refuted; counterexample: %s" what m
   | L.Unknown why ->
       refuse f.loc Error_codes.Law_uncertified
@@ -690,7 +697,7 @@ let naturality (g : program) (n : nat_) (op : S.operation_decl) (i : image) : un
     Printf.sprintf "naturality of %s at the generator %s%s, %s(%s(\xe2\x80\xa6)) = %s(%s(\xe2\x80\xa6))"
       n.nt.S.nt_name op.S.op_name which n.nt.S.nt_name op.S.op_name op.S.op_name n.nt.S.nt_name in
   match decide g vars result before after with
-  | L.Proven _ -> ()
+  | L.Proven how -> certified what how
   | L.Refuted m -> refuse l Error_codes.Law_refuted "%s is refuted; counterexample: %s" what m
   | L.Unknown why ->
       refuse l Error_codes.Law_uncertified
@@ -700,6 +707,7 @@ let naturality (g : program) (n : nat_) (op : S.operation_decl) (i : image) : un
 (* [topos_of] reads an end of a functor: the name of a package, or of a world, whose generators are
    those of its packages. *)
 let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
+  proven := [];
   let g = read p in
   (* the functor of a name, with its ends read: the transformations below stand on it *)
   let functor_of (name : string) : functor_ option =

@@ -55,15 +55,15 @@ place's presheaf).
 `on` clauses interpret them, and the inline form is `reduction(..) => e of P`
 (an algebra / eliminator; an algebraic-effects handler).
 
-**functor / morph**, an arrow between worlds, translating objects and
+**functor**, an arrow between worlds, translating objects and
 operations together, with checkable laws (a functor between categories).
 
 **nat transform**, a family of arrows relating two functors, one component
 per object (a natural transformation; a 2-cell).
 
-**geomorph**, a pull/push pair between two sites (in the restaurant, the
-`sala` and `cucina` spaces): a geometric morphism, the adjoint pair
-`f* ⊣ f∗` (`pull` ⊣ `push`).
+**geometric morphism**, a pair of functors between two toposes, one each way,
+with the adjunction `f* ⊣ f∗` between them. Yon has no word for the pair: it is
+written as the two functors, and the adjunction is proven of them.
 
 **monomorphism (mono)**, an arrow that loses nothing; all Yon subtyping is
 travel along a mono: `this <` declares one, comprehension's coercion is

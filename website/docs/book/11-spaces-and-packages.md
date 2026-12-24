@@ -116,7 +116,7 @@ way, and you read `.total` on the transported instance.
 ## Hermeticity is physical
 
 Within one binary, what crosses between Spaces is decided by structure: a
-`move` (or a `geomorph`, a declared arrow) is the crossing, and there
+`move` (or a functor, a declared arrow) is the crossing, and there
 is no arrow that reads a section's field from another Space directly. The move
 is the front door.
 

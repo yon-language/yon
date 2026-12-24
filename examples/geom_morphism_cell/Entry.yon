@@ -1,6 +1,0 @@
-place Entry {
-  geomorph LiftEU from Account to AccountEU {
-    pull(a: AccountEU): Account { return a }
-  }
-  fun main: Number { return 0 }
-}

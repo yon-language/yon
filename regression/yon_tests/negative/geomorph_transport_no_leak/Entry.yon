@@ -1,7 +1,7 @@
+// A value of AccountEU does not pass where an Account is asked for. The two
+// places are two objects: nothing carries one to the other by itself, and an
+// arrow that did would have to be written and named.
 place Entry {
-  geomorph Lift from Account to AccountEU {
-    pull(a: AccountEU): Account { return a }
-  }
   fun read(a: Account): Number { return a.balance }
   fun main: Number {
     eu := AccountEU ⟨ balance 7 ⟩

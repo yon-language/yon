@@ -1,1 +1,4 @@
-place State { balance Number }
+place State {
+  balance Number
+  fun deposit(s: State): State { return State ⟨ balance s.balance + 1 ⟩ }
+}

@@ -193,24 +193,6 @@
   let lift_inline_lambda_to_fun = Parser_state.lift_inline_lambda_to_fun
 
 
-  (* Builder for the geomorph declaration. Extracts the declared
-   * categorical flags and rebuilds the AST declaration. *)
-  let build_geom_morphism (name : string) (src_site : string)
-                          (dst_site : string)
-                          (items : geom_morphism_item_kind list)
-                          (loc : location) : geom_morphism_decl =
-    let pull = List.find_map
-      (function GmItemPull p -> Some p | _ -> None) items in
-    let push = List.find_map
-      (function GmItemPush p -> Some p | _ -> None) items in
-    { gm_name = name; gm_on_error = None;
-      gm_source_site = src_site;
-      gm_target_site = dst_site;
-      gm_pull = pull;
-      gm_push = push;
-      gm_f_star_exact = true;   (* f^* is exact by definition *)
-      gm_loc = loc }
-
 %}
 
 /* ─── Tokens ────────────────────────────────────────────────────────── */
@@ -230,7 +212,7 @@
 %token SPACE
 /* A space is not declared in the surface: it is a directory. */
 %token CELL
-%token GEOM_MORPHISM PULL PUSH
+%token GEOM_MORPHISM PUSH
 %token FUNCTOR
 %token IMPORT
 %token INTERNAL PROOF AXIOM
@@ -248,9 +230,8 @@
 /* MORPHISM_KW: one line per morphism of a topos, and the word of the
  * `on morphism N via M` clause. */
 %token TOPOS_KW MORPHISM_KW PROP_KW
-%token MORPH_KW VIA_KW
+%token MORPH_KW
 %token NAT
-%token EXACT_KW
 (* OVER is already declared below in the WHEN/SEQUENCE token group *)
 
 /* Type-related */
@@ -541,75 +522,10 @@ topos_morphisms_opt:
  * The two aspects (on object and on morphism) are both optional and
  * orthogonal. They may appear in any order in the body. *)
 morph_decl:
-  | MORPH_KW name = IDENT FROM src = IDENT TO tgt = IDENT
-    LBRACE items = list(morph_item) RBRACE
-    { let on_obj = List.find_map
-        (function MItemOnObject fd -> Some fd | _ -> None) items in
-      let mm = List.filter_map
-        (function MItemOnMorphism (a, b) -> Some (a, b) | _ -> None) items in
-      let laws = List.filter_map
-        (function MItemLaw l -> Some l | _ -> None) items in
-      { mp_name = name; mp_on_error = None;
-        mp_source = src;
-        mp_target = tgt;
-        mp_on_object = on_obj;
-        mp_on_morphism_map = mm;
-        mp_laws = laws;
-        mp_loc = mk_loc $startpos $endpos } }
-
-morph_item:
-  (* `on object` / `on morphism` are two-word contextual phrases, not
-   * reserved keywords: the parser reads two identifiers and validates
-   * the strings, the same scheme used by the reduction `on` clause.
-   * This keeps `on`, `object` and `morphism` free as user names. *)
-  | tag = IDENT kind = IDENT
-    LPAREN params = param_list RPAREN
-    ret = option(return_type_decl)
-    LBRACE body = stmt_list RBRACE
-    { if tag <> "on" || kind <> "object" then
-        failwith ("expected 'on object' clause in morph body, got '"
-                  ^ tag ^ " " ^ kind ^ "'");
-      (* on object uses an inline syntax without a redundant `fun` keyword. We
-       * synthesize a fun_decl with a name derived from the morph context; the
-       * real name is patched by the desugar (mp_name + "__on_object"). *)
-      let fd = { fn_name = "__on_object";
-                 fn_type_params = [];
-                 fn_params = params;
-                 fn_return = ret;
-                 fn_on_error = None; fn_visits = []; fn_internal = false; fn_given = false; fn_home = None;
-                 fn_body = body;
-                 fn_loc = mk_loc $startpos $endpos } in
-      MItemOnObject fd }
-  (* An inline lambda as the body. Syntax:
-   * `on object: fun(s: State): USDState => expr`. Equivalent to the block
-   * { return expr }. *)
-  | tag = IDENT kind = IDENT COLON FUN
-    LPAREN params = param_list RPAREN
-    ret = option(preceded(COLON, closed_type))
-    FATARROW body_expr = expr
-    { if tag <> "on" || kind <> "object" then
-        failwith ("expected 'on object' clause in morph body, got '"
-                  ^ tag ^ " " ^ kind ^ "'");
-      let loc = mk_loc $startpos $endpos in
-      let fd = { fn_name = "__on_object";
-                 fn_type_params = [];
-                 fn_params = params;
-                 fn_return = ret;
-                 fn_on_error = None; fn_visits = []; fn_internal = false; fn_given = false; fn_home = None;
-                 fn_body = [SReturn (body_expr, loc)];
-                 fn_loc = loc } in
-      MItemOnObject fd }
-  (* `morphism` is a keyword (MORPHISM_KW), so the `on morphism N via
-   * M` clause consumes the keyword directly instead of reading it as an IDENT
-   * with a string check. `on` stays a plain IDENT (it is NOT a keyword). *)
-  | tag = IDENT MORPHISM_KW src_op = IDENT VIA_KW tgt_op = IDENT
-    { if tag <> "on" then
-        failwith ("expected 'on morphism' clause in morph body, got '"
-                  ^ tag ^ " morphism'");
-      MItemOnMorphism (src_op, tgt_op) }
-  | LAW l = IDENT
-    { (* one word for the obligations, on the morph as on the place *)
-      MItemLaw l }
+  | MORPH_KW name = IDENT FROM src = IDENT TO tgt = IDENT LBRACE
+    { form_gone (Printf.sprintf
+        "`morph` is not a word of Yon: between topos an arrow is a functor, functor %s(x: %s): %s from <topos> to <topos>, one clause for each object; between the places of one topos it is a fun of the place it returns. Its clauses go with it: `on object` is the head of the functor, and `on morphism g via h` is a law of the functor, law name \xe2\x88\x80a : A, %s(g(a)) = h(%s(a))"
+        name src tgt name name) }
 
 (* natural transformation.
  *
@@ -655,36 +571,10 @@ nat_transform_binding:
  *)
 geom_morphism_decl:
   | GEOM_MORPHISM name = IDENT
-    FROM src_site = IDENT TO dst_site = IDENT
-    LBRACE items = list(geom_morphism_item) RBRACE
-    { build_geom_morphism name src_site dst_site items
-        (mk_loc $startpos $endpos) }
-
-geom_morphism_item:
-  | PULL LPAREN params = param_list RPAREN
-    ret = option(return_type_decl)
-    LBRACE body = stmt_list RBRACE
-    { GmItemPull { fn_name = "pull";
-                   fn_type_params = [];
-                   fn_params = params;
-                   fn_return = ret;
-                   fn_on_error = None; fn_visits = []; fn_internal = false; fn_given = false; fn_home = None;
-                   fn_body = body;
-                   fn_loc = mk_loc $startpos $endpos } }
-  | PUSH LPAREN params = param_list RPAREN
-    ret = option(return_type_decl)
-    LBRACE body = stmt_list RBRACE
-    { GmItemPush { fn_name = "push";
-                   fn_type_params = [];
-                   fn_params = params;
-                   fn_return = ret;
-                   fn_on_error = None; fn_visits = []; fn_internal = false; fn_given = false; fn_home = None;
-                   fn_body = body;
-                   fn_loc = mk_loc $startpos $endpos } }
-  (* No clause states a property of the morphism: pull is left exact in every geometric morphism,
-     and an exactness of push is something to prove, not to declare. *)
-  | EXACT_KW PUSH
-    { form_gone "`exact` is not a clause of a geomorph: that push and pull are exact is proven, not written" }
+    FROM src_site = IDENT TO dst_site = IDENT LBRACE
+    { form_gone (Printf.sprintf
+        "`geomorph` is not a word of Yon: a geometric morphism is a pair of functors, one each way, and the adjunction f* \xe2\x8a\xa3 f_* between them is proven, not written. Write the two functors, functor %s(x: %s): %s from <topos> to <topos> and its mate, or the funs between the places"
+        name src_site dst_site) }
 
 /* `x := e` defines x as e: `:=` reads "is defined as", the same symbol
    that defines a field (`side := Number`). x equals e by definition for its

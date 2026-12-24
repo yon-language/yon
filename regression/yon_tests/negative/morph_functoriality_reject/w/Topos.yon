@@ -1,3 +1,6 @@
 topos Account where {
   morphism deposit(s: State): State
 }
+functor LiftEU(s: State): EUState from w to v {
+  return EUState ⟨ balance s.balance ⟩
+}

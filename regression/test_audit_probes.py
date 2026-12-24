@@ -1077,10 +1077,12 @@ def test_when_does_not_run_its_body_under_a_false_condition(tmp_path):
 
 # ─── a naturality counterexample refuses the program ──────────────────────
 
-_SHOP_TOML_desugar = '[world.Shop]\nobjects = ["X"]\nspaces  = ["shop"]'
-_SHOP_FILES_desugar = {"shop/Topos.yon": program("test_audit_probes/module_18.yon"),
-               "shop/Account.yon": program("test_audit_probes/module_19.yon"),
-               "shop/AccountEU.yon": program("test_audit_probes/module_20.yon")}
+_SHOP_TOML_desugar = ('[world.A]\nobjects = ["Account"]\nspaces  = ["a"]\n'
+                      '[world.B]\nobjects = ["AccountEU"]\nspaces  = ["b"]')
+_SHOP_FILES_desugar = {"a/Topos.yon": program("test_audit_probes/module_18.yon"),
+               "a/Account.yon": program("test_audit_probes/module_19.yon"),
+               "b/Topos.yon": program("test_audit_probes/module_21_topos_b.yon"),
+               "b/AccountEU.yon": program("test_audit_probes/module_20.yon")}
 _NOT_NATURAL_desugar = (program("test_audit_probes/module_21.yon"))
 
 
@@ -1331,12 +1333,11 @@ def test_a_shifted_value_is_not_identical_to_itself(tmp_path):
 # --- naturality ----------------------------------------------------------------
 
 @pytest.mark.skipif(not FRONTEND.exists(), reason="frontend emitter not built")
-def test_naturality_is_not_proven_for_a_square_that_does_not_commute(tmp_path):
-    entry = (program("test_audit_probes/test_naturality_is_not_proven_for_a_square_that_does_not_commute_1.yon"))
-    proj = _project(tmp_path, entry)
+def test_a_square_outside_the_fragment_is_not_proven(tmp_path):
+    """One side of the square steps into a path (`stay`), which the decider does not model:
+    the square is not certified, the program is refused, and no line says it was proven."""
+    proj = _square_project(tmp_path, "Number", "(stay b).start", "b")
     fe = subprocess.run([str(FRONTEND), str(proj)], capture_output=True, text=True, timeout=120)
-    # the square is not proven (its components carry `clear input`, outside the
-    # modelled fragment), so it is not certified: the program is refused
     assert "proven" not in fe.stderr.lower(), fe.stderr
     assert _clean_rejection(fe.returncode, fe.stderr, "E2102", "is not certified"), fe.stderr
 
@@ -1707,30 +1708,45 @@ def test_a_sibling_call_inside_when_resolves_to_the_sibling(tmp_path):
 
 # --- naturality: a certificate only for a law that holds; a refuted law is refused ---
 
-_NAT_PROJ_frontend = """place Entry {
-  fun fa(b: Number): Number { return %s }
-  fun ga(b: Number): Number { return %s }
-  fun idf(b: Number): Number { return b }
-  morph F from Account to AccountEU {
-    on morphism deposit via fa
-  }
-  morph G from Account to AccountEU {
-    on morphism deposit via ga
-  }
-  nat transform Eta from F to G {
-    for each deposit by idf
-  }
-  fun main: Number { return 0 }
-}
-"""
+# The square of a functor between two topos of one generator each: the decider has to
+# say whether the two sides are the same function of the field, `fa` where the generator
+# starts and `ga` where it arrives. The functor carries the field over untouched, so the
+# square Keep(deposit(a)) = deposit(Keep(a)) is exactly the two expressions.
+_SQUARE_ENTRY_frontend = "place Entry {\n  fun main: Number { return 0 }\n}\n"
+_SQUARE_TOML_frontend = ('\n[world.A]\nobjects = ["Account"]\nspaces = ["a"]\n'
+                         '\n[world.B]\nobjects = ["AccountEU"]\nspaces = ["b"]\n')
 
 
-def _nat_project_frontend(tmp, fa, ga):
-    return _project(tmp, _NAT_PROJ_frontend % (fa, ga),
-        extra='\n[world.Shop]\nobjects = ["X"]\nspaces = ["shop"]\n',
-        files={"shop/Topos.yon": program("test_audit_probes/_nat_project_frontend_1.yon"),
-               "shop/Account.yon": program("test_audit_probes/_nat_project_frontend_2.yon"),
-               "shop/AccountEU.yon": program("test_audit_probes/_nat_project_frontend_3.yon")})
+def _square_files(ty, fa, ga, arrows=""):
+    """The two places, each realizing its own generator, and the two topos."""
+    return {
+        "a/Account.yon": (f"place Account {{\n  balance {ty}\n"
+                          f"  fun fa(b: {ty}): {ty} {{ return {fa} }}\n"
+                          "  fun deposit(p: Account): Account "
+                          "{ return Account \u27e8 balance fa(p.balance) \u27e9 }\n}\n"),
+        "b/AccountEU.yon": (f"place AccountEU {{\n  balance {ty}\n"
+                            f"  fun ga(b: {ty}): {ty} {{ return {ga} }}\n"
+                            "  fun deposit(q: AccountEU): AccountEU "
+                            "{ return AccountEU \u27e8 balance ga(q.balance) \u27e9 }\n"
+                            "  fun idf(q: AccountEU): AccountEU { return q }\n}\n"),
+        "a/Topos.yon": ("topos A where {\n  morphism deposit(p: Account): Account\n}\n\n"
+                        "functor Keep(p: Account): AccountEU from a to b "
+                        "{ return AccountEU \u27e8 balance p.balance \u27e9 }\n" + arrows),
+        "b/Topos.yon": "topos B where {\n  morphism deposit(q: AccountEU): AccountEU\n}\n",
+    }
+
+
+def _nat_project_frontend(tmp, fa, ga, given=False):
+    """Two functors that agree on the field, and the transformation between them.
+
+    The component at Account is the identity of AccountEU, so the naturality square holds
+    and the verdict is written; `given` writes the word that a transformation does not take."""
+    kw = " is given" if given else ""
+    nt = ("functor Twin(p: Account): AccountEU from a to b "
+          "{ return AccountEU \u27e8 balance p.balance \u27e9 }\n"
+          f"nat transform Eta from Keep to Twin{kw} {{\n  for each Account by idf\n}}\n")
+    return _project(tmp, _SQUARE_ENTRY_frontend, _SQUARE_TOML_frontend,
+                    _square_files("Number", fa, ga, nt))
 
 
 def _nat_stderr_frontend(proj):
@@ -1743,14 +1759,14 @@ def _nat_stderr_frontend(proj):
 def test_smt_does_not_prove_two_different_constants_equal(tmp_path):
     """The constants reach the solver by their exact bits: b * 3.14159265 and
     b * 3.1415926 are refuted, with a counterexample."""
-    err = _nat_stderr_frontend(_nat_project_frontend(tmp_path, "b * 3.14159265", "b * 3.1415926"))
-    assert "naturality of Eta" in err and "[E2101]" in err, err
+    err = _nat_stderr_frontend(_square_project(tmp_path, "Number", "b * 3.14159265", "b * 3.1415926"))
+    assert "functor Keep on the generator deposit" in err and "[E2101]" in err, err
     assert "proven" not in err.lower(), err
 
 
 @pytest.mark.skipif(shutil.which("z3") is None, reason="z3 is not installed")
 def test_a_refuted_naturality_law_is_refused(tmp_path):
-    proj = _nat_project_frontend(tmp_path, "b + 1", "b + 2")
+    proj = _square_project(tmp_path, "Number", "b + 1", "b + 2")
     r = subprocess.run([str(ROOT / "toolchain" / "yonc"), str(proj), "-o", str(tmp_path / "out")],
                        capture_output=True, text=True, timeout=120)
     out = r.stdout + r.stderr
@@ -1771,16 +1787,9 @@ _SQUARES = {
 }
 
 
-def _square_project(tmp, ty, fa, ga, given=False):
-    src = (_NAT_PROJ_frontend.replace("Number", ty).replace("fun main: " + ty, "fun main: Number")
-           % (fa, ga))
-    if given:
-        src = src.replace("nat transform Eta from F to G {", "nat transform Eta from F to G is given {")
-    return _project(tmp, src,
-        extra='\n[world.Shop]\nobjects = ["X"]\nspaces = ["shop"]\n',
-        files={"shop/Topos.yon": program("test_audit_probes/_square_project_1.yon"),
-               "shop/Account.yon": program("test_audit_probes/_square_project_2.yon"),
-               "shop/AccountEU.yon": program("test_audit_probes/_square_project_3.yon")})
+def _square_project(tmp, ty, fa, ga):
+    return _project(tmp, _SQUARE_ENTRY_frontend, _SQUARE_TOML_frontend,
+                    _square_files(ty, fa, ga))
 
 
 @pytest.mark.skipif(shutil.which("z3") is None, reason="z3 is not installed")
@@ -1807,7 +1816,7 @@ def test_an_uncertified_square_is_refused_and_no_word_assumes_it(tmp_path):
                          "-o", str(d1 / "out")], capture_output=True, text=True, timeout=120)
     assert _clean_rejection(r1.returncode, r1.stdout + r1.stderr, 'E2102', 'is not certified') and "[E2102]" in r1.stderr, r1.stderr
     r2 = subprocess.run([str(ROOT / "toolchain" / "yonc"),
-                         str(_square_project(d2, "Number", fa, ga, given=True)),
+                         str(_nat_project_frontend(d2, fa, ga, given=True)),
                          "-o", str(d2 / "out")], capture_output=True, text=True, timeout=120)
     out2 = r2.stdout + r2.stderr
     assert _clean_rejection(r2.returncode, out2, 'E1004', 'nat transform Eta has no `is given`'), out2

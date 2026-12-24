@@ -4,7 +4,7 @@
 The in-process test_surface_fuzz.ml hammers SINGLE-FILE inline programs. It does
 not touch the filesystem project model: `yon.toml` worlds, space directories,
 place files, `Topos.yon`, and the six arrows (fun/move/reduction/functor/
-nat transform/geomorph). That surface, which is exactly what chapters 6/7/10/16
+nat transform). That surface, which is exactly what chapters 6/7/10/16
 teach, was entirely un-fuzzed. This closes the gap.
 
 It generates whole projects (valid + mutated) on disk and runs the real project
@@ -62,7 +62,7 @@ def rand_arrow(rng, pinfo):
     fld = rng.choice(pinfo[p]["fields"]) if pinfo[p]["fields"] else "v"
     valid = rng.random() < 0.65
     tgt = p if valid else "Ghost"
-    kind = rng.choice(["move", "reduction", "functor", "geomorph", "fun"])
+    kind = rng.choice(["move", "reduction", "functor", "nat", "fun"])
     if kind == "move":
         pf = pinfo[p]["fields"][0] if pinfo[p]["fields"] else "v"
         qf = pinfo[q]["fields"][0] if pinfo[q]["fields"] else "v"
@@ -81,9 +81,16 @@ def rand_arrow(rng, pinfo):
         places = [n for n in names if pinfo[n]["space"] == s][0 if valid else 1:]
         f = f"F{rng.randint(0,9)}"
         return "".join(f"functor {f}(x: {n}): {n} from {s} to {s} {{ return x }}\n" for n in places), f"{s}/Topos.yon"
-    if kind == "geomorph":
-        return (f"  geomorph G{rng.randint(0,9)} from {p} to {q} "
-                f"{{ pull(a: {q}): {p} {{ t := a  return t }} }}\n"), p
+    if kind == "nat":
+        # a transformation between two functors of one space, each the identity on its places
+        s = pinfo[p]["space"]
+        places = [n for n in names if pinfo[n]["space"] == s]
+        f, h = f"F{rng.randint(0,9)}", f"H{rng.randint(0,9)}"
+        decls = "".join(f"functor {f}(x: {n}): {n} from {s} to {s} {{ return x }}\n"
+                        f"functor {h}(x: {n}): {n} from {s} to {s} {{ return x }}\n"
+                        for n in places)
+        comps = "".join(f"  for each {n} by stay_put\n" for n in (places if valid else places[1:]))
+        return decls + f"nat transform Et{rng.randint(0,9)} from {f} to {h} {{\n{comps}}}\n", f"{s}/Topos.yon"
     return f"  fun top{rng.randint(0,99)}(x: Number): Number {{ return x * {rng.randint(1,9)} }}\n", p
 
 
@@ -175,7 +182,7 @@ def run(seed, cases):
     rng = random.Random(seed)
     acc = rej = 0
     bugs = []
-    kinds = ["move ", "reduction", "functor", "geomorph", "operation"]
+    kinds = ["move ", "reduction", "functor", "nat transform", "operation"]
     cov = {k: [0, 0] for k in kinds}  # [generated, accepted]
     projects = []
     for _ in range(cases):

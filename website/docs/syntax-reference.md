@@ -520,7 +520,6 @@ Every keyword, alphabetically, each linked to its entry in
 [`error`](/book/keywords#error) ·
 [`escape`](/book/keywords#escape) ·
 [`every`](/book/keywords#every) ·
-[`exact`](/book/keywords#exact) ·
 [`false`](/book/keywords#false) ·
 [`fold`](/book/keywords#fold) ·
 [`for`](/book/keywords#for) ·
@@ -572,7 +571,6 @@ Every keyword, alphabetically, each linked to its entry in
 [`promote`](/book/keywords#promote) ·
 [`proof`](/book/keywords#proof) ·
 [`prop`](/book/keywords#prop) ·
-[`pull`](/book/keywords#pull) ·
 [`push`](/book/keywords#push) ·
 [`quote`](/book/keywords#quote) ·
 [`reduction`](/book/keywords#reduction) ·
@@ -598,7 +596,6 @@ Every keyword, alphabetically, each linked to its entry in
 [`unifies`](/book/keywords#unifies) ·
 [`unknown`](/book/keywords#unknown) ·
 [`uses`](/book/keywords#uses) ·
-[`via`](/book/keywords#via) ·
 [`view`](/book/keywords#view) ·
 [`visits`](/book/keywords#visits) ·
 [`walk`](/book/keywords#walk) ·

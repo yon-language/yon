@@ -52,14 +52,7 @@ topos_prop_decl ::= PROP_KW IDENT LPAREN param_list RPAREN prop_defines expr
 
 topos_morphisms_opt ::= morphism_decl+?
 
-morph_decl ::= MORPH_KW IDENT FROM IDENT TO IDENT LBRACE morph_item* RBRACE
-
-morph_item ::= IDENT IDENT LPAREN param_list RPAREN return_type_decl? LBRACE
-               stmt_list RBRACE
-             | IDENT IDENT COLON FUN LPAREN param_list RPAREN (COLON
-               closed_type)? FATARROW expr
-             | IDENT MORPHISM_KW IDENT VIA_KW IDENT
-             | LAW IDENT
+morph_decl ::= MORPH_KW IDENT FROM IDENT TO IDENT LBRACE
 
 nat_transform_decl ::= NAT IDENT IDENT FROM IDENT TO IDENT IS_GIVEN LBRACE
                        nat_transform_binding* RBRACE
@@ -69,13 +62,6 @@ nat_transform_decl ::= NAT IDENT IDENT FROM IDENT TO IDENT IS_GIVEN LBRACE
 nat_transform_binding ::= FOR EACH IDENT BY IDENT
 
 geom_morphism_decl ::= GEOM_MORPHISM IDENT FROM IDENT TO IDENT LBRACE
-                       geom_morphism_item* RBRACE
-
-geom_morphism_item ::= PULL LPAREN param_list RPAREN return_type_decl? LBRACE
-                       stmt_list RBRACE
-                     | PUSH LPAREN param_list RPAREN return_type_decl? LBRACE
-                       stmt_list RBRACE
-                     | EXACT_KW PUSH
 
 top_let ::= IDENT COLONEQ expr
 

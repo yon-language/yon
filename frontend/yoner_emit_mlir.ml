@@ -387,6 +387,8 @@ let main () =
        List.iter (fun d -> Printf.eprintf "%s\n" (Error_codes.to_cli d)) diags;
        exit 3);
   (* a proven law is part of the compilation's answer *)
+  List.iter (fun (what, how) -> Printf.eprintf "%s: proven (%s)\n" what how)
+    (List.rev !Functor_check.proven);
   List.iter (fun (sq : Law_check.square) ->
       match sq.Law_check.sq_verdict with
       | Law_check.Proven how ->

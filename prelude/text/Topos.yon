@@ -52,7 +52,9 @@ topos where {
  * in algebra (the same structure as (a·b)^-1 = b^-1·a^-1 in groups). The
  * image of concat under it is concat with the arguments swapped.
  *
- * The `morph Reverse` in Text.yon declares only the involution.
+ * `reverse` in Text.yon is a fun, and the comment there says why the
+ * functor is not written: the square of the generator would have to be
+ * proven by induction on Text, which has no eliminator.
  *
  * Mapping a character function over a string is covariant instead:
  * map(f, a ++ b) == map(f, a) ++ map(f, b). It has no type to name here,
@@ -86,5 +88,4 @@ topos where {
  * `split` is absent: it would return `List<Text>`, and `List<T>` is a
  * language generic, not a declared place of the prelude.
  *
- * The laws of a `morph` are parsed and not checked.
  * ═══════════════════════════════════════════════════════════════════════ */

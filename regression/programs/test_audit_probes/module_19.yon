@@ -1,1 +1,4 @@
-place Account { balance Number }
+place Account {
+  balance Number
+  fun deposit(s: Account): Account { return Account ⟨ balance s.balance + 1 ⟩ }
+}

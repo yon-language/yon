@@ -89,7 +89,8 @@ KEYWORD_ALLOWLIST = {
     "over",    # a word of a refused form: in_sequence/dev_in_sequence
     "sequence", # a word of a refused form: in_sequence/dev_in_sequence
     "promote", # a word of a refused form: spawn/dev_promote
-    "exact",   # a word of a refused form: geomorph/dev_exact_push
+    "morph",   # the head of a form that left, kept to refuse it: move/dev_morph
+    "geomorph",  # the head of a form that left, kept to refuse it: functor/dev_geomorph
     "maps",    # a word of a refused form: move/dev_maps_to
     "converts",  # refused as `maps to` is: move/dev_converts_to
     "aggregates",  # refused as `maps to` is: move/dev_aggregates_to

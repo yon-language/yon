@@ -2,4 +2,4 @@
 name = "dev_morph"
 
 [runtime]
-backend = "separate"
+backend = "memory"

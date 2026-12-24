@@ -92,8 +92,8 @@ date.
 - **Law-licensed rewrites** are not yet in the optimizer: a declared law is
   verified against the algebra catalog, and no pass rewrites code because of it
   (chapter 0).
-- **The adjointness of a geomorph** is not yet checked: `pull` and `push` are
-  declared as a pair, and the compiler does not verify that they are adjoint
+- **The adjointness of a pair of functors** is not yet checked: two functors,
+  one each way, can be written, and nothing verifies that they are adjoint
   (chapter 7).
 - **Higher coherences** are not yet checked: the type checker computes by
   conversion and the cubical surface lets a path compute (chapter 9), but the

@@ -46,7 +46,6 @@ word	forever	control
 word	from	word
 word	fun	declaration
 word	functor	declaration
-word	geomorph	declaration
 word	hcomp	word
 word	heyting	type
 word	I0	hott
@@ -60,7 +59,6 @@ word	is	word
 word	iter	control
 word	law	word
 word	match	control
-word	morph	declaration
 word	morphism	storage
 word	move	declaration
 word	multishot	word
@@ -78,7 +76,6 @@ word	present	constant
 word	produce	control
 word	proof	storage
 word	prop	declaration
-word	pull	word
 word	push	word
 word	reduction	declaration
 word	stay	hott
@@ -98,7 +95,6 @@ word	true	boolean
 word	Type	type
 word	unknown	constant
 word	uses	word
-word	via	word
 word	visits	word
 word	walk	hott
 word	when	control

@@ -1,2 +1,12 @@
-topos ShopTopos where {
+topos A where {
+  morphism deposit(s: Account): Account
+}
+functor F(s: Account): AccountEU from a to b {
+  return AccountEU ⟨ balance s.balance ⟩
+}
+functor G(s: Account): AccountEU from a to b {
+  return AccountEU ⟨ balance s.balance ⟩
+}
+nat transform Eta from F to G {
+  for each Account by double
 }

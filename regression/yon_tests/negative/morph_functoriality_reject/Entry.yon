@@ -1,19 +1,8 @@
-// morph on-morphism FUNCTORIALITY: `deposit : State -> State` is a morphism
-// of the declared source topos Account (space w), and the functor's object
-// action maps State |-> EUState (`on object`). By functoriality F(deposit) must
-// be EUState -> EUState. The `via` target `wrong_sig` is Number -> Number,
-// INCOMPATIBLE, so the morph must be REJECTED with the functoriality message.
-// Changing wrong_sig to `(x: EUState): EUState` makes this project compile: the
-// signature is the only fault. It is a project (spaces w, v) so that the world
-// of State is inferred and the check reached is the functoriality one.
-//
+// A functor carries every generator of its source, not only the objects. The
+// source topos has the generator deposit : State -> State and the functor
+// carries State to EUState, so the image must be an arrow of the target with
+// that domain. The target has none and no law of the functor says where deposit
+// goes, so the functor is refused: a functor with a hole is no functor.
 place Entry {
-  fun wrong_sig(x: Number): Number { return x }
-  morph LiftEU from Account to AccountEU {
-    on object(s: State): EUState {
-      return EUState ⟨ balance s.balance ⟩
-    }
-    on morphism deposit via wrong_sig
-  }
   fun main: Number { return 0 }
 }
