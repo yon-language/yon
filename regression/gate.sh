@@ -259,7 +259,14 @@ for f in "$@"; do
       # the equality of two dependent pairs: the ends of a path in them are read
       add regression/test_dependent_pair_equality.py ;;
     frontend/emit_mlir.ml|frontend/builtins.ml|frontend/reduce.ml|frontend/carrier.ml)
-      add regression/test_projects.py; add regression/test_llvm_ir.py ;;
+      add regression/test_projects.py; add regression/test_llvm_ir.py
+      # the kernel runs the corpus too: where it stops agreeing with the binary, the
+      # ledger of the interpreter says so
+      add regression/test_interp.py ;;
+    frontend/functor_check.ml|frontend/functor_funs.ml|examples/*)
+      # a functor carries the fields of its source, so an example of the corpus starts
+      # computing where it did not: the kernel and the binary answer on the same program
+      add regression/test_interp.py; add regression/test_projects.py ;;
     frontend/method_sugar.ml|frontend/project.ml|frontend/yoner_emit_mlir.ml)
       add regression/test_project_diff.py; add regression/test_projects.py ;;
     selfhost/*)
