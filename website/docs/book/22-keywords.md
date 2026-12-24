@@ -448,7 +448,7 @@ The first-class declaration: a category rich enough to do logic inside, with its
 
 #### `morphism`
 
-A single map of a topos, one `morphism` line each inside its `where` block, and the contextual word in `on morphism N via M`.
+A generator of a topos, one `morphism` line each inside its `where` block. It declares an arrow of the site and writes no body: the fun of its name, in the place the generator returns, is what realizes it, and a generator no fun realizes is refused.
 
 #### `prop`
 
@@ -458,14 +458,20 @@ A subobject classifier map into Omega: `prop is_overdrawn(s) = ...`. The return 
             run="yonc kw_topos_block/ -o topos_block && ./topos_block; echo $?"
             out={["42"]}>
 {`// bank/State.yon
-place State { balance Number }
+place State {
+  balance Number
+  /* the two generators of the site, realized: a morphism names an arrow, and the
+     fun of its name in the place it returns is what makes it one */
+  fun tag(s: State): State { return State ⟨ balance s.balance ⟩ }
+  fun lift(s: State): State { return State ⟨ balance s.balance + 1 ⟩ }
+}
 // bank/Unit1.yon
 place Unit1 { u Number }
 // bank/Topos.yon  (objects are inferred from the place files in bank/)
 topos Bank where {
   
-  morphism tag(s: State): Number
-  morphism lift(s: State): Number
+  morphism tag(s: State): State
+  morphism lift(s: State): State
   prop is_overdrawn(s: State) := s.balance < 0
 }
 // Entry.yon

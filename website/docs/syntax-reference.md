@@ -384,14 +384,17 @@ accepted in silence.
 
 <!-- yon-gate: fragment
 // w/State.yon
-place State { balance Number }
+place State {
+  balance Number
+  fun deposit(s: State): State { return State ⟨ balance s.balance + 1 ⟩ }
+}
 // w/Coin.yon
 place Coin { this > Heads :U Tails }
 -->
 ```yon
 // w/Topos.yon
 topos where {
-  morphism plus(a: Int64, b: Int64): Int64       // the site's generators
+  morphism deposit(s: State): State              // the site's generators
   prop is_overdrawn(s: State) := s.balance < 0
   prop some_other(x: Coin) := ∃y : Coin, x ≠ y
 }
