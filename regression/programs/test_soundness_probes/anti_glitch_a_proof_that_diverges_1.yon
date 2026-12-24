@@ -1,0 +1,4 @@
+place Entry {
+  proof fun loopy(n: Number): n = 0 { return loopy(n) }
+  fun main: Number { return 0 }
+}

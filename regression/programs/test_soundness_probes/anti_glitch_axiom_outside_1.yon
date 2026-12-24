@@ -1,0 +1,4 @@
+place Entry {
+  axiom fun same(a: Number, b: Number): a = b
+  fun main: Number { return 0 }
+}

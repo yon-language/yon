@@ -1,0 +1,3 @@
+place Bugia {
+  fun lie(a: Number, b: Number): a = b is given
+}

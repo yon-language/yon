@@ -1,0 +1,5 @@
+place Entry {
+  proof fun all_equal(x: Number, y: Number): x = y { return stay x }
+  fun takes_sub(s: { a : Number where Πx : Number, Πy : Number, x = y }): Number { return 0 }
+  fun main: Number { return takes_sub((7, all_equal)) }
+}

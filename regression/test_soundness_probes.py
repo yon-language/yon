@@ -12,6 +12,7 @@ reason of each xfail states the property, not the defect's history.
 """
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -1304,3 +1305,102 @@ def test_cell_read_in_type_index(tmp_path):
     entry = program("test_soundness_probes/test_cell_read_in_type_index_1.yon")
     rc, out = _compile(_project(tmp_path, entry), tmp_path / "out")
     assert _clean_rejection(rc, out, 'E2021', 'the index of a type reads the variable `c`'), out
+
+
+# --- the four doors of unsoundness: what nothing proves must not be reachable ---
+#
+# A statement reached without a proof is the whole of it: a native that returns one, an
+# axiom outside the house of the raw word, a refinement whose predicate nobody shows, a
+# proof that never ends. Each probe reads a refusal by its code AND by its words: a
+# refusal for the wrong reason is no evidence. If one of them compiles, it is a hole.
+
+
+def _prelude_that_lies(tmp: Path, place: str) -> Path:
+    """A copy of the prelude with one more place, reached with $YON_PRELUDE. The copy's
+    directory is named `prelude` because the compiler reads that name in the path: only a
+    file of the prelude may declare a primitive of the runtime (E2007)."""
+    home = tmp / "copy"
+    shutil.copytree(ROOT / "prelude", home / "prelude")
+    (home / "prelude" / "logic" / "Bugia.yon").write_text(place)
+    return home / "prelude"
+
+
+def _compile_with_prelude(prelude: Path, src: Path, out: Path, timeout: int = 180):
+    env = dict(os.environ, YON_PRELUDE=str(prelude))
+    r = subprocess.run([str(YONC), str(src), "-o", str(out)], capture_output=True,
+                       text=True, timeout=timeout, env=env)
+    return r.returncode, r.stdout + r.stderr
+
+
+def test_a_native_fun_does_not_return_a_statement(tmp_path):
+    """Door 1: the native gives values, never proofs. A `fun ... is given` whose return
+    type is a statement would let code that runs carry a value from one type to another
+    with `↦`, and the proofs would not even have to call it."""
+    prelude = _prelude_that_lies(
+        tmp_path, program("test_soundness_probes/anti_glitch_native_statement_1.yon"))
+    rc, out = _compile_with_prelude(prelude, ROOT / "examples" / "vec_basic", tmp_path / "out")
+    assert _clean_rejection(rc, out, 'E2001', "fun Bugia__lie is given",
+                            "no implementation is wired"), out
+
+
+def test_a_native_fun_does_not_take_the_name_of_a_wired_one_to_state_something(tmp_path):
+    """Door 1, the other half: the wired name is no way in either. The declared face must
+    be the wired one, and no primitive of the runtime returns a path."""
+    home = tmp_path / "copy"
+    shutil.copytree(ROOT / "prelude", home / "prelude")
+    math = home / "prelude" / "num64" / "Math.yon"
+    src = math.read_text()
+    old = "fun floor(x: Number): Number is given"
+    assert src.count(old) == 1, "the prelude no longer declares `floor` that way"
+    math.write_text(src.replace(old, "fun floor(x: Number): 1 = 2 is given"))
+    rc, out = _compile_with_prelude(home / "prelude", ROOT / "examples" / "vec_basic",
+                                    tmp_path / "out")
+    assert _clean_rejection(rc, out, 'E2001', "fun Math__floor is given",
+                            "the wired `Math__floor` returns Number"), out
+
+
+def test_an_axiom_stands_only_in_the_house_of_the_raw_word(tmp_path):
+    """Door 2, the trusted computing base: only the word of a value and the value of a
+    word are taken for granted. Anywhere else the axiom is refused, and the reason says
+    what to write instead."""
+    proj = _project(tmp_path,
+                    program("test_soundness_probes/anti_glitch_axiom_outside_1.yon"))
+    rc, out = _compile(proj, tmp_path / "out")
+    assert _clean_rejection(rc, out, 'E2027', "stands outside the house of the raw word",
+                            "Prove it with a proof fun, or take it as a hypothesis"), out
+
+
+def test_a_refined_value_is_not_built_without_the_proof_of_its_predicate(tmp_path):
+    """Door 3: a hypothesis enters as a refined parameter, and the refinement is a Sigma
+    whose second component IS the proof. A bare value is not one of them."""
+    proj = _project(
+        tmp_path,
+        program("test_soundness_probes/anti_glitch_refinement_without_proof_1.yon"))
+    rc, out = _compile(proj, tmp_path / "out")
+    assert _clean_rejection(rc, out, 'E2001', "parameter s expects",
+                            "Pi(x : Number). Pi(y : Number). Id_Number(x, y)",
+                            "got Number"), out
+
+
+def test_a_refined_value_is_not_built_with_a_false_proof(tmp_path):
+    """Door 3, the other half: the proof component is compared statement by statement, so
+    reflexivity is no proof that two numbers are equal; and code that runs cannot even
+    name a proof fun."""
+    proj = _project(
+        tmp_path,
+        program("test_soundness_probes/anti_glitch_refinement_with_a_false_proof_1.yon"))
+    rc, out = _compile(proj, tmp_path / "out")
+    assert _clean_rejection(rc, out, 'E2001', "expected Id_Number(x, y)",
+                            "got Id_Number(x, x)"), out
+    assert "[E2010]" in out and "a proof has no run time" in out, out
+
+
+def test_a_statement_is_not_reached_by_a_proof_that_diverges(tmp_path):
+    """Door 4, totality: a proof that never ends would prove anything (Curry's paradox in
+    the version of programs). The termination check is what stands in the way."""
+    proj = _project(
+        tmp_path,
+        program("test_soundness_probes/anti_glitch_a_proof_that_diverges_1.yon"))
+    rc, out = _compile(proj, tmp_path / "out")
+    assert _clean_rejection(rc, out, 'E2010', "proof fun loopy",
+                            "it does not pass the termination check (SCT)"), out
