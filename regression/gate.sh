@@ -304,6 +304,8 @@ for f in "$@"; do
       add regression/test_selfhost_fixpoint.py
       # the equality of two dependent pairs: the ends of a path in them are read
       add regression/test_dependent_pair_equality.py
+      # the delta rule of a fun whose head is a parameter: the beta of what is known
+      add regression/test_arrow_through_a_parameter.py
       group "$T_CHECKER" ;;
     frontend/emit_mlir.ml|frontend/builtins.ml|frontend/reduce.ml|frontend/carrier.ml)
       add regression/test_projects.py; add regression/test_llvm_ir.py
@@ -343,6 +345,8 @@ for f in "$@"; do
       # the self-tests of main.exe, and the corpus they certify
       add regression/test_oracle_checks.py; add regression/test_main_selftest.py
       add regression/test_projects.py
+      # purity decides whether a fun has a delta rule, and a proof passes only certified arrows
+      add regression/test_arrow_through_a_parameter.py
       group "$T_KERNEL" ;;
     frontend/space_liveness.ml)
       add regression/test_drop_check.py; add regression/test_projects.py

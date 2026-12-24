@@ -1,0 +1,5 @@
+  fun idn(x: Number): Number { return x }
+  fun after(f: Number -> Number, g: Number -> Number, x: Number): Number { return f(g(x)) }
+  fun spin(n: Number): Number { return spin(n + 1) }
+  proof fun at_spin(x: Number): after(spin, idn, x) = spin(x) { return clear }
+  fun main: Number { return 42 }

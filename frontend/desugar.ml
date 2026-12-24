@@ -3231,6 +3231,18 @@ let rec statement_ty (params : S.param list) (t : S.ty) : C.ty =
  * or lift-requiring (move/morph/produce/spawn) yields no delta-rule, so the
  * equality judgment leaves such calls opaque — sound. No fuel, no heuristics,
  * no magic numbers. *)
+(* The parameters of a fun that are arrows: a call whose head is one of them is a call
+   through a value. The body of `after(f, g, x) { return f(g(x)) }` is a term like any
+   other - the beta of what is known, `g` with a body, under a head that stays opaque -
+   and without this the body counted as effectful, so the fun had no delta rule and a
+   call of it never reduced inside a type. What the arrow does is the caller's
+   hypothesis: a proof passes only certified funs. *)
+let arrow_params (fn : S.fun_decl) : string list =
+  List.filter_map (fun (p : S.param) ->
+      match p.S.param_ty with
+      | S.TyArrow _ | S.TyPi _ -> Some p.S.param_name
+      | _ -> None) fn.S.fn_params
+
 let delta_rule_of_fun (env : Tyenv.env) (fn : S.fun_decl) : C.term option =
   with_saved_state (fun () ->
     match fn.S.fn_body with
@@ -3238,7 +3250,8 @@ let delta_rule_of_fun (env : Tyenv.env) (fn : S.fun_decl) : C.term option =
        bind, and the binds are known only once the body is checked, so its
        body read as a pure term is not its meaning *)
     | _ when fn.S.fn_on_error <> None -> None
-    | [ S.SReturn (rexpr, _) ] when Tyenv.is_pure_expr env rexpr ->
+    | [ S.SReturn (rexpr, _) ]
+      when Tyenv.is_pure_expr ~arrows:(arrow_params fn) env rexpr ->
         let params =
           List.map
             (fun (p : S.param) -> (p.S.param_name, desugar_ty p.S.param_ty))

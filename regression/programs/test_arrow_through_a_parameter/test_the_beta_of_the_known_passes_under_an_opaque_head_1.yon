@@ -1,0 +1,5 @@
+  fun idn(x: Number): Number { return x }
+  fun after(f: Number -> Number, g: Number -> Number, x: Number): Number { return f(g(x)) }
+  fun twice(n: Number): Number { return n * 2 }
+  proof fun at_the_identity(x: Number): after(twice, idn, x) = twice(x) { return clear }
+  fun main: Number { return 42 }

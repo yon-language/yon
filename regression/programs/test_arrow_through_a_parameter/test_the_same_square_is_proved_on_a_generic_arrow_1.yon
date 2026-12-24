@@ -1,0 +1,5 @@
+  fun same<P>(x: P): P { return x }
+  fun after<X, P, Q>(f: P -> Q, g: X -> P, x: X): Q { return f(g(x)) }
+  fun twice(n: Number): Number { return n * 2 }
+  proof fun at_the_identity<P, Q>(f: P -> Q, x: P): after(f, same, x) = f(x) { return clear }
+  fun main: Number { return 42 }

@@ -250,7 +250,12 @@ let lookup_fun (env : env) (name : string) : fun_sig option =
    Filled by the desugar, closed along the calls. *)
 let impure_funs : (string, unit) Hashtbl.t = Hashtbl.create 64
 
-let rec is_pure_expr (env : env) (e : expr) : bool =
+(* `arrows` are the names of the function parameters of the fun whose body is read: a call
+   whose head is one of them is a call through a value, and its purity is a hypothesis of
+   whoever passes the arrow, not a property of this body. Read with none of them (the
+   default), a call to a name the program does not declare stays effectful. *)
+let rec is_pure_expr ?(arrows : string list = []) (env : env) (e : expr) : bool =
+  let is_pure_expr env e = is_pure_expr ~arrows env e in
   match e with
   | ELit _ -> true
   (* the read of a variable depends on when it is read: it is not pure *)
@@ -267,6 +272,8 @@ let rec is_pure_expr (env : env) (e : expr) : bool =
       is_pure_expr env a && is_pure_expr env b && is_pure_expr env c
   | EIfThenElse (c, t, el, _) ->
       is_pure_expr env c && is_pure_expr env t && is_pure_expr env el
+  | ECall (name, args, _) when List.mem name arrows ->
+      List.for_all (is_pure_expr env) args
   | ECall (name, args, _) ->
       (match lookup_fun env name with
        | Some fs -> fs.fs_visits = [] && not (Hashtbl.mem impure_funs name)
