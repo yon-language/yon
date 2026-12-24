@@ -26,6 +26,15 @@
  * asks no other. A name that is no algebra, written `is algebra` or `this <`
  * one, is refused,
  * wherever a source file names it. The MLIR verifier keeps a table of its own,
- * for units written by hand; the frontend emits nothing that reaches it. */
+ * for units written by hand; the frontend emits nothing that reaches it.
+ *
+ * One topos, and no generator, and the reason is categorial. The functors that forget
+ * structure - Group to Monoid to Semigroup to Magma - are not arrows of a site to be
+ * declared: they are the chain of monos of `this <` inside this one topos. `this <` says
+ * that the models of the heir are a subobject of the models of the one above, so the
+ * forgetting is the inclusion along that mono, and every subtyping of Yon is a journey
+ * along a mono. A `functor` goes between two topos, while Group and Monoid are two objects
+ * of the same one: writing U : Group -> Monoid would ask for a second topos where there is
+ * one, and would say twice what `this <` already says once. */
 topos where {
 }
