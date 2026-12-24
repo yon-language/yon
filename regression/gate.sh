@@ -303,6 +303,9 @@ for f in "$@"; do
     frontend/*)
       add regression/test_canonical_forms.py; add regression/test_soundness_probes.py
       add regression/test_refusal_catalogue.py; add regression/test_projects.py ;;
+    regression/gate.sh|regression/conftest.py)
+      # the gate itself: what it keeps of a step that fails is read by its test
+      add regression/test_gate_keeps_failures.py ;;
     # a test touched runs itself, and a program of regression/programs/ runs the
     # test that reads it; a test that is gone runs nothing
     regression/test_*.py)
