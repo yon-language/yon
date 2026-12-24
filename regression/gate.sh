@@ -255,7 +255,9 @@ for f in "$@"; do
       add regression/test_projects.py
       # the selfhost is pure bare-file: the mode/world rules bite it first
       add regression/test_yon_selfhost.py; add regression/test_selfhost_emit.py
-      add regression/test_selfhost_fixpoint.py ;;
+      add regression/test_selfhost_fixpoint.py
+      # the equality of two dependent pairs: the ends of a path in them are read
+      add regression/test_dependent_pair_equality.py ;;
     frontend/emit_mlir.ml|frontend/builtins.ml|frontend/reduce.ml|frontend/carrier.ml)
       add regression/test_projects.py; add regression/test_llvm_ir.py ;;
     frontend/method_sugar.ml|frontend/project.ml|frontend/yoner_emit_mlir.ml)
