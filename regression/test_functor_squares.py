@@ -422,3 +422,16 @@ def test_a_square_over_a_quotient_by_a_variable_is_not_certified(tmp_path):
     assert rc != 0, out
     assert "E2102" in out, out
     assert "is not certified" in out and "outside the machine fragment" in out, out
+
+
+# ─── the ends of a transformation are functors ────────────────────────────────
+
+def test_a_transformation_between_things_that_are_no_functors_is_refused(tmp_path):
+    """A transformation stands on two functors: a name that declares none is refused, and the
+    refusal says what a transformation goes between."""
+    rc, out, _ = build_nat(tmp_path, "nat transform Eta from Spot to NoSuchThing {\n"
+                                     "  for each Money by same\n}\n")
+    assert rc != 0, out
+    assert "E2001" in out, out
+    assert ("nat transform Eta goes to NoSuchThing, and NoSuchThing is no functor" in out), out
+    assert "a transformation goes between two functors" in out, out

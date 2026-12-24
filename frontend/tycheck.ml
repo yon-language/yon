@@ -7680,39 +7680,38 @@ let rec check_decl (env : Tyenv.env) (ctx : Reduce.ctx) (td : top_decl) : unit t
   | TopNatTransform nt ->
       (* Validate each binding
        *   for each X by Y
-       * where Y must be a fun or a reduction with a clause named X. Same logic
-       * as the `on_morphism N via M` check.
+       * where Y must be a fun or a reduction with a clause named X.
        *
-       * Also validate that nt_source_morph and nt_target_morph are declared
-       * morphs sharing the same source/target topos (a parallel functor:
-       * eta : F => G requires F, G : A -> B with A and B in common). *)
+       * Also validate that the two ends are declared functors sharing the same
+       * source and target topos: eta : F => G requires F, G : A -> B with A and
+       * B in common. *)
       let* () =
         let src_opt = List.assoc_opt nt.nt_source_morph env.morph_decls in
         let tgt_opt = List.assoc_opt nt.nt_target_morph env.morph_decls in
         match src_opt, tgt_opt with
         | None, _ ->
             err nt.nt_loc (Printf.sprintf
-              "nat_transform %s declares 'from %s' but morph %s is not \
-               declared."
+              "nat transform %s goes from %s, and %s is no functor: a transformation goes \
+               between two functors, each declared beside the topos it starts from"
               nt.nt_name nt.nt_source_morph nt.nt_source_morph)
         | _, None ->
             err nt.nt_loc (Printf.sprintf
-              "nat_transform %s declares 'to %s' but morph %s is not \
-               declared."
+              "nat transform %s goes to %s, and %s is no functor: a transformation goes \
+               between two functors, each declared beside the topos it starts from"
               nt.nt_name nt.nt_target_morph nt.nt_target_morph)
         | Some src, Some tgt ->
             if src.mp_source <> tgt.mp_source then
               err nt.nt_loc (Printf.sprintf
-                "nat_transform %s: morphs %s and %s have different source \
-                 topos (%s vs %s). A natural transformation η : F => G \
-                 requires parallel functors with the same source and target."
+                "nat transform %s goes between the functors %s and %s, which start from two \
+                 topos (%s and %s): a transformation goes between two functors with the same \
+                 ends"
                 nt.nt_name nt.nt_source_morph nt.nt_target_morph
                 src.mp_source tgt.mp_source)
             else if src.mp_target <> tgt.mp_target then
               err nt.nt_loc (Printf.sprintf
-                "nat_transform %s: morphs %s and %s have different target \
-                 topos (%s vs %s). A natural transformation η : F => G \
-                 requires parallel functors with the same source and target."
+                "nat transform %s goes between the functors %s and %s, which arrive in two \
+                 topos (%s and %s): a transformation goes between two functors with the same \
+                 ends"
                 nt.nt_name nt.nt_source_morph nt.nt_target_morph
                 src.mp_target tgt.mp_target)
             else ok ()
