@@ -83,10 +83,12 @@ LEXING_PREFIXES = {"Type_"}
 
 # Keywords whose only legal place is the prelude: `is given` declares a
 # primitive of the runtime, and those are declared in the prelude only (E2007
-# anywhere else). The prelude is compiled into every program, so a token of
-# its sources is exercised by every compiling example.
+# anywhere else); `axiom` states what nothing proves, and it stands only in the
+# house of the raw word, the heaps of the prelude (E2027 anywhere else). The
+# prelude is compiled into every program, so a token of its sources is exercised
+# by every compiling example.
 PRELUDE = ROOT / "prelude"
-PRELUDE_KEYWORDS = {"given"}
+PRELUDE_KEYWORDS = {"given", "axiom"}
 
 
 def _keywords():
