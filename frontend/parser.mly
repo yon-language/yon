@@ -392,6 +392,7 @@ topos_decl:
     WHERE LBRACE
       morph_opt = topos_morphisms_opt
       props = list(topos_prop_decl)
+      laws = list(topos_law)
     RBRACE
     { let home =
         Filename.basename
@@ -403,11 +404,13 @@ topos_decl:
         tp_objects = [];
         tp_morphisms = morph_opt;
         tp_props = props;
+        tp_laws = laws;
         tp_loc = mk_loc $startpos $endpos } }
   | TOPOS_KW name = IDENT
     WHERE LBRACE
       morph_opt = topos_morphisms_opt
       props = list(topos_prop_decl)
+      laws = list(topos_law)
     RBRACE
     { { tp_name = name;
         tp_anonymous = false;
@@ -416,6 +419,7 @@ topos_decl:
         tp_objects = [];            (* inferred from the filesystem *)
         tp_morphisms = morph_opt;
         tp_props = props;
+        tp_laws = laws;
         tp_loc = mk_loc $startpos $endpos } }
 
 (* topos-per-space: no `at <SPACE>` annotation — the residence space is
@@ -947,6 +951,22 @@ functor_decl:
     { form_gone (Printf.sprintf
         "functor %s has no return type: a functor has the head of a fun, and its ends after it, functor %s(x: A): B from %s to %s"
         name name from_t to_t) }
+
+(* The equations of a site, written where its generators are. Same form as the law of an
+   algebra: the name, the typed quantifiers, then the statement. A law with no statement
+   says nothing, and `is given` would make an axiom of an equation the funs of the
+   generators decide. *)
+topos_law:
+  | LAW name = IDENT law_quantifiers COMMA expr IS_GIVEN
+    { given_gone "law" name }
+  | LAW name = IDENT q = law_quantifiers COMMA body = expr
+    { (name, { ls_quants = q; ls_body = body }) }
+  | LAW name = IDENT LAW_STATEMENT body = expr
+    { (name, { ls_quants = []; ls_body = body }) }
+  | LAW name = IDENT
+    { form_gone (Printf.sprintf
+        "`law %s` in a topos states nothing: an equation of a site says which composites of its generators are one arrow, law %s \xe2\x88\x80a : A, f(g(a)) = h(a)"
+        name name) }
 
 (* where a generator of the source goes; a law with no statement promises what a functor already is *)
 functor_law:

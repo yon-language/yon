@@ -963,6 +963,12 @@ type topos_decl = {
   tp_objects : place_decl list;            (* the objects of the topos *)
   tp_morphisms : operation_decl list;      (* internal operations *)
   tp_props : prop_decl list;               (* proposizioni classified *)
+  (* The equations of the site: a generator declares an arrow and the fun of its name
+     realizes it, and a law says which composites of those arrows are one arrow. A site
+     without them is the free category on its graph, which is not what the mathematics
+     gives. Same form as the law of an algebra, and certified on the funs that realize
+     the generators. *)
+  tp_laws : (string * law_statement) list;
   tp_loc : location;
 }
 

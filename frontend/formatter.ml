@@ -676,6 +676,8 @@ let fmt_top (f : fmt) (td : top_decl) : unit =
            | Some e -> " := " ^ fmt_expr e | None -> "" in
          line f (Printf.sprintf "prop %s(%s)%s" pr.pr_name params body))
          td.tp_props;
+       (* the equations of the site, in the form the law of an algebra has *)
+       List.iter (fun (l, st) -> line f (fmt_law l st)) td.tp_laws;
        f.indent <- f.indent - 1;
        line f "}"
    | TopMorph mp ->

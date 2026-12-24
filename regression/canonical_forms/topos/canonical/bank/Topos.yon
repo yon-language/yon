@@ -3,4 +3,8 @@ topos Bank where {
   morphism tag(s: State): State
   morphism lift(s: State): State
   prop is_overdrawn(s: State) := s.balance < 0
+
+  /* an equation of the site: tag keeps the point it is given, so composing it with itself
+     is composing nothing - the two arrows the generators name are one arrow */
+  law tag_is_idempotent ∀s : State, tag(tag(s)) = tag(s)
 }

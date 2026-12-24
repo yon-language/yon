@@ -18,9 +18,9 @@ top_decl ::= functor_decl
            | nat_transform_decl
 
 topos_decl ::= TOPOS_KW WHERE LBRACE topos_morphisms_opt topos_prop_decl*
-               RBRACE
+               topos_law* RBRACE
              | TOPOS_KW IDENT WHERE LBRACE topos_morphisms_opt
-               topos_prop_decl* RBRACE
+               topos_prop_decl* topos_law* RBRACE
 
 quantifiers ::= quantifier+
 
@@ -175,6 +175,11 @@ functor_decl ::= FUNCTOR IDENT LPAREN param_list RPAREN return_type_decl FROM
                  IDENT TO IDENT functor_law* LBRACE stmt_list RBRACE
                | FUNCTOR IDENT LPAREN param_list RPAREN FROM IDENT TO IDENT
                  functor_law* LBRACE
+
+topos_law ::= LAW IDENT law_quantifiers COMMA expr IS_GIVEN
+            | LAW IDENT law_quantifiers COMMA expr
+            | LAW IDENT LAW_STATEMENT expr
+            | LAW IDENT
 
 functor_law ::= LAW IDENT law_quantifiers COMMA expr IS_GIVEN
               | LAW IDENT law_quantifiers COMMA expr

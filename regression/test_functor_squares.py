@@ -519,3 +519,84 @@ def test_the_generators_of_num32_are_realized_in_int32(tmp_path):
     r = subprocess.run([str(YONC), str(root), "-o", str(exe)], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert subprocess.run([str(exe)], capture_output=True, text=True).returncode == 42
+
+
+# ─── the equations of a site, and the functor that must keep them ─────────────
+# A site without equations is the free category on its graph, which is almost never the
+# category the mathematics gives. A `law` inside the topos block says which composites of its
+# generators are one arrow, and it is certified on the funs that realize them. A functor must
+# carry each of those equations to an equation of its target: keeping every generator is not
+# enough, because the target may hold fewer equations, and then two arrows the source calls
+# one would go to two.
+
+# k doubles, d adds a point to itself: the same arrow of Money, two names
+EQ_MONEY = """place Money {
+  cents Int64
+  fun k(a: Money): Money { return Money ⟨ cents a.cents * 2 ⟩ }
+  fun d(a: Money): Money { return Money ⟨ cents a.cents + a.cents ⟩ }
+}
+"""
+# the same two names in Dollar, and `d` here is not `k`: it agrees with it on the even
+# points - the ones Spot reaches - and differs on the odd ones
+EQ_DOLLAR_APART = """place Dollar {
+  cents Int64
+  fun k(a: Dollar): Dollar { return Dollar ⟨ cents a.cents + a.cents ⟩ }
+  fun d(a: Dollar): Dollar { return Dollar ⟨ cents (a.cents / 2) * 4 ⟩ }
+}
+"""
+EQ_DOLLAR_SAME = """place Dollar {
+  cents Int64
+  fun k(a: Dollar): Dollar { return Dollar ⟨ cents a.cents + a.cents ⟩ }
+  fun d(a: Dollar): Dollar { return Dollar ⟨ cents a.cents + a.cents ⟩ }
+}
+"""
+EQ_EUR = ("topos where {\n  morphism k(a: Money): Money\n  morphism d(a: Money): Money\n\n"
+          "  law twice_is_sum_with_itself \u2200a : Money, k(a) = d(a)\n}\n")
+EQ_EUR_FALSE = ("topos where {\n  morphism k(a: Money): Money\n  morphism d(a: Money): Money\n\n"
+                "  law twice_is_sum_with_itself \u2200a : Money, k(a) = d(d(a))\n}\n")
+EQ_USD = "topos where {\n  morphism k(a: Dollar): Dollar\n  morphism d(a: Dollar): Dollar\n}\n"
+EQ_ENTRY = "place Entry {\n  fun main: Number { return 0 }\n}\n"
+
+
+def _equated(tmp_path, eur, dollar):
+    return build(tmp_path, eur, EQ_USD, DOUBLED % "", entry=EQ_ENTRY,
+                 more={"eur/Money.yon": EQ_MONEY, "usd/Dollar.yon": dollar})[:2]
+
+
+def test_an_equation_of_a_site_is_certified_on_the_funs_of_its_generators(tmp_path):
+    """`k(a) = d(a)` is decided on the funs that realize k and d, and the verdict reaches
+    whoever compiles."""
+    rc, out = _equated(tmp_path, EQ_EUR, EQ_DOLLAR_SAME)
+    assert rc == 0, out
+    assert "law twice_is_sum_with_itself of the topos eur: proven" in out, out
+    # the squares of the two generators are proven too, and so is the equation carried along
+    assert "functor Spot on the generator k, Spot(k(\u2026)) = k(Spot(\u2026)): proven" in out, out
+    assert "functor Spot on the generator d, Spot(d(\u2026)) = d(Spot(\u2026)): proven" in out, out
+    assert ("the law twice_is_sum_with_itself of the topos eur, carried by the functor Spot: "
+            "proven") in out, out
+
+
+def test_a_false_equation_of_a_site_is_refuted(tmp_path):
+    """An equation the funs of the generators refute rejects the program, with the point where
+    the two sides differ."""
+    rc, out = _equated(tmp_path, EQ_EUR_FALSE, EQ_DOLLAR_SAME)
+    assert rc != 0, out
+    assert "E2101" in out, out
+    assert "law twice_is_sum_with_itself of the topos eur is refuted" in out, out
+    assert "counterexample" in out, out
+
+
+def test_a_functor_that_keeps_the_generators_but_not_the_relation_is_refused(tmp_path):
+    """Both squares of Spot are proven, and the equation of the source is not kept: the two
+    arrows eur calls one go to two arrows of usd, which agree only where Spot lands. This is
+    what the squares alone do not say."""
+    rc, out = _equated(tmp_path, EQ_EUR, EQ_DOLLAR_APART)
+    assert rc != 0, out
+    assert "E2101" in out, out
+    assert ("the law twice_is_sum_with_itself of the topos eur, carried by the functor Spot: "
+            "proven") not in out, out
+    assert "carried by the functor Spot" in out, out
+    assert "A functor keeps the equations of its source" in out, out
+    # the refusal is about the relation, not about a square: no square is named in it, and the
+    # twin program above, which differs only in the fun of d, has both squares proven
+    assert "on the generator" not in out, out

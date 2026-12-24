@@ -704,6 +704,146 @@ let naturality (g : program) (n : nat_) (op : S.operation_decl) (i : image) : un
         "%s is not certified: %s. A naturality is proved, never assumed: give the components the funs the square needs, or a `proof fun` of the square"
         what why
 
+(* A functor keeps the equations of its source. The images of the generators alone do not give
+   it: the target may hold fewer equations than the source, and then the assignment of arrows is
+   no functor, because two arrows the source calls one would go to two. So each law of the source
+   is carried along F - a variable a to F(a), a generator to its image on the images of its
+   arguments - and the two sides must be one arrow of the target. *)
+let keeps_equations (g : program) (f : functor_) (laws : (string * S.law_statement) list) : unit =
+  let by_gen = images g f in
+  List.iter (fun ((law, st) : string * S.law_statement) ->
+    let at = f.loc in
+    let bad fmt = Printf.ksprintf (fun words ->
+        raise (Fault { at; code = Error_codes.Type_check;
+                       words = Printf.sprintf "functor %s and law %s of the topos %s: %s"
+                           f.name law f.w.tp words })) fmt in
+    let vars = List.map (fun (_, x, t) -> (x, t)) st.S.ls_quants in
+    let subst pairs e =
+      let rec go e = match e with
+        | S.ECall (n, [ S.EVar (x, _) ], _) when n = f.name && List.mem_assoc x pairs ->
+            List.assoc x pairs
+        | S.ECall (n, args, l) -> S.ECall (n, List.map go args, l)
+        | S.EBinop (o, a, b, l) -> S.EBinop (o, go a, go b, l)
+        | S.EParen (a, l) -> S.EParen (go a, l)
+        | S.EField (o, fl, l) -> S.EField (go o, fl, l)
+        | e -> e in
+      go e in
+    (* the image of a term of the source, with the type that term has in the source *)
+    let rec img (e : S.expr) : S.expr * S.ty =
+      match e with
+      | S.EParen (a, _) -> img a
+      (* a variable of the source goes to a variable of the target, not to F(a): the equation
+         the target receives is an equation between its own arrows, so it holds at every point
+         of the target and not only at the points F reaches *)
+      | S.EVar (x, _) when List.mem_assoc x vars -> (e, List.assoc x vars)
+      | S.ECall (n, args, _) ->
+          let parts = List.map img args in
+          let dom = List.map (fun (_, t) -> place_of t) parts in
+          (match generator_at f.w n dom with
+           | [ op ] ->
+               (match List.find_opt (image_of_arrow op) by_gen with
+                | None ->
+                    bad "the functor gives no image to the generator %s of the law" n
+                | Some i ->
+                    let pairs = List.map2 (fun (x, _) (im, _) -> (x, im)) i.vars parts in
+                    (subst pairs i.after,
+                     Option.value ~default:(S.TyPrim "unit") op.S.op_return))
+           | [] -> bad "%s is no generator of the topos %s" n f.w.tp
+           | _ -> bad "the topos %s has two morphisms %s of that domain: an arrow is its name and its domain"
+                    f.w.tp n)
+      | _ -> bad "a law of a site is written with its generators and its variables" in
+    let rec equation = function
+      | S.EParen (a, _) -> equation a
+      | S.EBinop (S.OpEq, a, b, _) -> (a, b)
+      | _ -> bad "an equation of a site has two sides, f(g(a)) = h(a)" in
+    let (a, b) = equation st.S.ls_body in
+    let (ia, ta) = img a in
+    let (ib, _) = img b in
+    let what = Printf.sprintf "the law %s of the topos %s, carried by the functor %s"
+        law f.w.tp f.name in
+    let vars_v = List.map (fun (x, t) -> (x, value_type f t at)) vars in
+    match decide g vars_v (value_type f ta at) ia ib with
+    | L.Proven how -> certified what how
+    | L.Refuted m ->
+        refuse at Error_codes.Law_refuted
+          "%s is refuted; counterexample: %s. A functor keeps the equations of its source: two arrows the source calls one go to one arrow"
+          what m
+    | L.Unknown why ->
+        refuse at Error_codes.Law_uncertified
+          "%s is not certified: %s. A functor keeps the equations of its source, and that is proved on the funs of the generators"
+          what why) laws
+
+(* ─── the equations of a site ─────────────────────────────────────────
+ *
+ * A generator declares an arrow and the fun of its name realizes it; a law of the topos says
+ * which composites of those arrows are one arrow. Without them a declared site is the free
+ * category on its graph, and the free category is almost never the one the mathematics gives.
+ * The equation is decided on the funs that realize the generators, with the same machine that
+ * decides the square of a functor: the law speaks of the generators, so each call of a
+ * generator's name is read as the call of the fun that realizes it. *)
+let equations ~(topos_of : string -> topos option) (td : S.topos_decl) (g : program) : fault list =
+  match topos_of td.S.tp_name with
+  | None -> []
+  | Some w ->
+      let realized (op : S.operation_decl) =
+        let (h, _) = realization g w op op.S.op_loc in
+        (op.S.op_name, (h ^ "__" ^ op.S.op_name, op)) in
+      (match (try Some (List.map realized w.generators) with Fault _ -> None) with
+       | None -> []        (* a generator with no fun is already refused above *)
+       | Some names ->
+      let rec qualify (e : S.expr) : S.expr =
+        match e with
+        | S.ECall (n, args, l) ->
+            let n = match List.assoc_opt n names with Some (q, _) -> q | None -> n in
+            S.ECall (n, List.map qualify args, l)
+        | S.EBinop (o, a, b, l) -> S.EBinop (o, qualify a, qualify b, l)
+        | S.EParen (a, l) -> S.EParen (qualify a, l)
+        | S.EField (o, f, l) -> S.EField (qualify o, f, l)
+        | e -> e in
+      let form law =
+        Printf.sprintf
+          "law %s of the topos %s: an equation of a site has the form of the law of an algebra, a generator of the site on each side, law %s \xe2\x88\x80a : A, f(g(a)) = h(a)"
+          law w.tp law in
+      let head (e : S.expr) : S.operation_decl option =
+        let rec go = function
+          | S.EParen (a, _) -> go a
+          | S.ECall (n, _, _) -> Option.map snd (List.assoc_opt n names)
+          | _ -> None in
+        go e in
+      List.concat_map (fun ((law, st) : string * S.law_statement) ->
+        let at = td.S.tp_loc in
+        try
+          let vars = List.map (fun (q, x, t) ->
+              if q <> S.Forall then
+                refuse at Error_codes.Type_check
+                  "law %s of the topos %s: an equation holds for every value of its variables, so its quantifiers are \xe2\x88\x80"
+                  law w.tp;
+              if object_of w t = None then
+                refuse at Error_codes.Type_check
+                  "law %s of the topos %s: %s is no object of the topos: its objects are %s"
+                  law w.tp (shown t) (list_objects w);
+              (x, t)) st.S.ls_quants in
+          let rec equation = function
+            | S.EParen (a, _) -> equation a
+            | S.EBinop (S.OpEq, a, b, _) -> (a, b)
+            | _ -> refuse at Error_codes.Type_check "%s" (form law) in
+          let (a, b) = equation st.S.ls_body in
+          let op = match head a, head b with
+            | Some op, _ -> op
+            | None, Some op -> op
+            | None, None -> refuse at Error_codes.Type_check "%s" (form law) in
+          let result = Option.value ~default:(S.TyPrim "unit") op.S.op_return in
+          let what = Printf.sprintf "law %s of the topos %s" law w.tp in
+          (match decide g vars result (qualify a) (qualify b) with
+           | L.Proven how -> certified what how; []
+           | L.Refuted m ->
+               refuse at Error_codes.Law_refuted "%s is refuted; counterexample: %s" what m
+           | L.Unknown why ->
+               refuse at Error_codes.Law_uncertified
+                 "%s is not certified: %s. An equation of a site is proved on the funs that realize its generators"
+                 what why)
+        with Fault e -> [ e ]) td.S.tp_laws)
+
 (* [topos_of] reads an end of a functor: the name of a package, or of a world, whose generators are
    those of its packages. *)
 let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
@@ -757,7 +897,12 @@ let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
                 | None -> ()) source.w.generators;
             []
       with Fault e -> [ e ]) g.nats in
-  unrealized @ squares @
+  (* the equations of every declared site, decided on the funs of its generators *)
+  let equated =
+    List.concat_map (function
+      | S.TopTopos td when td.S.tp_laws <> [] -> equations ~topos_of td g
+      | _ -> []) p in
+  unrealized @ equated @ squares @
   List.concat_map (fun (name, clauses) ->
     try
       let first = List.hd clauses in
@@ -778,5 +923,10 @@ let check ~(topos_of : string -> topos option) (p : S.program) : fault list =
       let f = { name; clauses; loc; w = end_ first.S.ft_from; v = end_ first.S.ft_to } in
       check_clauses f;
       List.iter (certify g f) (images g f);
+      (* the equations of the source go to equations of the target *)
+      keeps_equations g f
+        (List.concat_map (function
+           | S.TopTopos td when td.S.tp_name = f.w.tp -> td.S.tp_laws
+           | _ -> []) p);
       []
     with Fault e -> [ e ]) g.functors
