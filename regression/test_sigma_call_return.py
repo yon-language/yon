@@ -370,3 +370,27 @@ def test_the_statement_of_peak_of_with_its_steps_swapped_is_refused_in_the_kerne
     r = _on_the_kernel(tmp_path, program("test_sigma_call_return/test_the_statement_of_peak_of_with_its_steps_swapped_is_refused_in_the_kernel_1.yon"))
     out = r.stdout + r.stderr
     assert r.returncode != 0 and "E2001" in out and "left_of" in out and "parameter s" in out, out
+
+
+def test_the_right_end_of_a_path_is_a_point_of_its_carrier(tmp_path):
+    """The carrier of a path is read off its left end, and the right end is a point of that
+    carrier: this is what makes the path a type. A right end of another type is refused, and
+    the refusal names both types, because a transport along `Id_Boolean(p, 7)` would carry a
+    proof of a proposition to a number. The fibre of a comprehension is read under the binder
+    the comprehension gives, so the carrier is known there and not only outside."""
+    _accepted(tmp_path, program(
+        "test_sigma_call_return/test_the_right_end_of_a_path_is_a_point_of_its_carrier_1.yon"))
+    _refused(tmp_path, program(
+        "test_sigma_call_return/test_the_right_end_of_a_path_is_a_point_of_its_carrier_2.yon"),
+        "fun hold", "this path is written at Number", "right end is a point of Boolean",
+        reason="the two ends of a path are points of one type")
+    # The hypothesis of a refined parameter: an equation at Boolean, and its right end. The
+    # type passes the checker; what the backend does with a Sigma over Int64 is another matter,
+    # so here only the verdict on the path is read.
+    r, _ = _compile(tmp_path, _entry(program(
+        "test_sigma_call_return/test_the_right_end_of_a_path_is_a_point_of_its_carrier_3.yon")))
+    assert "two ends of a path" not in r.stdout + r.stderr, r.stdout + r.stderr
+    _refused(tmp_path, program(
+        "test_sigma_call_return/test_the_right_end_of_a_path_is_a_point_of_its_carrier_4.yon"),
+        "fun hold", "this path is written at Boolean", "right end is a point of Number",
+        reason="the two ends of a path are points of one type")

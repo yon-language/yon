@@ -5930,7 +5930,27 @@ and check_op_call (env : Tyenv.env) (ctx : Reduce.ctx)
    admitted there as those of the left end are: an integer at Int64 is the integer its digits
    name, on both sides. The two ends are points of one type: an unknown of one is fixed by the
    other. Whether they agree is judged where the path is used. *)
+(* A rigid type is one this scope decides: a type variable, an unknown, or a name the scope
+   does not hold stands for whatever its binder gives it, and two such types are never two. *)
+and rigid_ty (env : Tyenv.env) (t : ty) : bool =
+  let rec go (t : ty) : bool =
+    match t with
+    | TyVar _ | TyMetaVar _ -> false
+    | TyUser n ->
+        Tyenv.lookup_place env n <> None || Tyenv.lookup_world env n <> None
+        || Tyenv.lookup_named_sum env n <> None
+        || List.mem n ["text"; "number"; "boolean"; "proposition"; "unit"; "money"; "person";
+                       "address"; "tensor"; "cryptographic"; "duration"; "fun"; "world"; "sum"]
+    | TyApp (_, args) -> List.for_all go args
+    | TyPi (_, a, b) | TySigma (_, a, b) | TyArrow (a, b) | TyMap (a, b) -> go a && go b
+    | TyChannel a | TyId (a, _, _) -> go a
+    | _ -> true in
+  go t
+
 and read_right_end (env : Tyenv.env) (ctx : Reduce.ctx) (carrier : ty) (TyTermExpr y : ty_term) : unit =
+  (* Reading the right end against the carrier is what fixes the unknowns of both, so it
+     happens while the types are elaborated, where no verdict can be returned. Whether the two
+     ends meet is judged where a written type is judged a type: check_type_well_formed. *)
   match infer env ctx y with
   | Ok t -> ignore (flows_into env ctx ~sub:(admit_int_literal env ctx y t carrier) ~super:carrier)
   | Error _ -> ()
@@ -8164,13 +8184,35 @@ and check_type_well_formed (env : Tyenv.env) (t : ty) (loc : location) : unit tc
       if n < 0 then
         err loc (Printf.sprintf "negative universe level: Type_%d" n)
       else ok ()
-  | TyPi (_x, a, b) | TySigma (_x, a, b) ->
+  | TyPi (x, a, b) | TySigma (x, a, b) ->
+      (* the body is read under the binder: a comprehension says what holds of the point it
+         binds, and without that point its own words cannot be read *)
       let* () = check_type_well_formed env a loc in
-      check_type_well_formed env b loc
-  | TyId (a, _, _) ->
-      (* Endpoints are checked separately when constructed; here we
-       * just verify the carrier type is well-formed. *)
-      check_type_well_formed env a loc
+      check_type_well_formed (Tyenv.add_var env x a) b loc
+  | TyId (a, TyTermExpr x, TyTermExpr y) ->
+      (* The carrier is a type, and the right end is a point of it. A carrier that is still an
+         unknown was read where the point it speaks of was not in scope - the comprehension
+         binds it - so it is read again here, under the binder, off the left end: the two ends
+         of a path are points of one type, and nothing else makes it a path. *)
+      let* () = check_type_well_formed env a loc in
+      let carrier =
+        if rigid_ty env a then Some a
+        else match infer env Reduce.empty_ctx x with
+          | Ok c when rigid_ty env c -> Some c
+          | _ -> None in
+      (match carrier with
+       | None -> ok ()
+       | Some c ->
+           (match infer env Reduce.empty_ctx y with
+            | Error _ -> ok ()
+            | Ok t ->
+                let t = admit_int_literal env Reduce.empty_ctx y t c in
+                if (not (rigid_ty env t))
+                   || flows_into env Reduce.empty_ctx ~sub:t ~super:c then ok ()
+                else err (Surface_ast.location_of_expr y) (Printf.sprintf
+                  "the two ends of a path are points of one type: this path is written at %s, \
+                   and its right end is a point of %s"
+                  (Tyenv.ty_to_string c) (Tyenv.ty_to_string t))))
   | TyPathP ((_, a), _, _) -> check_type_well_formed env a loc
   | TyChannel inner ->
       check_type_well_formed env inner loc

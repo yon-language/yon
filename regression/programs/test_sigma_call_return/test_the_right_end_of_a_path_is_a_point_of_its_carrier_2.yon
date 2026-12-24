@@ -1,0 +1,1 @@
+  fun hold(s: { x : Number where x = true }): Number { return s.fst }
