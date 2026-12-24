@@ -26,12 +26,12 @@ place Int64 carried by i64 uses algebra Additive, Multiplicative {
   fun abs(n: Int64): Int64    { return if n < 0 then 0 - n else n }
   fun signum(n: Int64): Int64 { return if n > 0 then 1 else if n < 0 then 0 - 1 else 0 }
 
-  /* Negate declares no law: on Int64 it is neither involutive (the negation
-   * of the minimum overflows) nor additive (the sum past the maximum
-   * overflows). Its laws hold on Word64, the ring that wraps. */
-  morph Negate from Int64 to Int64 {
-    on object(n: Int64): Int64 { return 0 - n }
-  }
+  /* negate is the inverse of the additive group, a generator of the site,
+   * realized by this fun. It carries no law: on Int64 it is neither
+   * involutive (the negation of the minimum overflows) nor additive (the
+   * sum past the maximum overflows). Its laws hold on Word64, the ring that
+   * wraps. */
+  fun negate(n: Int64): Int64 { return 0 - n }
 
   /* ─── Comparison ─────────────────────────────────────────── [T] ─── */
 
@@ -184,10 +184,10 @@ place Int64 carried by i64 uses algebra Additive, Multiplicative {
    * above is the site's own fact. */
 
   /* ─── The site's generators, implemented ─────────────────────────────
-   * num64.yon declares `morphism plus/mul`; plus_i64 / mul_i64 implement
+   * num64.yon declares `morphism plus/mul`; the funs of those names realize
    * them. */
-  fun plus_i64(a: Int64, b: Int64): Int64  { return a + b }
-  fun mul_i64(a: Int64, b: Int64): Int64  { return a * b }
+  fun plus(a: Int64, b: Int64): Int64  { return a + b }
+  fun mul(a: Int64, b: Int64): Int64  { return a * b }
 }
 
 /* ═══════════════════════════════════════════════════════════════════

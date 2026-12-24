@@ -4,7 +4,7 @@ The sum and the product of Int64 refuse a result outside [-2^63, 2^63) (`on erro
 (x + 1) - 1 is not x where x + 1 overflows: the ring normalizer of the type indices, which decides
 equalities of Z/2^64 (Word64, whose operations wrap), does not decide them on Int64. Between Int64
 values only definitional equality holds, and nothing reassociates. A law of the prelude that a
-counterexample refutes leaves the prelude: Int64.Negate is neither involutive (negate(negate(min))
+counterexample refutes leaves the prelude: Int64.negate is neither involutive (negate(negate(min))
 overflows) nor additive (negate(max + 1) overflows).
 """
 import subprocess
@@ -74,10 +74,16 @@ def test_a_law_of_negate_is_refuted_on_int64(tmp_path, law, body):
 
 
 def test_the_prelude_states_no_refuted_law_of_negate():
+    """negate is a generator of the site, realized by the fun of its name: no law stands on it."""
+    pkg = (ROOT / "prelude" / "num64" / "num64.yon").read_text()
+    assert "morphism negate(n: Int64): Int64" in pkg, pkg
     src = (ROOT / "prelude" / "num64" / "Int64.yon").read_text()
-    block = src[src.index("morph Negate from Int64 to Int64"):]
-    block = block[:block.index("}\n") + 2]
-    assert "law involutive" not in block and "law additive" not in block, block
+    assert "fun negate(n: Int64): Int64" in src, src
+    for text in (pkg, src):
+        for line in text.splitlines():
+            bare = line.strip()
+            if bare.startswith("law ") or bare.startswith("* law "):
+                assert "negate" not in bare, line
 
 
 def test_the_reciprocal_of_number_is_not_involutive(tmp_path):
@@ -85,10 +91,14 @@ def test_the_reciprocal_of_number_is_not_involutive(tmp_path):
     r = _run(tmp_path, "place Entry {\n  fun rec(n: Number): Number { return 1 / n }\n"
                        "  fun main: Number {\n    return if rec(rec(49)) == 49 then 1 else 2\n  }\n}\n")
     assert r.returncode == 2, (r.returncode, r.stderr)
+    pkg = (ROOT / "prelude" / "num64" / "num64.yon").read_text()
+    assert "morphism reciprocal(n: Number) on error DomainError: Number" in pkg, pkg
     src = (ROOT / "prelude" / "num64" / "Number.yon").read_text()
-    block = src[src.index("morph Reciprocal from Number to Number"):]
-    block = block[:block.index("}\n") + 2]
-    assert "law" not in block, block
+    assert "fun reciprocal(n: Number) on error DomainError: Number" in src, src
+    for text in (pkg, src):
+        for line in text.splitlines():
+            if line.strip().startswith("law "):
+                assert "reciprocal" not in line, line
 
 
 _SUM = ("place Sum carried by i64 is algebra {\n"

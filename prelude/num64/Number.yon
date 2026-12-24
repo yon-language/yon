@@ -168,15 +168,16 @@ place Number carried by number {
   fun e: Number       { return 2.71828182845905 }
   fun epsilon: Number { return 0.000000000000000222 }
 
-  /* Negate — additive (negate(a+b) = negate(a)+negate(b)) and an
-   * involution: apply it twice and you are home. No law is declared on it.
-   * The house gives the name. */
-  morph Negate from Number to Number {
-    on object(n: Number): Number { return 0 - n }
-  }
+  /* ─── The inverse of the multiplicative group ─────────────────── [E] ───
+   * A generator of the site, and partial: there is no reciprocal of zero,
+   * so the arrow goes into the coproduct with DomainError, and the
+   * declaration in num64.yon carries the same clause. The fun of the name
+   * of a generator, in the place it returns, is what realizes it; `negate`
+   * above realizes the inverse of the additive group the same way. */
 
-  morph Reciprocal from Number to Number {
-    on object(n: Number): Number { return 1 / n }
+  fun reciprocal(n: Number) on error DomainError: Number {
+    return if n == 0 then DomainError ⟨ message "reciprocal of zero" ⟩
+           else 1 / n
   }
 }
 

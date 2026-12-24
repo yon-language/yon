@@ -178,6 +178,8 @@ bare_operation ::= OPERATION IDENT LPAREN param_list RPAREN
 
 morphism_decl ::= MORPHISM_KW IDENT LPAREN param_list RPAREN
                   return_type_decl?
+                | MORPHISM_KW IDENT LPAREN param_list RPAREN on_error_clause
+                  return_type_decl
 
 op_symbol ::= AS STR_LIT
 

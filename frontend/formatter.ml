@@ -659,7 +659,9 @@ let fmt_top (f : fmt) (td : top_decl) : unit =
            let params = String.concat ", "
              (List.map (fun p -> p.param_name ^ ": " ^ fmt_ty p.param_ty) op.op_params) in
            let ret = match op.op_return with Some t -> ": " ^ fmt_ty t | None -> "" in
-           line f (Printf.sprintf "%s %s(%s)%s" kw op.op_name params ret))
+           (* a partial generator carries its error before the return type, as a fun does *)
+           let err = match op.op_on_error with Some e -> " on error " ^ e | None -> "" in
+           line f (Printf.sprintf "%s %s(%s)%s%s" kw op.op_name params err ret))
            td.tp_morphisms
        end;
        List.iter (fun pr ->

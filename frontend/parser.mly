@@ -1020,7 +1020,14 @@ morphism_decl:
   | MORPHISM_KW name = IDENT LPAREN params = param_list RPAREN
     ret = option(return_type_decl)
     { { op_name = name; op_symbol = None; op_params = params; op_return = ret; op_on_error = None;
-
+        op_algebra = None;
+        op_loc = mk_loc $startpos $endpos } }
+  (* a partial generator: the arrow goes into the coproduct of its target with the error, and
+     the fun that realizes it carries the same clause *)
+  | MORPHISM_KW name = IDENT LPAREN params = param_list RPAREN
+    e = on_error_clause ret = return_type_decl
+    { { op_name = name; op_symbol = None; op_params = params; op_return = Some ret;
+        op_on_error = Some e;
         op_algebra = None;
         op_loc = mk_loc $startpos $endpos } }
 
