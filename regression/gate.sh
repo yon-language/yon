@@ -306,6 +306,9 @@ for f in "$@"; do
       add regression/test_dependent_pair_equality.py
       # the delta rule of a fun whose head is a parameter: the beta of what is known
       add regression/test_arrow_through_a_parameter.py
+      # the probes of the audit read the paths and the HITs of the kernel through this
+      # checker: a reading the checker does for itself is seen there first
+      add regression/test_audit_probes.py
       group "$T_CHECKER" ;;
     frontend/emit_mlir.ml|frontend/builtins.ml|frontend/reduce.ml|frontend/carrier.ml)
       add regression/test_projects.py; add regression/test_llvm_ir.py

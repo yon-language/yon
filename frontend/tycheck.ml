@@ -8195,6 +8195,7 @@ and check_type_well_formed (env : Tyenv.env) (t : ty) (loc : location) : unit tc
          binds it - so it is read again here, under the binder, off the left end: the two ends
          of a path are points of one type, and nothing else makes it a path. *)
       let* () = check_type_well_formed env a loc in
+      Ty_subst.without_new_unknowns (fun () ->
       let carrier =
         if rigid_ty env a then Some a
         else match infer env Reduce.empty_ctx x with
@@ -8212,7 +8213,7 @@ and check_type_well_formed (env : Tyenv.env) (t : ty) (loc : location) : unit tc
                 else err (Surface_ast.location_of_expr y) (Printf.sprintf
                   "the two ends of a path are points of one type: this path is written at %s, \
                    and its right end is a point of %s"
-                  (Tyenv.ty_to_string c) (Tyenv.ty_to_string t))))
+                  (Tyenv.ty_to_string c) (Tyenv.ty_to_string t)))))
   | TyPathP ((_, a), _, _) -> check_type_well_formed env a loc
   | TyChannel inner ->
       check_type_well_formed env inner loc

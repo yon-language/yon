@@ -40,6 +40,25 @@ let fresh_metavar () : ty =
   incr metavar_counter;
   TyMetaVar n
 
+(* A reading done only to judge leaves the program no debt. Reading a term is also how the
+   unknowns of the program get fixed, so a reading started to decide something - whether the two
+   ends of a path meet, say - can open an unknown of its own, at a call whose type parameter
+   nothing here fixes; left behind, that unknown refuses the call as ambiguous, and the program
+   is refused for a question the checker asked itself. The unknowns opened inside go with the
+   reading. A solution the reading finds for an unknown that was already there stays: that is
+   true of the program, not of the reading. *)
+let without_new_unknowns (f : unit -> 'a) : 'a =
+  let from = !metavar_counter in
+  Fun.protect f ~finally:(fun () ->
+      let opened = Hashtbl.fold (fun n _ acc -> if n >= from then n :: acc else acc)
+          lambda_unknowns [] in
+      if opened <> [] then begin
+        List.iter (Hashtbl.remove lambda_unknowns) opened;
+        let sites = Hashtbl.fold (fun key n acc -> if List.mem n opened then key :: acc else acc)
+            lambda_unknown_sites [] in
+        List.iter (Hashtbl.remove lambda_unknown_sites) sites
+      end)
+
 (* The one unknown of the parameter [param] of the lambda at [loc]. *)
 let lambda_unknown (param : string) (loc : location) : ty =
   match Hashtbl.find_opt lambda_unknown_sites (loc, param) with
