@@ -52,6 +52,11 @@ let float_to_yon_string (n : float) : string =
 let encode_number (n : float) : term =
   Var ("__num_" ^ float_to_yon_string n)
 
+(* A constant of Int64 keeps its digits, `__i64_<n>`: the carrier is the ring Z/2^64,
+   not a double, so past 2^53 two constants would become one. *)
+let encode_i64 (n : int64) : term =
+  Var ("__i64_" ^ Int64.to_string n)
+
 let encode_string (s : string) : term =
   Var (Printf.sprintf "__str_%s" s)
 
@@ -64,6 +69,13 @@ let decode_number (t : term) : float option =
   match t with
   | Var name when String.length name > 6 && String.sub name 0 6 = "__num_" ->
       (try Some (float_of_string (String.sub name 6 (String.length name - 6)))
+       with _ -> None)
+  | _ -> None
+
+let decode_i64 (t : term) : int64 option =
+  match t with
+  | Var name when String.length name > 6 && String.sub name 0 6 = "__i64_" ->
+      (try Some (Int64.of_string (String.sub name 6 (String.length name - 6)))
        with _ -> None)
   | _ -> None
 
@@ -129,7 +141,39 @@ let rec try_eval_binop (op : string) (a : term) (b : term) : term option =
     | Some x, Some y -> Some (encode_bool (f x y))
     | _ -> None
   in
+  (* Int64 is the ring Z/2^64: the operations wrap, as the instructions of the machine
+     do, and division truncates toward zero (arith.divsi/remsi). The interpreter and the
+     binary must never disagree. *)
+  let with_i64 f =
+    match decode_i64 a, decode_i64 b with
+    | Some x, Some y -> Some (encode_i64 (f x y))
+    | _ -> None
+  in
+  let with_i64_to_bool f =
+    match decode_i64 a, decode_i64 b with
+    | Some x, Some y -> Some (encode_bool (f x y))
+    | _ -> None
+  in
   match op with
+  | "__i64_add" -> with_i64 Int64.add
+  | "__i64_sub" -> with_i64 Int64.sub
+  | "__i64_mul" -> with_i64 Int64.mul
+  | "__i64_div" ->
+      (match decode_i64 a, decode_i64 b with
+       | Some _, Some 0L -> None   (* division by zero: stuck, as on a Number *)
+       | Some x, Some y -> Some (encode_i64 (Int64.div x y))
+       | _ -> None)
+  | "__i64_mod" ->
+      (match decode_i64 a, decode_i64 b with
+       | Some _, Some 0L -> None
+       | Some x, Some y -> Some (encode_i64 (Int64.rem x y))
+       | _ -> None)
+  | "__i64_lt"  -> with_i64_to_bool (fun x y -> Int64.compare x y < 0)
+  | "__i64_gt"  -> with_i64_to_bool (fun x y -> Int64.compare x y > 0)
+  | "__i64_leq" -> with_i64_to_bool (fun x y -> Int64.compare x y <= 0)
+  | "__i64_geq" -> with_i64_to_bool (fun x y -> Int64.compare x y >= 0)
+  | "__i64_eq"  -> with_i64_to_bool Int64.equal
+  | "__i64_neq" -> with_i64_to_bool (fun x y -> not (Int64.equal x y))
   | "__add" -> with_numbers ( +. )
   | "__sub" -> with_numbers ( -. )
   | "__mul" -> with_numbers ( *. )

@@ -185,5 +185,22 @@ let () =
      | t -> not (term_equal t a)
      | exception Bound.Unfinished _ -> false);
 
+  (* Int64 is the ring Z/2^64: the instructions wrap, and a comparison of two
+     constants is decided, so a program that computes on Int64 reaches a value in
+     the kernel too and not only in the binary. *)
+  let i64 n = Var ("__i64_" ^ Int64.to_string n) in
+  let red t = Builtins.reduce_with_builtins Reduce.empty_ctx t in
+  let bin op x y = App (App (Var op, i64 x), i64 y) in
+  check "i64: the product of two constants"
+    (term_equal (red (bin "__i64_mul" 21L 2L)) (i64 42L));
+  check "i64: the sum wraps, as the machine wraps"
+    (term_equal (red (bin "__i64_add" Int64.max_int 1L)) (i64 Int64.min_int));
+  check "i64: the equality of two constants is decided"
+    (term_equal (red (bin "__i64_eq" 42L 42L)) (Var "__bool_true")
+     && term_equal (red (bin "__i64_eq" 42L 41L)) (Var "__bool_false"));
+  check "i64: the division truncates toward zero, and by zero it is stuck"
+    (term_equal (red (bin "__i64_div" (-7L) 2L)) (i64 (-3L))
+     && term_equal (red (bin "__i64_div" 7L 0L)) (bin "__i64_div" 7L 0L));
+
   Printf.printf "\n%d passed, %d failed\n" !pass !fails;
   if !fails = 0 then exit 0 else exit 1
