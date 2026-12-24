@@ -26,13 +26,23 @@ place Int64 carried by i64 uses algebra Additive, Multiplicative {
   fun abs(n: Int64): Int64    { return if n < 0 then 0 - n else n }
   fun signum(n: Int64): Int64 { return if n > 0 then 1 else if n < 0 then 0 - 1 else 0 }
 
-  /* negate is the inverse of the additive group, a generator of the site,
-   * realized by this fun. The negation of the least Int64 leaves the range -
-   * there is no 2^63 here - so the arrow is partial, and its partiality is in
-   * its signature. Where it is defined its two laws hold - the involution and the
-   * additivity - and they are not written here: an equation between two arrows
-   * needs the object its arrow is defined on, and that object has no name yet.
-   * A law written and not proven is a lie, so nothing is written. */
+  /* negate, and the arithmetic around it, is the ring of Z restricted along the
+   * mono Int64 < Z: the operations are those of Z, and Overflow is the place
+   * where the result leaves Int64. The negation of the least Int64 leaves the
+   * range - there is no 2^63 here - so this arrow is partial, and its partiality
+   * is in its signature.
+   *
+   * Its two laws - the involution and the additivity - arrive with Z, and are
+   * stated there: on the image along the mono they are total, and the Overflow
+   * stays only in the return into Int64. Here they would need an object the
+   * program cannot name yet, and a law written and not proven is a lie.
+   *
+   * Int64 declares no `uses algebra Group`, because under addition it is not a
+   * group: this very fun leaves the place. The general negate is the `inv` of
+   * Group, and it belongs to a place that is a group under its operation - a
+   * Word64, whose sums wrap and so never leave - which declares it with
+   * `uses algebra`. A fun named negate here is a fun of Int64, not the
+   * realization of a generator of a group. */
   fun negate(n: Int64) on error Overflow: Int64 {
     return if n == min_value then Overflow ⟨ message "negate of the least Int64" ⟩
            else 0 - n
